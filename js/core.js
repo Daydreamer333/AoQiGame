@@ -283,10 +283,10 @@
     return out;
   }
 
-  // 星神战力只看装配数量和等级：每份每级 +50，单个 Lv.3 = 150，三格满级共 450（与满学习力 510 同量级）。
+  // 星神战力只看装配数量和等级：每份每级 +340，单个 Lv.3 = 1,020，三格满级共 3,060（约占总战力 15%）。
   // 与星神种类无关，因此任意三种不同的 Lv.3 星神都能达到同一个极限战力；
   // 命中、防暴、攻击、生命等效果仍照常进入战斗与面板，只是不再折算成不同的战力数值。
-  const STAR_GOD_POWER_PER_LEVEL = 50;
+  const STAR_GOD_POWER_PER_LEVEL = 340;
   function starGodPowerBonus(equipped) {
     let total = 0;
     (equipped || []).forEach(item => {
@@ -982,6 +982,18 @@
     );
   }
 
+  // 满配战力占比：等级 50% + 天赋 20%（基础面板整体 ×1.33）、学习力 15%（×6）、星神 15%（每级 340）。
+  // 等级与天赋本来约为 2.5:1，同乘一个系数即可保持 50:20。
+  const POWER_BASE_SCALE = 1.33;
+  const LEARNING_POWER_SCALE = 6;
+  function combinePower(basePower, learnPower, godPower) {
+    return Math.round(
+      basePower * POWER_BASE_SCALE +
+      (learnPower - basePower) * LEARNING_POWER_SCALE +
+      (godPower || 0)
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // 技能与战斗内核 v2：通用动作系统
   // ---------------------------------------------------------------------------
@@ -1056,8 +1068,9 @@
       starGods: member.starGods || []
     };
     const stats = computeStats(member.petId, statOpts);
-    // 星神战力按数量/等级单独计，这里留一份不含星神面板加成的基础面板算战力。
+    // 战力要拆开算：等级/天赋基础 ×1.33、学习力增量 ×6、星神按数量/等级单独加。
     const statsNoGods = computeStats(member.petId, { ...statOpts, starGods: [] });
+    const statsNoGodsNoLearn = computeStats(member.petId, { ...statOpts, starGods: [], learning: {} });
     const godBonuses = starGodBonuses(member.starGods || []);
     const godPower = starGodPowerBonus(member.starGods || []);
     return {
@@ -1082,7 +1095,8 @@
       vfx: def.vfx || 'normal',
       ...stats,
       statsNoGods,
-      power: powerOfStats(statsNoGods) + godPower,
+      statsNoGodsNoLearn,
+      power: combinePower(powerOfStats(statsNoGodsNoLearn), powerOfStats(statsNoGods), godPower),
       starGodPowerBonus: godPower,
       maxHp: stats.hp,
       hp: stats.hp,
@@ -1134,9 +1148,11 @@
   }
 
   function powerWithFormation(petId, petState, formationKey) {
-    // 阵型只加成基础面板，星神部分按数量/等级固定计入，不随种类或阵型浮动。
-    const baseState = { ...petState, starGods: [] };
-    return powerOfStats(statsWithFormation(petId, baseState, formationKey)) + starGodPowerBonus(petState.starGods || []);
+    // 阵型加成后：基础（等级+天赋）整体 ×1.33，学习力增量 ×6，星神按数量/等级固定计入。
+    const noGod = { ...petState, starGods: [] };
+    const withLearn = powerOfStats(statsWithFormation(petId, noGod, formationKey));
+    const noLearn = powerOfStats(statsWithFormation(petId, { ...noGod, learning: {} }, formationKey));
+    return combinePower(noLearn, withLearn, starGodPowerBonus(petState.starGods || []));
   }
 
   function validateTeamSetup(sideSetup, sideName) {
@@ -1792,9 +1808,12 @@
       units.forEach(u => {
         if (!f.slots.includes(u.slot)) throw new Error('位置不合法');
         applyFormationBonus(u, f);
-        const baseStats = { ...u.statsNoGods, critChance: u.critChance, dodgeChance: u.dodgeChance, blockChance: u.blockChance };
-        applyFormationBonus(baseStats, f);
-        u.power = powerOfStats(baseStats) + (u.starGodPowerBonus || 0);
+        const formPower = stats => {
+          const s = { ...stats, critChance: u.critChance, dodgeChance: u.dodgeChance, blockChance: u.blockChance };
+          applyFormationBonus(s, f);
+          return powerOfStats(s);
+        };
+        u.power = combinePower(formPower(u.statsNoGodsNoLearn), formPower(u.statsNoGods), u.starGodPowerBonus || 0);
       });
       sides[side].units = units;
       sides[side].order = units.slice().sort((a, b) => a.slot - b.slot);
@@ -2027,8 +2046,11 @@
   }
 
   function petPower(petId, petState) {
-    const baseState = petState ? { ...petState, starGods: [] } : petState;
-    return powerOfStats(computeStats(petId, baseState)) + starGodPowerBonus((petState && petState.starGods) || []);
+    const st = petState || {};
+    const noGod = { ...st, starGods: [] };
+    const noLearn = powerOfStats(computeStats(petId, { ...noGod, learning: {} }));
+    const withLearn = powerOfStats(computeStats(petId, noGod));
+    return combinePower(noLearn, withLearn, starGodPowerBonus(st.starGods || []));
   }
 
   // 极限战力：Lv.100、指定形态、八项天赋 100、510 学习力按推荐分配（最多两项各 255），
@@ -2046,10 +2068,12 @@
     const learning = {};
     LEARN_KEYS.forEach(k => { learning[k] = Number(def.learningPlan && def.learningPlan[k]) || 0; });
     const starGods = STAR_GODS.slice(0, 3).map(god => ({ id: god.id, level: god.maxLevel }));
-    const stats = computeStats(petId, {
-      level: MAX_LEVEL_EVOLVED, evolved: formEvolved, talents, learning, starGods: []
-    });
-    const statPower = powerOfStats(stats);
+    const baseOpts = { level: MAX_LEVEL_EVOLVED, evolved: formEvolved, talents, starGods: [] };
+    const statPower = combinePower(
+      powerOfStats(computeStats(petId, { ...baseOpts, learning: {} })),
+      powerOfStats(computeStats(petId, { ...baseOpts, learning })),
+      0
+    );
     const godPower = starGodPowerBonus(starGods);
     const build = {
       power: statPower + godPower, statPower, godPower,
@@ -3074,7 +3098,8 @@
     STAR_GOD_TEN_DRAW_COST, STAR_GODS, STAR_GOD_BY_ID, starGodValueAt, starGodBonuses, STAR_GOD_HUNT_TABLE,
     STAR_ESSENCES, STAR_ESSENCE_BY_ID, STAR_GOD_EXP_STEP, emptyStarEssence,
     starEssenceOwned, addStarEssence, starGodExp, starGodExpNeeded, useStarEssence,
-    starGodPowerBonus, STAR_GOD_POWER_PER_LEVEL, starGodOwnedCount, starGodLevel, starGodSpareCount,
+    starGodPowerBonus, STAR_GOD_POWER_PER_LEVEL, POWER_BASE_SCALE, LEARNING_POWER_SCALE,
+    starGodOwnedCount, starGodLevel, starGodSpareCount,
     starGodCopy, starGodEquippedInfo,
     talentScore, talentTierIndexForScore, talentTierIndex, talentTierName, initialTalents,
     talentRerollCost, rollTalent, rollTalentBatch, applyTalentPotion, useLearningPotion, addStarGod, synthesizeStarGod,
