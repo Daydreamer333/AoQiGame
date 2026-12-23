@@ -1432,19 +1432,21 @@ test('极限战斗力：任意三格满级星神都等于极限，学习力只�
   assert.equal(AQ.petPower('kula', rebuilt), peak, '按极限配置重建后应正好达到极限战力');
   assert.equal(build.godPower, 3 * 3 * AQ.STAR_GOD_POWER_PER_LEVEL, '三格满级星神战力按数量等级计');
   assert.equal(build.statPower + build.godPower, peak);
-  assert.ok(peak >= 19000 && peak <= 21000, '小酷满配总战力控制在 2 万左右: ' + peak);
+  assert.ok(peak > 15000 && peak < 17000, '初始伙伴属于 T2，满配约 1.6 万: ' + peak);
+  const topBuild = AQ.maxPetPowerBuild('nuoya');
+  assert.ok(topBuild.power >= 19000 && topBuild.power <= 21000, '五王 T0 满配总战力控制在 2 万左右: ' + topBuild.power);
   const zeroTalents = {}, fullTalents = {};
   AQ.STAT_KEYS.forEach(k => { zeroTalents[k] = 0; fullTalents[k] = 100; });
-  const lv = AQ.powerOfStats(AQ.computeStats('kula', { level: 100, evolved: true, talents: zeroTalents, learning: {}, starGods: [] }));
-  const wt = AQ.powerOfStats(AQ.computeStats('kula', { level: 100, evolved: true, talents: fullTalents, learning: {}, starGods: [] }));
-  const wl = AQ.powerOfStats(AQ.computeStats('kula', { level: 100, evolved: true, talents: fullTalents, learning: build.learning, starGods: [] }));
+  const lv = AQ.powerOfStats(AQ.computeStats('nuoya', { level: 100, evolved: true, talents: zeroTalents, learning: {}, starGods: [] }));
+  const wt = AQ.powerOfStats(AQ.computeStats('nuoya', { level: 100, evolved: true, talents: fullTalents, learning: {}, starGods: [] }));
+  const wl = AQ.powerOfStats(AQ.computeStats('nuoya', { level: 100, evolved: true, talents: fullTalents, learning: topBuild.learning, starGods: [] }));
   const levelPart = lv * AQ.POWER_BASE_SCALE;
   const talentPart = (wt - lv) * AQ.POWER_BASE_SCALE;
   const learnPart = (wl - wt) * AQ.LEARNING_POWER_SCALE;
-  assert.ok(Math.abs(levelPart / peak - 0.50) < 0.01, '等级占比约 50%: ' + (levelPart / peak));
-  assert.ok(Math.abs(talentPart / peak - 0.20) < 0.01, '天赋占比约 20%: ' + (talentPart / peak));
-  assert.ok(Math.abs(learnPart / peak - 0.15) < 0.01, '学习力占比约 15%: ' + (learnPart / peak));
-  assert.ok(Math.abs(build.godPower / peak - 0.15) < 0.01, '星神占比约 15%: ' + (build.godPower / peak));
+  assert.ok(Math.abs(levelPart / topBuild.power - 0.50) < 0.01, '等级占比约 50%: ' + (levelPart / topBuild.power));
+  assert.ok(Math.abs(talentPart / topBuild.power - 0.20) < 0.01, '天赋占比约 20%: ' + (talentPart / topBuild.power));
+  assert.ok(Math.abs(learnPart / topBuild.power - 0.15) < 0.01, '学习力占比约 15%: ' + (learnPart / topBuild.power));
+  assert.ok(Math.abs(topBuild.godPower / topBuild.power - 0.15) < 0.01, '星神占比约 15%: ' + (topBuild.godPower / topBuild.power));
   const attackGods = ['warsaint', 'starmoon', 'longlife'].map(id => ({ id, level: 3 }));
   assert.equal(AQ.petPower('kula', { ...rebuilt, starGods: attackGods }), peak, '带加攻星神的三格满级同样达到极限');
   assert.ok(AQ.STAR_GODS.every(god => AQ.starGodPowerBonus([{ id: god.id, level: 3 }]) === 1020), '任意 Lv.3 星神的战力都是 1020');
@@ -1478,7 +1480,7 @@ test('极限战斗力：任意三格满级星神都等于极限，学习力只�
   assert.ok(AQ.PET_ORDER.every(id => AQ.maxPetPower(id) > 0));
 });
 
-test('极限战力拉开档次：五王/梦之队/黄金圣龙/星格靠前，稀有度按极限战力排序', () => {
+test('官方面板参考与档位：诺亚/修尔按原文，五王+黄金圣龙 T0、梦队/神兽/热门 T1', () => {
   const order = AQ.PET_ORDER.slice().sort((a, b) => AQ.maxPetPower(b) - AQ.maxPetPower(a));
   const rank = { epic: 3, rare: 2, common: 1 };
   for (let i = 1; i < order.length; i++) {
@@ -1486,14 +1488,20 @@ test('极限战力拉开档次：五王/梦之队/黄金圣龙/星格靠前，�
       '稀有度不能与极限战力倒挂: ' + order[i - 1] + ' / ' + order[i]);
   }
   assert.equal(new Set(order.map(id => AQ.maxPetPower(id))).size, 80, '80 只精灵的极限战力应各不相同');
-  const legends = ['nuoya', 'xiuer', 'longyan', 'dishi', 'arui',
-    'rexue', 'aixin', 'lianjin', 'anhei', 'duola', 'chaoneng', 'shenglong', 'xingge'];
-  for (const id of legends) {
-    assert.ok(AQ.maxPetPower(id) >= 21000, '五王/梦队/黄金圣龙/星格极限战力应明显偏高: ' + id + ' ' + AQ.maxPetPower(id));
-    assert.equal(AQ.PETS[id].rarity, 'epic', id + ' 应为史诗');
+  const t0 = ['nuoya', 'xiuer', 'longyan', 'dishi', 'arui', 'shenglong'];
+  const t1 = ['chaoneng', 'rexue', 'anhei', 'xingge', 'aixin', 'lianjin', 'duola', 'zhuque',
+    'qinglong', 'baihu', 'xuanwu', 'qilin', 'luosa', 'qianniao', 'guiwang', 'xingmiao'];
+  for (const a of t0) for (const b of t1) assert.ok(AQ.maxPetPower(a) > AQ.maxPetPower(b), 'T0 必须高于 T1: ' + a + ' ' + b);
+  for (const a of t1) for (const id of AQ.PET_ORDER) {
+    if (!t0.includes(id) && !t1.includes(id)) assert.ok(AQ.maxPetPower(a) > AQ.maxPetPower(id), 'T1 必须高于 T2: ' + a + ' ' + id);
   }
-  const top18 = new Set(order.slice(0, 18));
-  for (const id of legends) assert.ok(top18.has(id), id + ' 应在前 18 名');
+  const nuoyaBuild = AQ.maxPetPowerBuild('nuoya');
+  assert.deepEqual(AQ.computeStats('nuoya', { level: 100, evolved: true, talents: nuoyaBuild.talents, learning: {}, starGods: [] }),
+    { hp: 6602, patk: 2636, matk: 9385, pdef: 1496, mdef: 4097, satk: 14328, sdef: 2232, spd: 248 }, '诺亚满级满天赋面板按官方原文');
+  const xiuerBuild = AQ.maxPetPowerBuild('xiuer');
+  assert.deepEqual(AQ.computeStats('xiuer', { level: 100, evolved: true, talents: xiuerBuild.talents, learning: {}, starGods: [] }),
+    { hp: 6116, patk: 6004, matk: 2930, pdef: 1414, mdef: 1947, satk: 14062, sdef: 2000, spd: 298 }, '修尔满级满天赋面板按官方原文');
+  assert.ok(AQ.maxPetPower('nuoya') > AQ.maxPetPower('xiuer'), '诺亚面板更强');
   assert.ok(AQ.maxPetPower('chaoneng') > AQ.maxPetPower('kula'), '梦之队应高于初始伙伴');
   assert.ok(AQ.maxPetPower('shenglong') > AQ.maxPetPower('xiaoshi'), '黄金圣龙应高于普通经典');
 });

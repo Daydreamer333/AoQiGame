@@ -53,14 +53,63 @@ const PALETTE = {
 };
 
 const STAT_KEYS = ['hp', 'patk', 'matk', 'pdef', 'mdef', 'satk', 'sdef', 'spd'];
-// 传说精灵的面板强度：五王 / 梦之队 / 神兽，以及黄金圣龙、星格（用户指定要明显高于普通经典）。
-// 稀有度不再写死名单，而是生成后按极限战斗力从高到低重新分档。
-const POWER_TIER_MULT = { '五王': 1.25, '梦之队': 1.32, '神兽': 1.16 };
-const POWER_TIER_BY_ID = {
-  shenglong: 1.45, xingge: 1.25,
-  // 肉盾/辅助按定位天生战力偏低，给同队的它们补到同一档
-  lianjin: 1.42, duola: 1.42, qilin: 1.34, xuanwu: 1.34
+// ---- 官方面板参考与档位目标 -------------------------------------------------
+// 100 级满天赋、未加学习力/星神的官方面板（100bt 解析文章原文）。
+// 诺亚原文 8 项齐全；修尔原文没列超防，超防按同类法系档 2,000 估算。
+const REFERENCE_PANEL = {
+  nuoya: { hp: 6602, patk: 2636, matk: 9385, pdef: 1496, mdef: 4097, satk: 14328, sdef: 2232, spd: 248 },
+  xiuer: { hp: 6116, patk: 6004, matk: 2930, pdef: 1414, mdef: 1947, satk: 14062, sdef: 2000, spd: 298 }
 };
+// 目标“极限战力”档位（本项目口径：含满天赋、推荐学习力 510、三格 Lv.3 星神）。
+// T0：五王 + 黄金圣龙（年费）；T1：梦之队 + 神兽 + 热门；其余 T2，与 core 的公式一致。
+const POWER_BASE_SCALE = 0.43; // 必须与 js/core.js 的 POWER_BASE_SCALE 一致
+const TIER0_EXTRA = { dishi: 20100, shenglong: 19800, longyan: 19700, arui: 19400 };
+const TIER1_ORDER = [
+  'chaoneng', 'rexue', 'anhei', 'xingge', 'aixin', 'lianjin', 'duola', 'zhuque',
+  'qinglong', 'baihu', 'xuanwu', 'qilin', 'luosa', 'qianniao', 'guiwang', 'xingmiao'
+];
+const STAT_POWER_WEIGHT = { hp: 0.25, patk: 1, matk: 1, pdef: 0.6, mdef: 0.6, satk: 1, sdef: 0.6, spd: 2 };
+function panelPower(stats) {
+  return Math.round(STAT_KEYS.reduce((sum, k) => sum + stats[k] * STAT_POWER_WEIGHT[k], 0));
+}
+function learningPanelPower(plan) {
+  return STAT_KEYS.reduce((sum, k) => sum + (plan[k] || 0) * STAT_POWER_WEIGHT[k], 0);
+}
+function panelPowerFromBaseGrowth(base, growth) {
+  const stats = {};
+  STAT_KEYS.forEach(k => { stats[k] = Math.max(1, Math.round((base[k] + growth[k] * 99) * 1.4 * 1.35)); });
+  return panelPower(stats);
+}
+function targetPanelPowerFor(p, targetMaxPower) {
+  return Math.max(1, Math.round((targetMaxPower - 3060 - learningPanelPower(p.learningPlan) * 6) / POWER_BASE_SCALE));
+}
+function scalePetToPanelPower(p, targetPanelPower) {
+  for (let pass = 0; pass < 4; pass++) {
+    const now = panelPowerFromBaseGrowth(p.base, p.growth);
+    if (now === targetPanelPower) break;
+    const factor = targetPanelPower / now;
+    STAT_KEYS.forEach(k => {
+      p.base[k] = Math.max(1, Math.round(p.base[k] * factor));
+      p.growth[k] = Math.round(p.growth[k] * factor * 100) / 100;
+    });
+  }
+}
+function setOfficialPanel(p, panel) {
+  STAT_KEYS.forEach(k => {
+    const want = panel[k];
+    const scaled = want / 1.89; // 满级最终形态 ×1.35、满天赋 ×1.4
+    let base = Math.max(1, Math.round(scaled * 0.3));
+    let growth = Math.round((scaled - base) / 99 * 10000) / 10000;
+    for (let pass = 0; pass < 8; pass++) {
+      const got = Math.round((base + growth * 99) * 1.89);
+      if (got === want) break;
+      base = Math.max(1, base + (want - got));
+      growth = Math.round((scaled - base) / 99 * 10000) / 10000;
+    }
+    p.base[k] = base;
+    p.growth[k] = growth;
+  });
+}
 const MATK_FALLBACK = new Set([
   'nuoya', 'xiaoyou', 'huanxin', 'anying', 'miqilin', 'chinian', 'huolima', 'kapu', 'lanlong', 'zhuque',
   'aixin', 'anhei', 'xingmiao', 'faerma', 'chaoneng'
@@ -297,7 +346,6 @@ function buildPet(line, index) {
   if (line.role === 'support' && atkType === 'patk') motion = 'support';
 
   const { base, growth } = makeStats(line.role, atkType);
-  const tierMult = POWER_TIER_BY_ID[line.id] || POWER_TIER_MULT[line.group] || 1;
   const pal = PALETTE[element] || PALETTE.light;
   const look = { primary: pal[0], secondary: pal[1], accent: pal[2], dark: pal[3], belly: pal[4] };
 
@@ -340,8 +388,8 @@ function buildPet(line, index) {
   const baseStats = {}, growthStats = {};
   Object.keys(base).forEach((k, i) => {
     const j = 0.97 + seeded(line.id, 'base', i) * 0.06;
-    baseStats[k] = Math.round(base[k] * j * tierMult);
-    growthStats[k] = Math.round(growth[k] * j * tierMult * 100) / 100;
+    baseStats[k] = Math.round(base[k] * j);
+    growthStats[k] = Math.round(growth[k] * j * 100) / 100;
   });
 
   const chain = (rawLine.chain || []).map(c => ({
@@ -397,6 +445,19 @@ function buildPet(line, index) {
 }
 
 const roster = spec.map((line, i) => buildPet(line, i));
+const rosterById = {}; roster.forEach(p => { rosterById[p.id] = p; });
+
+// 官方参考的 2 只按原文数值精确落到 100 级满天赋面板；其余按档位目标换算。
+Object.keys(REFERENCE_PANEL).forEach(id => { if (rosterById[id]) setOfficialPanel(rosterById[id], REFERENCE_PANEL[id]); });
+Object.keys(TIER0_EXTRA).forEach(id => { if (rosterById[id]) scalePetToPanelPower(rosterById[id], targetPanelPowerFor(rosterById[id], TIER0_EXTRA[id])); });
+TIER1_ORDER.forEach((id, i) => {
+  if (!rosterById[id] || REFERENCE_PANEL[id] || TIER0_EXTRA[id]) return;
+  scalePetToPanelPower(rosterById[id], targetPanelPowerFor(rosterById[id], 17900 - i * 100));
+});
+const tier2 = roster.filter(p => !REFERENCE_PANEL[p.id] && !TIER0_EXTRA[p.id] && !TIER1_ORDER.includes(p.id));
+tier2.forEach((p, i) => {
+  scalePetToPanelPower(p, targetPanelPowerFor(p, 16270 - i * 30));
+});
 
 // 与 core 的 maxPetPower 相同的口径：Lv.100 最终形态 × 八项天赋 100 × 推荐学习力 510 × 星神 3,060。
 // 构建期只用它给稀有度排序，不写回存档。
@@ -415,7 +476,7 @@ function estimateMaxPower(p) {
   }
   const basePower = powerWithLearning(false);
   const learnPower = powerWithLearning(true);
-  return Math.round(basePower * 1.33 + (learnPower - basePower) * 6) + 3 * 3 * 340;
+  return Math.round(basePower * POWER_BASE_SCALE + (learnPower - basePower) * 6) + 3 * 3 * 340;
 }
 const rarityRank = roster.map((p, i) => ({ i, power: estimateMaxPower(p) }))
   .sort((a, b) => b.power - a.power || a.i - b.i);

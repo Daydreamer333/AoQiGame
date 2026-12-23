@@ -982,9 +982,10 @@
     );
   }
 
-  // 满配战力占比：等级 50% + 天赋 20%（基础面板整体 ×1.33）、学习力 15%（×6）、星神 15%（每级 340）。
+  // 满配战力占比：等级 50% + 天赋 20%（基础面板整体 ×0.43）、学习力 15%（×6）、星神 15%（每级 340）。
+  // 面板数值已按官方参考量级（如诺亚满天赋超攻 14,328）放大，所以基础系数从 1.33 收到 0.43，保持总量约 2 万。
   // 等级与天赋本来约为 2.5:1，同乘一个系数即可保持 50:20。
-  const POWER_BASE_SCALE = 1.33;
+  const POWER_BASE_SCALE = 0.43;
   const LEARNING_POWER_SCALE = 6;
   function combinePower(basePower, learnPower, godPower) {
     return Math.round(
