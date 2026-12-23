@@ -1,0 +1,3131 @@
+/*
+ * 微光驯灵录 - 界面层
+ * 依赖 js/core.js 暴露的 window.AQ。
+ */
+(function () {
+  'use strict';
+
+  const AQ = window.AQ;
+  if (!AQ) {
+    document.body.innerHTML = '<p style="padding:24px">规则内核没有加载成功，请确认 js/core.js 存在。</p>';
+    return;
+  }
+  const TOTAL_STAGES = AQ.STAGES.length;
+  const TOTAL_PETS = AQ.PET_ORDER.length;
+  // 默认 1× 现在是旧版 1× 的 75% 速度；顶部的倍速按钮相对这个新基准缩放。
+  const BATTLE_BASE_SPEED = 0.75;
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const shortNum = n => n >= 10000 ? (Math.round(Number(n) / 100) / 10) + 'k' : fmt(n);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function starGodIconHtml(godId, cls) {
+    const god = AQ.STAR_GOD_BY_ID[godId];
+    if (!god) return '';
+    return '<img class="sg-icon ' + (cls || '') + '" src="assets/star-gods/' + godId + '.png" alt="' +
+      esc(god.name) + '图标" draggable="false">';
+  }
+
+  function starEssenceIconHtml(essenceId, cls) {
+    const essence = AQ.STAR_ESSENCE_BY_ID[essenceId];
+    if (!essence) return '';
+    return '<img class="sg-icon ' + (cls || '') + '" src="assets/star-gods/essence-' + essenceId + '.png" alt="' +
+      esc(essence.name) + '图标" draggable="false">';
+  }
+
+  const ui = {
+    tab: 'adventure',
+    modal: null,
+    returnModal: null,
+    soundOn: true,
+    musicOn: true,
+    musicVolume: 0.55,
+    sfxVolume: 0.65,
+    storageWarned: false,
+    petFilter: 'all',
+    shopTab: 'items'
+  };
+  let state = null;
+  let battle = null;
+  let growthPopup = null;
+  let dragPayload = null;
+
+  const TABS = [
+    { key: 'adventure', label: '冒险', glyph: '行', tip: '选择关卡并在战前调整阵型。战斗中按阵型队列自动行动；同路清完后按“下打中、中打上、上打中”转路。' },
+    { key: 'spirits', label: '精灵', glyph: '灵', tip: '点击一只精灵查看技能、面板和成长。升级靠经验，进化只看等级；天赋用金币随机改造，星神在三格槽位中装备。' },
+    { key: 'formation', label: '编队', glyph: '阵', tip: '七种阵型各有五个可用格和不同的行动顺序。速度总和只决定谁先手，之后双方按各自队列交替行动。' },
+    { key: 'shop', label: '补给店', glyph: '市', tip: '用金币购买学习力药水和伙伴契约。未选择的初始伙伴也可以在这里签契约加入。' },
+    { key: 'stargods', label: '星神馆', glyph: '神', tip: '用金币随机猎取紫色星神。每只精灵初始开放 1 个星神槽，Lv.15 和 Lv.25 再各解锁一个；星元可以提升星神等级。' }
+  ];
+
+  // ---------------------------------------------------------------------------
+  // 本地存档和设置
+  // ---------------------------------------------------------------------------
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(AQ.SAVE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!AQ.validateSave(parsed)) return null;
+      return AQ.migrateSave(parsed);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem('weiguang_xunling_settings_v1');
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (typeof s.soundOn === 'boolean') ui.soundOn = s.soundOn;
+        if (typeof s.musicOn === 'boolean') ui.musicOn = s.musicOn;
+        if (Number.isFinite(s.musicVolume)) ui.musicVolume = Math.max(0, Math.min(1, s.musicVolume));
+        if (Number.isFinite(s.sfxVolume)) ui.sfxVolume = Math.max(0, Math.min(1, s.sfxVolume));
+      }
+    } catch (err) { /* 忽略损坏的设置 */ }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem('weiguang_xunling_settings_v1', JSON.stringify({
+        soundOn: ui.soundOn,
+        musicOn: ui.musicOn,
+        musicVolume: ui.musicVolume,
+        sfxVolume: ui.sfxVolume
+      }));
+    } catch (err) { /* 忽略 */ }
+  }
+
+  function saveState() {
+    if (!state) return;
+    try {
+      localStorage.setItem(AQ.SAVE_KEY, JSON.stringify(state));
+    } catch (err) {
+      if (!ui.storageWarned) {
+        ui.storageWarned = true;
+        toast('浏览器禁止了本地存档。请在菜单里复制或下载存档。', 'warn');
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 场景音乐与音效：均由 Web Audio 本地合成，不加载任何外部音频
+  // ---------------------------------------------------------------------------
+
+  function audioTrackName(scene) {
+    const music = window.AQ_MUSIC;
+    if (!music || typeof music.listTracks !== 'function') return '';
+    const hit = music.listTracks().find(t => t.id === scene);
+    return hit ? hit.name : '';
+  }
+
+  function currentMusicScene() {
+    if (battle) return battle.stage && battle.stage.isBossStage ? 'boss' : 'battle';
+    if (!state) return 'title';
+    const start = $('#screen-start');
+    if (start && !start.classList.contains('hidden')) return 'title';
+    const byTab = { adventure: 'adventure', spirits: 'spirits', formation: 'formation', shop: 'shop', stargods: 'stargods' };
+    return byTab[ui.tab] || 'adventure';
+  }
+
+  function syncMusic() {
+    if (window.AQ_MUSIC) window.AQ_MUSIC.setScene(currentMusicScene());
+  }
+
+  function applyAudioSettings() {
+    if (!window.AQ_MUSIC) return;
+    window.AQ_MUSIC.configure({ enabled: ui.musicOn, volume: ui.musicVolume, sfxVolume: ui.sfxVolume });
+  }
+
+  function sfx(kind) {
+    if (!ui.soundOn || !window.AQ_MUSIC) return;
+    window.AQ_MUSIC.sfx(kind);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 提示条
+  // ---------------------------------------------------------------------------
+
+  function toast(message, kind) {
+    const root = $('#toast-root');
+    if (!root) return;
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + (kind || 'info');
+    el.textContent = message;
+    root.appendChild(el);
+    while (root.children.length > 4) root.removeChild(root.firstElementChild);
+    window.setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2800);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 精灵立绘：使用 assets/pets/ 下的 256×256 官方图鉴立绘；缺失时回退到 js/art.js 的 Q 版程序绘制
+  // ---------------------------------------------------------------------------
+
+  const petArtImages = {};
+  function getPetArtImage(src, onReady) {
+    if (!src) return null;
+    let img = petArtImages[src];
+    if (!img) {
+      img = new Image();
+      img._ready = false;
+      img._waiters = [];
+      img.onload = () => {
+        img._ready = true;
+        const waiters = img._waiters || [];
+        img._waiters = [];
+        waiters.forEach(fn => { try { fn(); } catch (err) { /* 忽略单次重绘失败 */ } });
+      };
+      img.onerror = () => { img._failed = true; img._waiters = []; };
+      img.src = src;
+      petArtImages[src] = img;
+    }
+    if (!img._ready && !img._failed && typeof onReady === 'function') img._waiters.push(onReady);
+    return img;
+  }
+
+  // 每个形态使用 assets/pets/ 下的官方立绘（256x256 透明 PNG）。
+  // 没有外部网络请求；图片在本地加载，加载完成后自动重绘到 canvas。
+  function drawPetSprite(canvas, petId, evolved) {
+    const def = AQ.PETS[petId];
+    if (!def) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = canvas.width || 256, H = canvas.height || 256;
+    ctx.clearRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const src = AQ.petArt(petId, evolved);
+    if (!src) {
+      if (window.AQ_ART && typeof window.AQ_ART.drawPetSprite === 'function') window.AQ_ART.drawPetSprite(canvas, petId, evolved);
+      return;
+    }
+    const img = getPetArtImage(src, () => drawPetSprite(canvas, petId, evolved));
+    if (!img || !img._ready) {
+      if (img && img._failed && window.AQ_ART && typeof window.AQ_ART.drawPetSprite === 'function') window.AQ_ART.drawPetSprite(canvas, petId, evolved);
+      return;
+    }
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (!iw || !ih) return;
+    const scale = Math.min(W / iw, H / ih) * 0.96;
+    const dw = iw * scale, dh = ih * scale;
+    ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+
+  function paintSprites(root) {
+    $$('canvas.pet-canvas', root).forEach(cv => {
+      drawPetSprite(cv, cv.dataset.pet, cv.dataset.evolved === '1');
+    });
+  }
+
+  function spriteMarkup(petId, evolved, extraClass) {
+    const def = AQ.PETS[petId] || {};
+    return '<canvas class="pet-canvas ' + (extraClass || '') + '" data-pet="' + petId + '" data-evolved="' +
+      (evolved ? '1' : '0') + '" data-motion="' + (def.motion || 'melee') + '" data-vfx="' + (def.vfx || 'normal') +
+      '" width="256" height="256" aria-hidden="true"></canvas>';
+  }
+
+  // ---------------------------------------------------------------------------
+  // 展示用小组件
+  // ---------------------------------------------------------------------------
+
+  function elemChip(el) {
+    return '<span class="elem elem-' + el + '">' + AQ.ELEMENT_LABEL[el] + '</span>';
+  }
+
+  function starString(n) {
+    return '★'.repeat(Math.max(0, n)) + '☆'.repeat(Math.max(0, 5 - n));
+  }
+
+  function canAfford(cost) {
+    return !cost || !cost.coins || state.coins >= cost.coins;
+  }
+
+  function costText(cost) {
+    const bits = [];
+    if (cost && cost.coins) bits.push('金币 ' + fmt(cost.coins));
+    return bits.join(' · ');
+  }
+
+  function rewardBits(reward) {
+    const bits = [];
+    bits.push('<span class="reward-chip"><i class="reward-dot gold"></i>金币 ' + fmt(reward.coins) + '</span>');
+    bits.push('<span class="reward-chip"><i class="reward-dot cyan"></i>经验 ' + fmt(reward.exp) + '</span>');
+    if (reward.learningPotion) bits.push('<span class="reward-chip"><i class="reward-dot green"></i>学习力药水 ' + fmt(reward.learningPotion) + '</span>');
+    if (reward.peerlessPotion) bits.push('<span class="reward-chip"><i class="reward-dot violet"></i>万众瞩目药 ' + fmt(reward.peerlessPotion) + '</span>');
+    if (reward.kingPotion) bits.push('<span class="reward-chip"><i class="reward-dot rose"></i>王者无敌药 ' + fmt(reward.kingPotion) + '</span>');
+    if (reward.starEssence) {
+      AQ.STAR_ESSENCES.forEach(e => {
+        const count = Number(reward.starEssence[e.id]) || 0;
+        if (!count) return;
+        bits.push('<span class="reward-chip is-essence">' + starEssenceIconHtml(e.id, 'reward-icon') + esc(e.name) + ' ×' + fmt(count) + '</span>');
+      });
+    }
+    return bits.join('');
+  }
+
+  function pageHead(kicker, title, sub, extra) {
+    return '<div class="page-head">' +
+      '<div class="page-head-copy"><div class="eyebrow small">' + kicker + '</div><h2>' + title + '</h2>' +
+      (sub ? '<p class="page-sub">' + sub + '</p>' : '') + '</div>' +
+      (extra || '') + '</div>';
+  }
+
+  function progressCard(label, value, percent) {
+    return '<div class="progress-card"><div class="progress-head"><span>' + label + '</span><b>' + value + '</b></div>' +
+      '<div class="progress-track"><i style="width:' + Math.max(0, Math.min(100, percent)) + '%"></i></div></div>';
+  }
+
+  // ---------------------------------------------------------------------------
+  // 开始界面
+  // ---------------------------------------------------------------------------
+
+  function renderStartScreen() {
+    const start = $('#screen-start');
+    const hasSave = !!state;
+    const saveLine = hasSave
+      ? '<div class="save-preview"><span class="save-dot"></span>已有旅程：已通过 ' + state.cleared.length + ' / ' + TOTAL_STAGES + ' 关 · 队伍战力 ' + fmt(AQ.lineupPower(state)) + '</div>'
+      : '';
+    const trio = AQ.STARTERS.map(petId => {
+      const d = AQ.PETS[petId];
+      return '<div class="showcase-pet elem-' + d.element + '">' +
+        '<div class="showcase-halo"></div>' + spriteMarkup(petId, false, 'showcase-canvas') +
+        '<div class="showcase-name">' + d.name + '</div>' +
+        '<div class="showcase-role">' + AQ.ELEMENT_LABEL[d.element] + ' · ' + AQ.ROLE_LABEL[d.role] + '</div></div>';
+    }).join('');
+    start.innerHTML =
+      '<div class="start-bg" aria-hidden="true">' +
+        ((window.AQ_ART_MAP && typeof window.AQ_ART_MAP.startBackdrop === 'function') ? window.AQ_ART_MAP.startBackdrop() : '') +
+        '<i class="star s1"></i><i class="star s2"></i><i class="star s3"></i><i class="star s4"></i><i class="star s5"></i>' +
+        '<i class="star s6"></i><i class="star s7"></i><i class="star s8"></i><i class="star s9"></i><i class="star s10"></i>' +
+        '<i class="orbit o1"></i><i class="orbit o2"></i>' +
+      '</div>' +
+      '<div class="start-inner">' +
+        '<div class="start-copy">' +
+          '<div class="eyebrow"><i class="eyebrow-line"></i>单机精灵养成 · 回合制角色扮演</div>' +
+          '<h1 class="hero-title">微光<span>驯灵录</span></h1>' +
+          '<p class="hero-lead">五只精灵，七个阵型，一条从青芽草坡走到星陨王座的路。</p>' +
+          '<p class="hero-desc">复刻早期页游的布阵、气势、超杀与三路推进；用 ' + TOTAL_PETS + ' 只经典精灵和 ' + TOTAL_STAGES + ' 道关卡，把收集、培养和推关装进一段完整的离线旅程。</p>' +
+          '<div class="hero-actions">' +
+            '<button class="btn btn-primary btn-xl" data-action="show-starter">' + (hasSave ? '开始新的旅程' : '开始新的旅程') + ' <span class="btn-arrow">→</span></button>' +
+            (hasSave ? '<button class="btn btn-ghost btn-xl" data-action="continue">继续旅程</button>' : '') +
+          '</div>' +
+          saveLine +
+          '<div class="start-meta"><span>本地自动存档</span><i></i><span>无需联网</span><i></i><span>经典页游画风复刻</span></div>' +
+        '</div>' +
+        '<div class="start-showcase">' +
+          '<div class="showcase-frame">' +
+            '<div class="showcase-topline"><span>今日伙伴</span><span class="mono">CLASSIC SPRITES</span></div>' +
+            '<div class="showcase-stage"><div class="showcase-grid"></div><div class="showcase-trio">' + trio + '</div></div>' +
+            '<div class="showcase-facts">' +
+              '<div><b>' + TOTAL_PETS + '</b><span>经典精灵</span></div>' +
+              '<div><b>7</b><span>九宫阵型</span></div>' +
+              '<div><b>' + TOTAL_STAGES + '</b><span>试炼关卡</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="start-feature-row">' +
+            '<div class="mini-feature"><i class="feature-dot gold"></i><div><b>战前布阵，战后自动</b><span>总速度、同路与转路，全都有讲究</span></div></div>' +
+            '<div class="mini-feature"><i class="feature-dot cyan"></i><div><b>50 → 25 → 100</b><span>初始气势、出手受击回气、满气超杀</span></div></div>' +
+          '</div>' +
+        '</div>' +
+        '<footer class="start-foot"><span>规则基线：2014-01 前后早期网页版的核心战斗骨架</span><span class="mono">A TURN-BASED SPIRIT ODYSSEY · CHAPTERS I–VII</span></footer>' +
+      '</div>';
+    paintSprites(start);
+  }
+
+  function showStartScreen() {
+    $('#screen-start').classList.remove('hidden');
+    $('#screen-game').classList.add('hidden');
+    document.body.classList.remove('in-game');
+    syncMusic();
+  }
+
+  function showGameScreen() {
+    $('#screen-start').classList.add('hidden');
+    $('#screen-game').classList.remove('hidden');
+    document.body.classList.add('in-game');
+  }
+
+  // ---------------------------------------------------------------------------
+  // 顶栏、标签、冒险、精灵、编队、商店
+  // ---------------------------------------------------------------------------
+
+  function renderTopbar() {
+    const resources = [
+      ['金币', state.coins || 0, 'gold']
+    ].map(r => '<div class="resource-pill"><i class="res-dot ' + r[2] + '"></i><span>' + r[0] + '</span><b>' + fmt(r[1]) + '</b></div>').join('');
+    $('#topbar').innerHTML =
+      '<div class="topbar-inner">' +
+        '<button class="brand" data-action="tab" data-tab="adventure" aria-label="回到冒险页">' +
+          '<span class="brand-mark">✦</span><span class="brand-text">微光驯灵录<small>经典复刻</small></span>' +
+        '</button>' +
+        '<div class="resource-bar">' + resources + '</div>' +
+        '<div class="topbar-actions">' +
+          '<button class="top-btn" data-action="open-backpack" title="查看全部药水">背包</button>' +
+          '<button class="top-btn" data-action="music-toggle" aria-pressed="' + (ui.musicOn ? 'true' : 'false') + '" title="切换背景音乐">' + (ui.musicOn ? '音乐 开' : '音乐 关') + '</button>' +
+          '<button class="top-btn" data-action="sound-toggle" title="切换合成音效">' + (ui.soundOn ? '音效 开' : '音效 关') + '</button>' +
+          '<button class="top-btn" data-action="open-menu" title="存档与菜单"><span class="top-btn-wide">存档 / </span>菜单</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderTabs() {
+    $('#tabs').innerHTML = TABS.map(tab =>
+      '<button class="tab-btn' + (ui.tab === tab.key ? ' active' : '') + '" data-action="tab" data-tab="' + tab.key + '">' +
+        '<span class="tab-glyph">' + tab.glyph + '</span><span class="tab-label">' + tab.label + '</span>' +
+      '</button>'
+    ).join('');
+  }
+
+  function renderView() {
+    const view = $('#view');
+    let html;
+    if (ui.tab === 'spirits') html = renderSpirits();
+    else if (ui.tab === 'formation') html = renderFormation();
+    else if (ui.tab === 'shop') html = renderShop();
+    else if (ui.tab === 'stargods') html = renderStarGods();
+    else { ui.tab = 'adventure'; html = renderAdventure(); }
+    view.innerHTML = html;
+    paintSprites(view);
+    const tab = TABS.find(t => t.key === ui.tab) || TABS[0];
+    $('#tipbar').innerHTML = '<span class="tip-glyph">TIP</span><span>' + tab.tip + '</span>';
+  }
+
+  function renderGame() {
+    if (!state) { showStartScreen(); return; }
+    showGameScreen();
+    renderTopbar();
+    renderTabs();
+    renderView();
+    syncMusic();
+  }
+
+  function renderAdventure() {
+    const cleared = state.cleared.length;
+    let html = pageHead('ADVENTURE / 冒险之路', '从草坡出发', '先布阵，再开战。',
+      progressCard('通关进度', cleared + ' / ' + TOTAL_STAGES, cleared / TOTAL_STAGES * 100));
+    if (window.AQ_ART_MAP && typeof window.AQ_ART_MAP.adventureMap === 'function') {
+      html += window.AQ_ART_MAP.adventureMap(state, AQ);
+    }
+    const chapterMeta = [];
+    AQ.STAGES.forEach(stage => {
+      let c = chapterMeta.find(item => item.id === stage.chapter);
+      if (!c) {
+        c = { id: stage.chapter, name: stage.chapterName, stages: [] };
+        chapterMeta.push(c);
+      }
+      c.stages.push(stage);
+    });
+    const chapterNumerals = ['第一章', '第二章', '第三章', '第四章', '第五章', '第六章', '第七章', '第八章', '第九章', '第十章'];
+    chapterMeta.forEach(ch => {
+      const stages = ch.stages;
+      const done = stages.filter(s => state.cleared.includes(s.id)).length;
+      const chapterName = ch.name;
+      const chapterIndex = chapterNumerals[ch.id - 1] || ('第' + ch.id + '章');
+      html += '<section class="chapter-block" id="chapter-' + ch.id + '" data-chapter="' + ch.id + '"><div class="chapter-head">' +
+        '<div><span class="chapter-index">' + chapterIndex + '</span><h3>' + chapterName + ' <small>CHAPTER ' + String(ch.id).padStart(2, '0') + '</small></h3></div>' +
+        '<span class="chapter-progress">' + done + ' / ' + stages.length + '</span></div><div class="stage-grid">';
+      stages.forEach(stage => {
+        const unlocked = AQ.isStageUnlocked(state, stage.id);
+        const isCleared = state.cleared.includes(stage.id);
+        const rw = AQ.stageRewards(stage.id);
+        const reward = isCleared ? rw.repeat : rw.first;
+        const unlock = AQ.STAGE_PET_UNLOCKS[stage.id];
+        const unlockName = unlock ? AQ.petDisplayName(unlock.petId, !!unlock.evolved) : null;
+        const elementChips = Array.from(new Set(stage.enemies.map(e => AQ.PETS[e.petId].element)))
+          .map(el => '<span class="stage-elem elem-' + el + '">' + AQ.ELEMENT_LABEL[el] + '</span>').join('');
+        const cls = 'stage-card ' + (isCleared ? 'is-cleared ' : '') + (stage.isBossStage ? 'is-boss ' : '') + (!unlocked ? 'is-locked ' : 'is-open');
+        const attrs = unlocked
+          ? ' data-action="open-stage" data-stage="' + stage.id + '"'
+          : ' disabled';
+        const status = !unlocked ? '<span class="stage-status locked">未解锁</span>'
+          : (isCleared ? '<span class="stage-status cleared">已通过</span>' : '<span class="stage-status open">可挑战</span>');
+        html += '<button type="button" class="' + cls + '"' + attrs + ' aria-label="第' + stage.id + '关 ' + stage.name + '">' +
+          '<div class="stage-card-top"><span class="stage-card-tags"><span class="stage-no">STAGE ' + String(stage.id).padStart(2, '0') + '</span>' + (stage.isBossStage ? '<span class="stage-boss-chip">BOSS</span>' : '') + '</span>' + status + '</div>' +
+          '<h3 class="stage-name">' + stage.name + '</h3>' +
+          '<p class="stage-blurb">' + AQ.STAGE_BLURB[stage.id] + '</p>' +
+          '<div class="stage-elements">' + elementChips + '<span class="stage-elem-count">' + stage.enemies.length + ' 名对手</span></div>' +
+          '<div class="stage-meta"><span>推荐 Lv.' + stage.recommended + '</span><span>' + AQ.FORMATIONS[stage.formation].name + '</span></div>' +
+          '<div class="stage-reward-line"><span class="reward-label">' + (isCleared ? '重复奖励' : '首通奖励') + '</span><div class="reward-row">' + rewardBits(reward) + '</div></div>' +
+          (unlockName ? '<div class="stage-unlock ' + (isCleared ? 'already' : '') + '"><i></i>' + (isCleared ? '首通伙伴已加入：' : '首通伙伴：') + unlockName + (unlock ? ' Lv.' + unlock.level + (unlock.evolved ? ' · 已进化' : '') : '') + '</div>' : '') +
+          '<div class="stage-cta">' + (!unlocked ? '通过第 ' + (stage.id - 1) + ' 关后解锁' : (isCleared ? '再次挑战' : '进入战前准备')) + ' <span>→</span></div>' +
+        '</button>';
+      });
+      html += '</div></section>';
+    });
+    return html;
+  }
+
+  function unlockHintFor(petId) {
+    for (const sid of Object.keys(AQ.STAGE_PET_UNLOCKS)) {
+      if (AQ.STAGE_PET_UNLOCKS[sid].petId === petId) return '首通第 ' + sid + ' 关后加入';
+    }
+    if (AQ.SHOP_ITEMS.some(item => item.kind === 'pet' && item.petId === petId)) return '可在补给店签约';
+    return '尚未相遇';
+  }
+
+  const PET_FILTERS = [
+    { key: 'all', label: '全部' }, { key: 'owned', label: '已拥有' },
+    { key: 'fire', label: '火' }, { key: 'water', label: '水' }, { key: 'grass', label: '草' },
+    { key: 'light', label: '光' }, { key: 'dark', label: '暗' }
+  ];
+
+  function petMatchesFilter(petId) {
+    if (ui.petFilter === 'owned') return !!state.pets[petId];
+    if (ui.petFilter === 'all') return true;
+    return AQ.PETS[petId].element === ui.petFilter;
+  }
+
+  function rarityChip(petId) {
+    const rarity = AQ.rarityOf(petId);
+    return '<span class="rarity-chip rarity-' + rarity + '">' + AQ.RARITY_INFO[rarity].label + '</span>';
+  }
+
+  function renderSpirits() {
+    const ownedCount = Object.keys(state.pets).length;
+    const shown = AQ.PET_ORDER.filter(petMatchesFilter);
+    let html = pageHead('SPIRITS / 精灵图鉴', '一起长大的伙伴', TOTAL_PETS + ' 只 · 5 属性 · 4 定位',
+      '<div class="head-stat"><span>已相遇</span><b>' + ownedCount + ' <small>/ ' + TOTAL_PETS + '</small></b></div>');
+    html += '<div class="filter-bar">' + PET_FILTERS.map(f =>
+      '<button type="button" class="filter-pill' + (ui.petFilter === f.key ? ' active' : '') + '" data-action="pet-filter" data-filter="' + f.key + '">' + f.label + '</button>'
+    ).join('') + '<span class="filter-count">显示 ' + shown.length + ' / ' + TOTAL_PETS + ' 只</span></div>';
+    html += '<div class="roster-grid">';
+    shown.forEach(petId => {
+      const def = AQ.PETS[petId];
+      const pet = state.pets[petId];
+      if (pet) {
+        const name = AQ.petDisplayName(petId, pet.evolved);
+        html += '<button type="button" class="pet-card owned elem-' + def.element + '" data-action="open-pet" data-pet="' + petId + '">' +
+          '<div class="pet-card-art">' + spriteMarkup(petId, pet.evolved, 'pet-card-canvas') +
+            '<span class="pet-level">Lv.' + pet.level + '</span>' + (pet.evolved ? '<span class="pet-evolved-tag">已进化</span>' : '') + '</div>' +
+          '<div class="pet-card-main"><div class="pet-name-row"><strong>' + name + '</strong>' + elemChip(def.element) + rarityChip(petId) + '</div>' +
+            '<div class="pet-role-line">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + ' <span class="stars-mini talent-mini">天赋·' + AQ.talentTierName(pet) + ' ' + AQ.talentScore(pet) + '</span></div>' +
+            '<div class="pet-power">战力 ' + fmt(AQ.petPower(petId, pet)) + '</div></div>' +
+          '<span class="pet-card-arrow">→</span>' +
+        '</button>';
+      } else {
+        html += '<div class="pet-card is-unknown elem-' + def.element + '">' +
+          '<div class="pet-card-art">' + spriteMarkup(petId, false, 'pet-card-canvas silhouette') + '<span class="pet-level">？？？</span></div>' +
+          '<div class="pet-card-main"><div class="pet-name-row"><strong>未相遇的伙伴</strong>' + rarityChip(petId) + '</div>' +
+            '<div class="pet-role-line">' + AQ.ELEMENT_LABEL[def.element] + ' · ' + AQ.ROLE_LABEL[def.role] + '</div>' +
+            '<div class="pet-power pet-hint">' + unlockHintFor(petId) + '</div></div></div>';
+      }
+    });
+    html += '</div>';
+    if (!shown.length) html += '<div class="empty-state">这个筛选条件下还没有精灵。换个筛选看看。</div>';
+    return html;
+  }
+
+  function currentFormation() {
+    return AQ.FORMATIONS[state.lineup.formation];
+  }
+
+  function teamSpeedTotal() {
+    return AQ.lineupMembers(state).reduce((sum, m) => sum + AQ.computeStats(m.petId, m).spd, 0);
+  }
+
+  function formationPillsHtml() {
+    return '<div class="formation-pills">' + AQ.FORMATION_ORDER.map(key => {
+      const f = AQ.FORMATIONS[key];
+      return '<button type="button" class="formation-pill' + (state.lineup.formation === key ? ' active' : '') +
+        '" data-action="formation" data-formation="' + key + '"><span class="pill-name">' + f.name + '</span>' +
+        '<span class="pill-effect">' + f.effectText + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  function boardHtml(showCaption) {
+    const f = currentFormation();
+    const placements = state.lineup.placements;
+    const colLabels = '<span></span><span class="board-col-label">后排</span><span class="board-col-label">中排</span><span class="board-col-label">前排</span>';
+    const rows = AQ.GRID_ROWS.map((row, rowIndex) => {
+      const laneNames = ['上路', '中路', '下路'];
+      return '<span class="lane-tag">' + laneNames[rowIndex] + '</span>' + row.map(slot => {
+        const usable = f.slots.includes(slot);
+        const petId = placements[String(slot)];
+        if (petId && usable && state.pets[petId]) {
+          const p = state.pets[petId];
+          const cellPower = AQ.powerWithFormation(petId, p, state.lineup.formation);
+          return '<div class="board-cell occupied" role="button" tabindex="0" data-action="open-pet" data-pet="' + petId + '" data-drop-slot="' + slot + '" data-drag-pet="' + petId + '" data-drag-from="' + slot + '" draggable="true" title="点击打开培养 · 拖到其他格移动/互换 · ' + AQ.petDisplayName(petId, p.evolved) + ' · 战力 ' + fmt(cellPower) + '">' +
+            '<span class="cell-number">' + slot + '</span>' + spriteMarkup(petId, p.evolved, 'board-canvas') +
+            '<span class="cell-name">' + AQ.petDisplayName(petId, p.evolved) + '</span><span class="cell-lv">Lv.' + p.level + ' · 战' + fmt(cellPower) + '</span>' +
+            '<button type="button" class="cell-remove" data-action="remove-slot" data-slot="' + slot + '" title="撤下 ' + AQ.petDisplayName(petId, p.evolved) + '">×</button>' +
+          '</div>';
+        }
+        if (usable) {
+          return '<div class="board-cell usable empty" data-drop-slot="' + slot + '"><span class="cell-number">' + slot +
+            '</span><span class="cell-plus">＋</span><span class="cell-empty-label">空位</span></div>';
+        }
+        return '<div class="board-cell unavailable"><span class="cell-number">' + slot + '</span><span class="cell-off">×</span></div>';
+      }).join('');
+    }).join('');
+    return '<div class="board-shell"><div class="board-grid">' + colLabels + rows + '</div>' +
+      (showCaption === false ? '' : '<p class="board-caption">拖拽布阵，格间互换；点击精灵培养，× 撤下。</p>') + '</div>';
+  }
+
+  function trayHtml(compact) {
+    const placed = new Set(Object.values(state.lineup.placements));
+    const owned = Object.keys(state.pets).sort((a, b) => AQ.petPower(b, state.pets[b]) - AQ.petPower(a, state.pets[a]));
+    if (!owned.length) return '<p class="empty-tray">还没有精灵。</p>';
+    return '<div class="tray-list">' + owned.map(petId => {
+      const p = state.pets[petId];
+      const inTeam = placed.has(petId);
+      const trayPower = AQ.petPower(petId, p);
+      return '<div class="tray-pet' + (inTeam ? ' is-placed' : '') + '" data-action="open-pet" data-pet="' + petId + '" data-drag-pet="' + petId + '" draggable="true"' +
+        ' title="点击打开培养 · 拖到棋盘格上阵">' + spriteMarkup(petId, p.evolved, 'tray-canvas') +
+        '<span class="tray-info"><b>' + AQ.petDisplayName(petId, p.evolved) + '</b><small>Lv.' + p.level + ' · 战' + fmt(trayPower) + (inTeam ? ' · 已上阵' : '') + '</small></span>' +
+        (compact ? '' : '<button type="button" class="tray-mini-btn" data-action="place-pet" data-pet="' + petId + '">' + (inTeam ? '撤下' : '上阵') + '</button>') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function lineupSummaryHtml() {
+    const members = AQ.lineupMembers(state);
+    return '<div class="lineup-summary">' +
+      '<div class="summary-title"><span>当前队伍</span><b>' + members.length + ' / 5</b></div>' +
+      '<div class="summary-row"><span>队伍战力 <small>含阵型</small></span><b>' + fmt(AQ.lineupPower(state)) + '</b></div>' +
+      '<div class="summary-row"><span>全员速度合计</span><b>' + fmt(teamSpeedTotal()) + '</b></div>' +
+      '<div class="summary-actions"><button type="button" class="btn btn-small btn-primary" data-action="auto-fill">自动上阵</button>' +
+      '<button type="button" class="btn btn-small btn-ghost" data-action="clear-lineup">清空</button></div>' +
+    '</div>';
+  }
+
+  function formationEditorHtml() {
+    return '<div class="formation-editor">' +
+      '<div class="editor-block"><div class="section-mini-head"><h3>选择阵型</h3><span>' + currentFormation().name + ' · ' + currentFormation().effectText + '</span></div>' +
+      formationPillsHtml() + '</div>' +
+      '<div class="editor-grid"><div class="editor-board">' + boardHtml() + '</div><aside class="editor-side">' + lineupSummaryHtml() + '</aside></div>' +
+      '<div class="tray-box"><div class="section-mini-head"><h3>可用精灵</h3><span>点击精灵培养 · 拖到格子上阵 · 格间拖动互换</span></div>' + trayHtml() + '</div>' +
+    '</div>';
+  }
+
+  function renderFormation() {
+    return pageHead('FORMATION / 编队', '先布阵，再开打', '每个阵型开放五格，可用格与队列不同。',
+      '<div class="head-stat"><span>全员速度</span><b>' + fmt(teamSpeedTotal()) + '</b></div>') +
+      formationEditorHtml() +
+      '<div class="note-strip"><span>1–3 前排，4–6 中排，7–9 后排。点击精灵可培养。</span></div>';
+  }
+
+  function renderShop() {
+    let html = pageHead('SUPPLY / 补给店', '把金币换成成长', '学习力药水与伙伴契约。',
+      '<div class="head-stat"><span>零钱</span><b>' + fmt(state.coins) + ' <small>金币</small></b></div>');
+    const materials = AQ.SHOP_ITEMS.filter(item => item.kind === 'item');
+    const contracts = AQ.SHOP_ITEMS.filter(item => item.kind === 'pet' && !state.pets[item.petId]);
+    if (ui.shopTab !== 'pets') ui.shopTab = 'items';
+    html += '<div class="subtab-row">' +
+      '<button type="button" class="subtab-btn' + (ui.shopTab === 'items' ? ' active' : '') + '" data-action="shop-tab" data-shop-tab="items">养成材料 <span>' + materials.length + '</span></button>' +
+      '<button type="button" class="subtab-btn' + (ui.shopTab === 'pets' ? ' active' : '') + '" data-action="shop-tab" data-shop-tab="pets">伙伴契约 <span>' + contracts.length + '</span></button>' +
+    '</div>';
+    if (ui.shopTab === 'items') {
+      html += '<div class="shop-grid">';
+      materials.forEach(item => {
+        const affordable = state.coins >= item.price;
+        html += '<div class="shop-card">' +
+          '<div class="shop-art"><span class="shop-item-glyph">' + ({ learning: '学' }[item.key] || '?') + '</span></div>' +
+          '<div class="shop-info"><h3>' + item.name + '</h3><p>' + item.desc + '</p></div>' +
+          '<button type="button" class="btn btn-small ' + (affordable ? 'btn-primary' : 'btn-ghost') + '" data-action="buy" data-key="' + item.key + '"' + (affordable ? '' : ' disabled') + '>' +
+            (affordable ? '购买 · ' + fmt(item.price) + ' 金币' : '金币不足 · ' + fmt(item.price)) + '</button>' +
+        '</div>';
+      });
+      html += '</div>';
+    } else {
+      if (!contracts.length) {
+        html += '<div class="empty-state">补给店里已经没有未签约的伙伴了。继续推关和培养吧。</div>';
+      } else {
+        const lvl = AQ.shopPetLevel(state);
+        const joinedEvolved = lvl > AQ.MAX_LEVEL_BASE;
+        html += '<div class="shop-contract-note">加入 <b>Lv.' + lvl + '</b>' + (joinedEvolved ? '（已进化）' : '') + ' · 初始天赋按稀有度</div>';
+        html += '<div class="shop-grid shop-contract-grid">';
+        contracts.forEach(item => {
+          const p = AQ.PETS[item.petId];
+          const affordable = state.coins >= item.price;
+          const rarity = AQ.rarityOf(item.petId);
+          const sample = AQ.newPetState(item.petId, lvl, { source: 'shop', evolved: joinedEvolved });
+          html += '<div class="shop-card shop-pet" data-action="open-shop-pet" data-pet="' + item.petId + '" title="点击查看技能与属性">' +
+            '<div class="shop-art">' + spriteMarkup(item.petId, joinedEvolved, 'shop-pet-canvas') + '</div>' +
+            '<div class="shop-info"><h3>' + AQ.petDisplayName(item.petId, joinedEvolved) + ' <span class="rarity-chip rarity-' + rarity + '">' + AQ.RARITY_INFO[rarity].label + '</span></h3>' +
+              '<p>' + item.desc + '</p>' +
+              '<span class="shop-pet-meta">' + elemChip(p.element) + '<span>' + AQ.ROLE_LABEL[p.role] + ' · ' + AQ.ATK_LABEL[p.atkType] + ' · 初始天赋·' + AQ.talentTierName(sample) + '</span></span>' +
+              '<button type="button" class="shop-pet-view" data-action="open-shop-pet" data-pet="' + item.petId + '">查看技能与属性 <span>→</span></button>' +
+            '</div>' +
+            '<button type="button" class="btn btn-small ' + (affordable ? 'btn-primary' : 'btn-ghost') + '" data-action="buy" data-key="' + item.key + '"' + (affordable ? '' : ' disabled') + '>' +
+              (affordable ? '签约 · ' + fmt(item.price) + ' 金币' : '金币不足 · ' + fmt(item.price)) + '</button>' +
+          '</div>';
+        });
+        html += '</div>';
+      }
+    }
+    return html;
+  }
+
+  const STAR_GOD_EFFECT_LABELS = {
+    hp: '生命', dodge: '闪避率', hit: '命中率', block: '格挡率', crit: '暴击率',
+    patk: '物攻', matk: '魔攻', satk: '超攻', startRage: '起始气势',
+    pdef: '物防', mdef: '魔防', sdef: '超防', critResist: '防暴率', breakChance: '破击率'
+  };
+
+  function godValueLabel(god, level) {
+    const v = AQ.starGodValueAt(god, level);
+    return god.maxBonus < 1 ? Math.round(v * 100) + '%' : fmt(v);
+  }
+
+  function starGodEffectText(god, level) {
+    return (STAR_GOD_EFFECT_LABELS[god.effect] || god.effect) + ' +' + godValueLabel(god, level);
+  }
+
+  function starGodEffectSummaryHtml(god, level) {
+    level = Math.max(1, Math.min(god.maxLevel, Number(level) || 1));
+    const maxed = level >= god.maxLevel;
+    return '<span class="sg-god-effects">' +
+      '<span><em>星神效果</em>' + starGodEffectText(god, level) + '（Lv.' + level + '）</span>' +
+      '<span><em>升级效果</em>' + (maxed ? '已达最高等级' : starGodEffectText(god, level + 1) + '（Lv.' + (level + 1) + '）') + '</span>' +
+      '<span><em>满级效果</em>' + starGodEffectText(god, god.maxLevel) + '（Lv.' + god.maxLevel + '）</span>' +
+    '</span>';
+  }
+
+  function starGodTooltipText(copy) {
+    const god = AQ.STAR_GOD_BY_ID[copy.id];
+    if (!god) return '';
+    const expText = copy.level >= god.maxLevel
+      ? '已满级'
+      : fmt(copy.exp) + ' / ' + fmt(AQ.starGodExpNeeded(copy.level));
+    return '满级效果：' + starGodEffectText(god, god.maxLevel) + '（Lv.' + god.maxLevel + '）\n星神经验：' + expText;
+  }
+
+  function starGodExpBarHtml(copy) {
+    const god = AQ.STAR_GOD_BY_ID[copy.id];
+    if (!god) return '';
+    if (copy.level >= god.maxLevel) {
+      return '<div class="sg-exp is-max"><div class="sg-exp-bar"><i style="width:100%"></i></div><small>已达最高等级 Lv.' + god.maxLevel + '</small></div>';
+    }
+    const need = AQ.starGodExpNeeded(copy.level);
+    const pct = Math.max(0, Math.min(100, need > 0 ? copy.exp / need * 100 : 0));
+    return '<div class="sg-exp"><div class="sg-exp-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<small>星神经验 ' + fmt(copy.exp) + ' / ' + fmt(need) + '</small></div>';
+  }
+
+  function ownedStarGodCardHtml(copy) {
+    const god = AQ.STAR_GOD_BY_ID[copy.id];
+    if (!god) return '';
+    const equipped = !!AQ.starGodEquippedInfo(state, copy.uid);
+    return '<article class="sg-inventory-card' + (equipped ? ' is-equipped' : '') + '" data-uid="' + esc(copy.uid) + '" data-god="' + god.id + '" title="' + esc(starGodTooltipText(copy)) + '">' +
+      '<div class="sg-inventory-icon-wrap">' + starGodIconHtml(god.id, 'sg-inventory-icon') +
+        (equipped ? '<span class="sg-equipped-flag">已装备</span>' : '') + '</div>' +
+      '<b class="sg-inventory-name">' + esc(god.name) + '</b>' +
+      '<span class="sg-inventory-level">Lv.' + copy.level + '</span>' +
+      '<span class="sg-inventory-effect">' + starGodEffectText(god, copy.level) + '</span>' +
+    '</article>';
+  }
+
+  function ownedStarEssenceCardHtml(essence) {
+    const count = AQ.starEssenceOwned(state, essence.id);
+    return '<article class="sg-essence-card" data-essence="' + essence.id + '">' +
+      '<span class="sg-icon-badge sg-essence-badge">' + starEssenceIconHtml(essence.id) + '</span>' +
+      '<div class="sg-essence-info"><b>' + esc(essence.name) + '</b><small>使用后 +' + fmt(essence.exp) + ' 星神经验</small></div>' +
+      '<span class="sg-essence-count">×' + fmt(count) + '</span>' +
+    '</article>';
+  }
+
+  function renderStarGods() {
+    const copies = Array.isArray(state.starGods) ? state.starGods : [];
+    const ownedEssences = AQ.STAR_ESSENCES.filter(e => AQ.starEssenceOwned(state, e.id) > 0);
+    let html = pageHead('STAR GODS / 星神馆', '猎取紫色星神', '14 种紫色星神 · 金币随机猎取',
+      '<div class="sg-head-tools"><button type="button" class="btn btn-small btn-ghost" data-action="open-star-codex">星神图鉴</button></div>');
+    html += '<section class="stargod-draw-panel">' +
+      '<div class="sg-draw-copy"><span class="eyebrow small">HUNT / 随机猎取</span><h3>星神馆 · 金币猎取</h3>' +
+      '<p>500 金币一次，4,500 十连。猎取结果会弹出展示；星元提升星神等级。</p>' +
+      '<div class="sg-draw-actions">' +
+        '<button type="button" class="btn btn-primary" data-action="draw-star-god" data-count="1"' + (state.coins >= AQ.STAR_GOD_DRAW_COST ? '' : ' disabled') + '>猎取一次 · ' + fmt(AQ.STAR_GOD_DRAW_COST) + ' 金币</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="draw-star-god" data-count="10"' + (state.coins >= AQ.STAR_GOD_TEN_DRAW_COST ? '' : ' disabled') + '>十连猎取 · ' + fmt(AQ.STAR_GOD_TEN_DRAW_COST) + ' 金币</button>' +
+      '</div></div>' +
+      '<div class="sg-draw-side"><span>我的金币</span><b>' + fmt(state.coins) + '</b></div>' +
+    '</section>';
+    html += '<section class="sg-owned-panel">' +
+      '<div class="sg-owned-head"><div><span class="eyebrow small">MY STAR GODS</span><h3>已获星神与星元</h3></div></div>' +
+      '<div class="sg-owned-section"><div class="sg-owned-section-head"><h4>星神</h4><span>精灵培养界面的星神槽可装备、更换和升级</span></div>';
+    if (copies.length) {
+      html += '<div class="sg-owned-gods">' + copies.map(ownedStarGodCardHtml).join('') + '</div>';
+    } else {
+      html += '<div class="sg-empty-note">尚未获得星神。点击上方按钮猎取，或挑战关卡。</div>';
+    }
+    html += '</div><div class="sg-owned-section"><div class="sg-owned-section-head"><h4>星元</h4><span>小怪与首领都会掉落，难度越高数量越多</span></div>';
+    if (ownedEssences.length) {
+      html += '<div class="sg-owned-essences">' + ownedEssences.map(ownedStarEssenceCardHtml).join('') + '</div>';
+    } else {
+      html += '<div class="sg-empty-note">尚未获得星元。去关卡战斗，获胜后就能获得星元。</div>';
+    }
+    html += '</div></section>' +
+      '<div class="note-strip"><span>点击精灵详情中的圆形星神槽可装备星神；已装备的星神可更换或用星元升级。点击「星神图鉴」可查看全部星神。</span></div>';
+    return html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 弹窗：初始伙伴、战前准备、精灵详情、存档菜单
+  // ---------------------------------------------------------------------------
+
+  function openModal(spec) {
+    ui.modal = spec;
+    renderModal();
+  }
+
+  function closeModal() {
+    const back = ui.returnModal;
+    ui.returnModal = null;
+    ui.modal = null;
+    renderModal();
+    if (back) {
+      ui.modal = back;
+      renderModal();
+    }
+  }
+
+  function rerenderModalKeepScroll() {
+    const oldScroll = $('#modal-root .modal-scroll');
+    const top = oldScroll ? oldScroll.scrollTop : 0;
+    renderModal();
+    const newScroll = $('#modal-root .modal-scroll');
+    if (newScroll) newScroll.scrollTop = top;
+  }
+
+  function starGodPickerContent(petId, slot, replacing) {
+    const pet = state.pets[petId];
+    if (!pet) return '<p>还没有这只精灵。</p>';
+    const needLv = AQ.STAR_GOD_SLOT_LEVELS[slot] || 1;
+    if (pet.level < needLv) return '<p class="modal-intro">Lv.' + needLv + ' 解锁。</p>';
+    const options = (state.starGods || []).filter(copy => {
+      const god = AQ.STAR_GOD_BY_ID[copy.id];
+      return god &&
+        !AQ.starGodEquippedInfo(state, copy.uid) &&
+        !(pet.starGods || []).some((it, i) => i !== slot && it && it.id === copy.id);
+    });
+    if (!options.length) {
+      return '<p class="modal-intro">没有未装备的星神可用。去星神馆猎取，或先给其他精灵卸下星神。</p>';
+    }
+    return '<p class="modal-intro">第 ' + (Number(slot) + 1) + ' 个星神槽 · 以下只显示未装备的星神。</p>' +
+      '<div class="sg-picker-grid">' + options.map(copy => {
+        const god = AQ.STAR_GOD_BY_ID[copy.id];
+        return '<button type="button" class="sg-picker-card" data-action="equip-star-god" data-pet="' + petId + '" data-slot="' + slot + '" data-god="' + god.id + '" data-uid="' + esc(copy.uid) + '">' +
+          '<span class="sg-picker-emblem sg-icon-badge">' + starGodIconHtml(god.id) + '</span><span class="sg-picker-info"><b>' + esc(god.name) + ' <em>Lv.' + copy.level + '</em></b>' +
+          starGodEffectSummaryHtml(god, copy.level) + '</span><span class="sg-picker-cta">' + (replacing ? '更换 →' : '装备 →') + '</span></button>';
+      }).join('') + '</div>';
+  }
+
+  function starGodUpgradeContent(petId, slot) {
+    const pet = state.pets[petId];
+    const item = pet && pet.starGods && pet.starGods[slot];
+    const copy = item && AQ.starGodCopy(state, item.uid);
+    const god = copy && AQ.STAR_GOD_BY_ID[copy.id];
+    if (!pet || !item || !copy || !god) return '<p class="modal-intro">这个星神槽还没有装备星神。</p>';
+    const level = copy.level;
+    const maxed = level >= god.maxLevel;
+    const nextText = maxed ? '已达最高等级' : '升到 Lv.' + (level + 1) + ' 需要 ' + fmt(AQ.starGodExpNeeded(level)) + ' 经验';
+    let html = '<div class="sg-upgrade-summary">' +
+      '<span class="sg-icon-badge sg-upgrade-badge">' + starGodIconHtml(god.id) + '</span>' +
+      '<div class="sg-upgrade-main"><span class="sg-quality">第 ' + (Number(slot) + 1) + ' 个槽位</span>' +
+      '<h3>' + esc(god.name) + ' <em>Lv.' + level + ' / ' + god.maxLevel + '</em></h3></div></div>' +
+      starGodEffectSummaryHtml(god, level) +
+      '<div class="sg-upgrade-progress"><div class="sg-upgrade-progress-head"><span>星神经验</span><b>' + nextText + '</b></div>' +
+      starGodExpBarHtml(copy) + '</div>' +
+      '<div class="sg-essence-title"><h4>选择星元</h4><span>仅提升这份星神</span></div>' +
+      '<div class="sg-picker-grid sg-essence-grid">';
+    AQ.STAR_ESSENCES.forEach(essence => {
+      const count = AQ.starEssenceOwned(state, essence.id);
+      const disabled = maxed || count <= 0;
+      const cta = maxed ? '已满级' : (count > 0 ? '使用 →' : '暂无');
+      html += '<button type="button" class="sg-picker-card sg-essence-option" data-action="use-star-essence" data-pet="' + esc(petId) + '" data-slot="' + slot + '" data-essence="' + essence.id + '"' + (disabled ? ' disabled' : '') + '>' +
+        '<span class="sg-picker-emblem sg-icon-badge sg-essence-thumb">' + starEssenceIconHtml(essence.id) + '</span>' +
+        '<span class="sg-picker-info"><b>' + esc(essence.name) + ' <em>×' + fmt(count) + '</em></b><small>使用后 +' + fmt(essence.exp) + ' 星神经验</small></span>' +
+        '<span class="sg-picker-cta">' + cta + '</span></button>';
+    });
+    html += '</div>' +
+      '<p class="sg-upgrade-note">升级所需经验按当前等级线性增长：每次升级需要 <b>' + fmt(AQ.STAR_GOD_EXP_STEP) + ' × 当前等级</b> 经验。溢出经验会保留到下一级。</p>';
+    return html;
+  }
+
+  function starCodexContent() {
+    return '<p class="modal-intro">全部 ' + AQ.STAR_GODS.length + ' 种星神。Lv.3 即原版满级效果；星元可在精灵的星神槽中升级每一份星神。</p>' +
+      '<div class="sg-codex-grid">' + AQ.STAR_GODS.map(god => {
+        const owned = AQ.starGodOwnedCount(state, god.id);
+        return '<article class="sg-codex-card' + (owned ? ' is-owned' : '') + '" data-god="' + god.id + '">' +
+          '<div class="sg-codex-head"><span class="sg-icon-badge sg-codex-icon">' + starGodIconHtml(god.id) + '</span>' +
+          '<div><h3>' + esc(god.name) + '</h3></div></div>' +
+          starGodEffectSummaryHtml(god, 1) +
+          '<div class="sg-codex-state">' + (owned
+            ? '<b>已获得</b><span>每份星神等级独立</span>'
+            : '<b>尚未获得</b><span>星神馆猎取或关卡掉落</span>') + '</div>' +
+        '</article>';
+      }).join('') + '</div>';
+  }
+
+  function starDrawResultContent(results) {
+    results = results || [];
+    const newCount = results.filter(r => r.isNew).length;
+    let html = '<div class="sg-draw-result-summary"><span class="eyebrow small">HUNT RESULT</span><b>获得 ' + results.length +
+      ' 份星神</b><small>' + (newCount ? '其中 ' + newCount + ' 种新星神' : '均为已拥有的星神') + '</small></div>';
+    if (results.length === 1) {
+      const r = results[0];
+      const god = AQ.STAR_GOD_BY_ID[r.id];
+      const level = r.level || 1;
+      html += '<article class="sg-draw-hero' + (r.isNew ? ' is-new' : '') + '">' +
+        '<span class="sg-draw-aura sg-icon-badge">' + starGodIconHtml(r.id) + '</span>' +
+        '<div class="sg-draw-hero-info"><span class="sg-draw-new-badge">' + (r.isNew ? 'NEW · 新星神' : '已拥有') + '</span>' +
+        '<h3>' + esc(r.name) + '</h3>' +
+        (god ? starGodEffectSummaryHtml(god, level) : '') +
+        '<div class="sg-draw-meta"><span>Lv.' + level + ' / ' + (god ? god.maxLevel : '?') + '</span></div></div></article>';
+    } else {
+      html += '<div class="sg-draw-result-grid">' + results.map(r => {
+        return '<article class="sg-draw-result-card' + (r.isNew ? ' is-new' : '') + '" data-god="' + r.id + '">' +
+          '<span class="sg-draw-card-icon sg-icon-badge">' + starGodIconHtml(r.id) + '</span>' +
+          '<b>' + esc(r.name) + '</b><small>Lv.' + (r.level || 1) + '</small>' +
+          '<em>' + (r.isNew ? 'NEW' : '重复') + '</em></article>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="sg-draw-result-foot"><span>已收入星神馆的「已获星神与星元」列表。</span>' +
+      '<button type="button" class="btn btn-primary" data-action="close-modal">收下星神</button></div>';
+    return html;
+  }
+
+  function renderModal() {
+    const root = $('#modal-root');
+    if (!ui.modal) {
+      root.innerHTML = '';
+      document.body.classList.remove('modal-open');
+      return;
+    }
+    let size = 'modal-md', kicker = '', title = '', body = '', footer = '';
+    if (ui.modal.type === 'starter') {
+      size = 'modal-lg';
+      kicker = 'NEW JOURNEY';
+      title = '选择你的第一位伙伴';
+      body = starterModalContent();
+    } else if (ui.modal.type === 'prep') {
+      size = 'modal-xl';
+      const stage = AQ.STAGE_BY_ID[ui.modal.stageId];
+      kicker = 'STAGE ' + String(ui.modal.stageId).padStart(2, '0') + ' · 战前准备';
+      title = stage ? stage.name : '战前准备';
+      body = prepModalContent(ui.modal.stageId);
+      footer = prepActionsHtml(ui.modal.stageId);
+    } else if (ui.modal.type === 'pet') {
+      size = 'modal-xl';
+      const p = state.pets[ui.modal.petId];
+      kicker = 'SPIRIT DETAIL';
+      title = p ? AQ.petDisplayName(ui.modal.petId, p.evolved) : '精灵详情';
+      body = petModalContent(ui.modal.petId);
+    } else if (ui.modal.type === 'shop-pet') {
+      size = 'modal-xl';
+      const contractPet = AQ.PETS[ui.modal.petId];
+      const contractLvl = AQ.shopPetLevel(state);
+      const contractJoinedEvolved = !!(contractPet && !contractPet.noEvolution && contractLvl > AQ.MAX_LEVEL_BASE);
+      kicker = 'CONTRACT PREVIEW';
+      title = contractPet ? AQ.petDisplayName(ui.modal.petId, contractJoinedEvolved) + ' · 契约预览' : '契约精灵预览';
+      body = shopPetPreviewContent(ui.modal.petId);
+    } else if (ui.modal.type === 'star-picker') {
+      size = 'modal-md';
+      const pickPet = state.pets[ui.modal.petId];
+      kicker = 'STAR GOD SLOT ' + (Number(ui.modal.slot) + 1);
+      title = (ui.modal.replacing ? '更换星神' : '装备星神') + ' · ' + (pickPet ? AQ.petDisplayName(ui.modal.petId, pickPet.evolved) : '');
+      body = starGodPickerContent(ui.modal.petId, Number(ui.modal.slot), !!ui.modal.replacing);
+    } else if (ui.modal.type === 'star-upgrade') {
+      size = 'modal-md';
+      const upPet = state.pets[ui.modal.petId];
+      const upItem = upPet && upPet.starGods && upPet.starGods[Number(ui.modal.slot)];
+      const upGod = upItem && AQ.STAR_GOD_BY_ID[upItem.id];
+      kicker = 'STAR GOD UPGRADE';
+      title = '升级星神' + (upGod ? ' · ' + upGod.name : '') + (upPet ? ' · ' + AQ.petDisplayName(ui.modal.petId, upPet.evolved) : '');
+      body = starGodUpgradeContent(ui.modal.petId, Number(ui.modal.slot));
+    } else if (ui.modal.type === 'star-codex') {
+      size = 'modal-lg';
+      kicker = 'STAR GOD CODEX';
+      title = '星神图鉴';
+      body = starCodexContent();
+    } else if (ui.modal.type === 'star-draw-result') {
+      size = (ui.modal.results && ui.modal.results.length > 1) ? 'modal-lg' : 'modal-md';
+      kicker = 'STAR GOD HUNT';
+      title = '猎取结果 · 获得星神';
+      body = starDrawResultContent(ui.modal.results);
+    } else if (ui.modal.type === 'menu') {
+      size = 'modal-md';
+      kicker = 'SAVE / MENU';
+      title = '存档与菜单';
+      body = menuModalContent();
+    } else if (ui.modal.type === 'backpack') {
+      size = 'modal-md';
+      kicker = 'BAG / 背包';
+      title = '背包';
+      body = backpackModalContent();
+    }
+    const backToPet = ui.modal.type === 'star-picker' || ui.modal.type === 'star-upgrade';
+    const closeBtn = backToPet
+      ? '<button type="button" class="modal-close" data-action="back-to-pet" data-pet="' + esc(ui.modal.petId) + '" aria-label="返回精灵">×</button>'
+      : '<button type="button" class="modal-close" data-action="close-modal" aria-label="关闭弹窗">×</button>';
+    root.innerHTML =
+      '<div class="modal-overlay">' +
+        '<section class="modal ' + size + (footer ? ' prep-modal' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+          '<div class="modal-head"><div><div class="modal-kicker">' + kicker + '</div><h2>' + esc(title) + '</h2></div>' +
+          closeBtn + '</div>' +
+          '<div class="modal-scroll' + (footer ? ' prep-scroll' : '') + '">' + body + '</div>' + footer +
+        '</section>' +
+      '</div>';
+    document.body.classList.add('modal-open');
+    paintSprites(root);
+  }
+
+  function starterModalContent() {
+    const warning = state
+      ? '<div class="overwrite-warn"><b>当前已有旅程</b><span>选择伙伴后会开始新旅程，并覆盖现有本地存档（已通过 ' + state.cleared.length + ' / ' + TOTAL_STAGES + ' 关）。</span></div>'
+      : '';
+    const cards = AQ.STARTERS.map(petId => {
+      const d = AQ.PETS[petId];
+      return '<button type="button" class="starter-card elem-' + d.element + '" data-action="pick-starter" data-pet="' + petId + '">' +
+        '<div class="starter-card-top">' + elemChip(d.element) + '<span>' + AQ.ROLE_LABEL[d.role] + ' · ' + AQ.ATK_LABEL[d.atkType] + '</span></div>' +
+        '<div class="starter-art">' + spriteMarkup(petId, false, 'starter-canvas') + '</div>' +
+        '<h3>' + d.name + '</h3>' +
+        '<p class="starter-flavor">' + d.flavor + '</p>' +
+        '<div class="starter-skill-line"><span>超杀</span>' + d.superName + '</div>' +
+        '<div class="starter-skill-line"><span>被动</span>' + d.passiveName + '</div>' +
+        '<div class="starter-cta">选择它 <span>→</span></div>' +
+      '</button>';
+    }).join('');
+    return warning + '<div class="starter-choice-grid">' + cards + '</div>';
+  }
+
+  function enemySpeedFor(stage) {
+    return stage.enemies.reduce((sum, e) => {
+      const stats = AQ.computeStats(e.petId, AQ.enemyMember(e));
+      return sum + stats.spd;
+    }, 0);
+  }
+
+  function enemyBoardHtml(stage) {
+    const f = AQ.FORMATIONS[stage.formation];
+    const bySlot = {};
+    stage.enemies.forEach(e => { bySlot[e.slot] = e; });
+    // 和我方九宫格左右镜像：敌方“前排”放在最靠近战场中央的左侧，
+    // 列顺序与战斗中的敌方格子 [[1,4,7],[2,5,8],[3,6,9]] 一致。
+    const enemyGridRows = AQ.GRID_ROWS.map(row => row.slice().reverse());
+    const colLabels = '<span></span><span class="board-col-label">前排</span><span class="board-col-label">中排</span><span class="board-col-label">后排</span>';
+    const laneNames = ['上路', '中路', '下路'];
+    const rows = enemyGridRows.map((row, rowIndex) =>
+      '<span class="lane-tag">' + laneNames[rowIndex] + '</span>' + row.map(slot => {
+        const e = bySlot[slot];
+        const usable = f.slots.includes(slot);
+        if (e) {
+          const def = AQ.PETS[e.petId];
+          const evolved = e.evolved == null ? e.level > AQ.MAX_LEVEL_BASE : !!e.evolved;
+          const ep = AQ.powerWithFormation(e.petId, AQ.enemyMember(e), stage.formation);
+          const displayName = e.bossName || AQ.petDisplayName(e.petId, evolved);
+          return '<div class="enemy-board-cell occupied elem-' + def.element + (e.isBoss ? ' is-boss' : '') + '" data-enemy-slot="' + slot + '" title="' + esc(displayName + ' · Lv.' + e.level + ' · ' + AQ.ROLE_LABEL[def.role] + ' · 战力 ' + fmt(ep)) + '">' +
+            '<span class="cell-number">' + slot + '</span>' + spriteMarkup(e.petId, evolved, 'enemy-board-canvas') +
+            '<span class="enemy-board-name">' + displayName + '</span>' +
+            '<span class="enemy-board-meta">Lv.' + e.level + ' · 战' + shortNum(ep) + '</span>' +
+            (e.isBoss ? '<span class="enemy-board-boss">BOSS</span>' : '') + '</div>';
+        }
+        if (usable) {
+          return '<div class="enemy-board-cell usable empty" data-enemy-slot="' + slot + '"><span class="cell-number">' + slot + '</span><span class="cell-off">·</span></div>';
+        }
+        return '<div class="enemy-board-cell unavailable" data-enemy-slot="' + slot + '"><span class="cell-number">' + slot + '</span><span class="cell-off">×</span></div>';
+      }).join('')
+    ).join('');
+    return '<div class="enemy-board-grid">' + colLabels + rows + '</div>';
+  }
+
+  // 战前准备：无下拉、无外框选项的阵型页签。只显示当前阵型与效果，其余阵型
+  // 仅保留名字；选中后阵型效果会即时显示在页签右侧。
+  function prepFormationRailHtml() {
+    return '<div class="formation-rail" role="tablist" aria-label="选择阵型">' + AQ.FORMATION_ORDER.map(key => {
+      const f = AQ.FORMATIONS[key];
+      const active = state.lineup.formation === key;
+      return '<button type="button" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" class="formation-tab' + (active ? ' active' : '') +
+        '" data-action="formation" data-formation="' + key + '" title="' + esc(f.name + ' · ' + f.effectText) + '">' + f.name + '</button>';
+    }).join('') + '</div>';
+  }
+
+  // 一条“作战数值栏”：左侧只给推荐战力，右侧是双方全员速度与先手方。
+  function prepVitalsHtml(stage) {
+    const enemySpeed = enemySpeedFor(stage);
+    const mySpeed = teamSpeedTotal();
+    const myFirst = mySpeed >= enemySpeed;
+    return '<div class="prep-vitals">' +
+      '<div class="prep-recommend"><span class="prep-vitals-label">推荐战力</span><b>' + fmt(AQ.recommendedPowerFor(stage)) + '</b></div>' +
+      '<div class="prep-speed' + (myFirst ? '' : ' is-second') + '">' +
+        '<span class="prep-speed-side"><span>我方全员速度</span><b>' + fmt(mySpeed) + '</b></span>' +
+        '<span class="prep-speed-vs">VS</span>' +
+        '<span class="prep-speed-side enemy"><span>敌方全员速度</span><b>' + fmt(enemySpeed) + '</b></span>' +
+        '<span class="first-badge">' + (myFirst ? '我方先手' : '敌方先手') + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function prepDeployHtml() {
+    const members = AQ.lineupMembers(state);
+    const f = currentFormation();
+    return '<section class="prep-panel prep-deploy">' +
+      '<div class="prep-panel-head">' +
+        '<div class="prep-panel-title"><span class="prep-panel-index">01</span><h3>我方阵容</h3>' +
+          '<span class="prep-team-power" title="我方阵容战力（含阵型加成，随上阵精灵实时计算）"><span>战力</span><b>' + fmt(AQ.lineupPower(state)) + '</b></span></div>' +
+        '<span class="prep-form-now">' + f.name + ' · ' + f.effectText + '</span>' +
+      '</div>' +
+      prepFormationRailHtml() +
+      boardHtml(false) +
+      '<div class="prep-deploy-foot">' +
+        '<span class="prep-team-count">上阵 <b>' + members.length + '</b> / 5</span>' +
+        '<span class="prep-deploy-actions">' +
+          '<button type="button" class="btn btn-small btn-primary" data-action="auto-fill">自动上阵</button>' +
+          '<button type="button" class="btn btn-small btn-ghost" data-action="clear-lineup">清空</button>' +
+        '</span>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function prepEnemyHtml(stage) {
+    const formation = AQ.FORMATIONS[stage.formation];
+    const boss = stage.enemies.find(e => e.isBoss);
+    // 标题下保留一条和左侧阵型页签等高的阵型条（或首领条），让敌我两个九宫格从同一高度开始、尺寸一致。
+    const subbar = boss
+      ? '<div class="prep-boss"><span class="prep-boss-tag">BOSS</span><div><small>' + esc(boss.bossTitle || '章节首领') + '</small><b>' +
+        esc(boss.bossName || AQ.petDisplayName(boss.petId, boss.level > AQ.MAX_LEVEL_BASE)) + '</b></div>' +
+        '<span class="prep-boss-form">' + formation.name + ' · ' + formation.effectText + '</span></div>'
+      : '<div class="prep-enemy-rail"><b>' + formation.name + '</b><span>' + formation.effectText + '</span></div>';
+    return '<section class="prep-panel prep-enemy-box">' +
+      '<div class="prep-panel-head">' +
+        '<div class="prep-panel-title"><span class="prep-panel-index">02</span><h3>敌方布阵</h3></div>' +
+        '<span class="prep-enemy-form">' + stage.enemies.length + ' 名对手</span>' +
+      '</div>' +
+      subbar + enemyBoardHtml(stage) +
+    '</section>';
+  }
+
+  function prepRareDropsHtml(stage) {
+    const c = AQ.rareDropChances(stage);
+    const pct = v => Math.round(v * 100) + '%';
+    const firstClear = !state.cleared.includes(stage.id);
+    const drops = [
+      { cls: 'is-god', glyph: '星', name: '紫色星神', rate: pct(c.starGod), tip: '14 种星神中随机出现 1 种；首通必定掉落随机星神' }
+    ];
+    if (stage.isBossStage) {
+      const petPool = AQ.EXTRA_SHOP_IDS.filter(id =>
+        !state.pets[id] && (AQ.PETS[id].rarity === 'rare' || AQ.PETS[id].rarity === 'epic'));
+      drops.push(petPool.length
+        ? { cls: 'is-pet', glyph: '灵', name: '稀有伙伴', rate: pct(c.pet), tip: '随机出现 1 只尚未拥有的稀有 / 史诗伙伴' }
+        : { cls: 'is-coin', glyph: '金', name: '金币 ×300', rate: pct(c.pet), tip: '稀有伙伴已全部拥有，改为 300 金币' });
+    }
+    drops.push({ cls: 'is-peerless', glyph: '药', name: '万众瞩目药', rate: pct(c.peerlessPotion), tip: '把八项中低于 72 的天赋抬到 72' });
+    if (stage.isBossStage) {
+      drops.push({ cls: 'is-king', glyph: '王', name: '王者无敌药', rate: pct(c.kingPotion), tip: '八项天赋直接抬到 100' });
+    }
+    drops.push({ cls: 'is-learning', glyph: '学', name: '学习力药水', rate: pct(c.learningPotion), tip: '每次掉落 1–2 瓶' });
+    return '<div class="prep-rare">' +
+      '<div class="prep-rare-head"><h4>稀有掉落</h4><span class="prep-rare-note">概率掉落</span></div>' +
+      (firstClear ? '<div class="prep-guarantee">首通必掉：随机星神 ×1</div>' : '') +
+      '<div class="rare-drop-list">' + drops.map(d =>
+        '<div class="rare-drop ' + d.cls + '" title="' + esc(d.tip) + '">' +
+          '<span class="rare-drop-glyph">' + d.glyph + '</span>' +
+          '<span class="rare-drop-name">' + d.name + '</span>' +
+          '<b class="rare-drop-rate">' + d.rate + '</b>' +
+        '</div>').join('') + '</div>' +
+    '</div>';
+  }
+
+  // 把一份关卡奖励渲染成等宽卡片：图标在上，名称与数值在下。
+  // 只用于战前准备；冒险页和结算仍使用紧凑的 rewardBits。
+  function prepRewardTiles(reward) {
+    const tiles = [
+      { cls: 'is-gold', glyph: '金', label: '金币', value: fmt(reward.coins) },
+      { cls: 'is-cyan', glyph: '验', label: '经验', value: fmt(reward.exp) }
+    ];
+    if (reward.learningPotion) tiles.push({ cls: 'is-green', glyph: '学', label: '学习力药水', value: fmt(reward.learningPotion) });
+    if (reward.peerlessPotion) tiles.push({ cls: 'is-violet', glyph: '瞩', label: '万众瞩目药', value: fmt(reward.peerlessPotion) });
+    if (reward.kingPotion) tiles.push({ cls: 'is-rose', glyph: '王', label: '王者无敌药', value: fmt(reward.kingPotion) });
+    return '<div class="prep-reward-tiles">' + tiles.map(t =>
+      '<div class="prep-reward-tile ' + t.cls + '">' +
+        '<span class="prep-reward-glyph">' + t.glyph + '</span>' +
+        '<small>' + t.label + '</small>' +
+        '<b>' + t.value + '</b>' +
+      '</div>').join('') + '</div>';
+  }
+
+  function prepStarEssencesHtml(reward) {
+    const essence = reward && reward.starEssence;
+    if (!essence) return '';
+    const chips = AQ.STAR_ESSENCES.filter(e => Number(essence[e.id]) > 0).map(e =>
+      '<span class="prep-essence-chip" title="' + esc(e.desc) + '">' + starEssenceIconHtml(e.id) +
+      '<b>' + esc(e.name) + '</b><em>×' + fmt(essence[e.id]) + '</em></span>').join('');
+    if (!chips) return '';
+    return '<div class="prep-essence-row"><span class="prep-essence-title">星元掉落</span><div class="prep-essence-list">' + chips + '</div></div>';
+  }
+
+  function prepRewardHtml(stage) {
+    const isFirst = !state.cleared.includes(stage.id);
+    const rw = AQ.stageRewards(stage.id);
+    const reward = isFirst ? rw.first : rw.repeat;
+    const unlock = AQ.STAGE_PET_UNLOCKS[stage.id];
+    const unlockLine = (isFirst && unlock)
+      ? '<div class="prep-unlock">首通伙伴：<b>' + AQ.petDisplayName(unlock.petId, !!unlock.evolved) + '</b> Lv.' + unlock.level + (unlock.evolved ? ' · 已进化' : '') + '（直接加入队伍）</div>'
+      : '';
+    return '<section class="prep-panel prep-reward">' +
+      '<div class="prep-panel-head">' +
+        '<div class="prep-panel-title"><span class="prep-panel-index">03</span><h3>' + (isFirst ? '首通奖励' : '重复奖励') + '</h3></div>' +
+        '<span class="prep-reward-note">' + (isFirst ? '含首通额外奖励' : '已领取过首通') + '</span>' +
+      '</div>' +
+      prepRewardTiles(reward) + prepStarEssencesHtml(reward) + unlockLine +
+      prepRareDropsHtml(stage) +
+    '</section>';
+  }
+
+  function prepModalContent(stageId) {
+    const stage = AQ.STAGE_BY_ID[stageId];
+    if (!stage) return '<p>关卡不存在。</p>';
+    const tags = '<div class="prep-tags">' +
+      '<span class="prep-tag is-level">推荐等级 Lv.' + stage.recommended + '</span>' +
+      '<span class="prep-tag">第 ' + stage.chapter + ' 章 · ' + esc(stage.chapterName) + '</span>' +
+      (stage.isBossStage ? '<span class="prep-tag is-boss">BOSS</span>' : '') +
+    '</div>';
+    return '<div class="prep-top"><p class="prep-blurb">' + esc(AQ.STAGE_BLURB[stageId]) + '</p>' + tags + '</div>' +
+      prepVitalsHtml(stage) +
+      '<div class="prep-grid">' + prepDeployHtml() + prepEnemyHtml(stage) + prepRewardHtml(stage) + '</div>' +
+      '<section class="prep-panel prep-bench">' +
+        '<div class="prep-bench-head"><div class="prep-panel-title"><h3>可用精灵</h3></div>' +
+          '<span class="prep-bench-count">共 ' + Object.keys(state.pets).length + ' 只</span></div>' +
+        trayHtml(true) +
+      '</section>';
+  }
+
+  function prepActionsHtml(stageId) {
+    const members = AQ.lineupMembers(state);
+    return '<div class="modal-actions prep-actions">' +
+      (members.length ? '' : '<span class="modal-action-note">至少上阵一只精灵。</span>') +
+      '<button type="button" class="btn btn-ghost" data-action="close-modal">返回</button>' +
+      '<button type="button" class="btn btn-primary btn-lg" data-action="start-battle" data-stage="' + stageId + '"' + (members.length ? '' : ' disabled') + '>开始战斗 <span class="btn-arrow">→</span></button></div>';
+  }
+
+  function shopPetPreviewFormHtml(petId, evolved, context) {
+    const def = AQ.PETS[petId];
+    const single = !!context.single;
+    const formEvolved = !single && !!evolved;
+    const form = AQ.skillOf(petId, formEvolved) || def.forms[def.forms.length - 1];
+    const sample = AQ.newPetState(petId, context.previewLevel, { source: 'shop', evolved: formEvolved });
+    const stats = AQ.computeStats(petId, sample);
+    const joinHere = single || context.joinedEvolved === formEvolved;
+    const flagText = joinHere ? '加入时为此形态' : (formEvolved ? '完成进化后' : 'Lv.' + AQ.EVOLVE_LEVEL + ' 可进化');
+    const stepLabel = single ? '最终形态' : (formEvolved ? '进化形态' : '初始形态');
+    const tiles = AQ.STAT_KEYS.map(k =>
+      '<div class="contract-stat-tile"><span>' + AQ.STAT_LABEL[k] + '</span><b>' + fmt(stats[k]) + '</b></div>'
+    ).join('');
+    const baseForm = context.baseForm;
+    const skillRows = [
+      { key: 'normal', tag: '普攻', cls: '' },
+      { key: 'super', tag: '超杀', cls: 'super' },
+      { key: 'passive', tag: '被动', cls: 'passive' }
+    ].map(s => {
+      const nameField = s.key + 'Name';
+      const descField = s.key + 'Desc';
+      const changed = formEvolved && baseForm && baseForm[nameField] !== form[nameField];
+      return '<div class="skill-item"><span class="skill-tag ' + s.cls + '">' + s.tag + '</span><div>' +
+        '<b>' + esc(form[nameField] || '') + (changed ? ' <span class="contract-skill-changed">变化</span>' : '') + '</b>' +
+        '<p>' + esc(form[descField] || '') + '</p></div></div>';
+    }).join('');
+    return '<article class="contract-form-card elem-' + def.element + (formEvolved ? ' is-evolved' : ' is-base') + '">' +
+      '<div class="contract-form-head"><span class="contract-form-step">' + stepLabel + '</span><span class="contract-form-flag' + (joinHere ? ' is-join' : '') + '">' + flagText + '</span></div>' +
+      '<div class="contract-form-main">' +
+        '<div class="contract-form-art">' + spriteMarkup(petId, formEvolved, 'contract-form-canvas') + '</div>' +
+        '<div class="contract-form-info">' +
+          '<h3>' + esc(form.name) + '</h3>' +
+          '<p class="contract-form-meta">Lv.' + context.previewLevel + ' · 战力 ' + fmt(AQ.powerOfStats(stats)) + '<br>初始天赋 · ' + AQ.talentTierName(sample) + '</p>' +
+          '<div class="contract-form-stats">' + tiles + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="contract-form-skills">' +
+        '<div class="contract-skill-title"><b>形态技能</b><span>普攻 / 超杀 / 被动</span></div>' +
+        '<div class="skill-list">' + skillRows + '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function shopPetPreviewContent(petId) {
+    const def = AQ.PETS[petId];
+    if (!def) return '<p>这只精灵不存在。</p>';
+    const shopLevel = AQ.shopPetLevel(state);
+    const single = !!def.noEvolution;
+    const joinedEvolved = !single && shopLevel > AQ.MAX_LEVEL_BASE;
+    const previewLevel = single ? shopLevel : Math.min(AQ.MAX_LEVEL_BASE, Math.max(AQ.EVOLVE_LEVEL, shopLevel));
+    const baseForm = AQ.skillOf(petId, false) || def.forms[0];
+    const context = { previewLevel, joinedEvolved, single, baseForm };
+    const baseCard = shopPetPreviewFormHtml(petId, false, context);
+    const evolvedCard = single ? '' : shopPetPreviewFormHtml(petId, true, context);
+    const forms = single
+      ? '<div class="contract-forms is-single">' + baseCard + '</div>'
+      : '<div class="contract-forms">' + baseCard + '<div class="contract-form-arrow" aria-hidden="true">→</div>' + evolvedCard + '</div>';
+    const item = AQ.SHOP_ITEMS.find(entry => entry.kind === 'pet' && entry.petId === petId);
+    const affordable = !item || state.coins >= item.price;
+    const summaryBadges = elemChip(def.element) + rarityChip(petId) +
+      '<span class="role-chip">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + '</span>' +
+      '<span class="role-chip">原系 · ' + esc(def.originElement) + '</span>' +
+      (def.group && def.group !== '经典' ? '<span class="role-chip">' + esc(def.group) + '</span>' : '');
+    const compareTitle = single
+      ? '单形态精灵 · 已是最终形态'
+      : '同等级对照 · Lv.' + previewLevel + (previewLevel !== shopLevel ? '（加入时 Lv.' + shopLevel + '）' : '');
+    const compareHint = single
+      ? '按加入时等级与初始天赋预览'
+      : '同一等级 · 契约初始天赋 · 不计星神与学习力';
+    const summaryCopy = single
+      ? '按契约初始天赋查看技能与属性；加入后可在精灵页继续培养。'
+      : '按契约初始天赋查看形态差异；加入后可在精灵页继续升级、进化、改造天赋和装备星神。';
+    const note = single
+      ? '已是最终形态，不存在进化形态；这里按加入时的等级和初始天赋展示，加入后可在精灵页继续培养。'
+      : '达到 Lv.' + AQ.EVOLVE_LEVEL + ' 可免费进化，属性 ×' + Number(AQ.evolutionMultiplier(petId, true)).toFixed(2) +
+        '，等级上限提升到 Lv.' + AQ.MAX_LEVEL_EVOLVED + '，并解锁进化形态的技能与立绘；加入后可在精灵页继续培养。';
+    return '<div class="contract-preview">' +
+      '<section class="contract-summary">' +
+        '<div class="contract-summary-copy"><div class="contract-summary-badges">' + summaryBadges + '</div>' +
+          '<p>' + summaryCopy + '</p></div>' +
+        '<div class="contract-join-box"><span>加入时</span><b>Lv.' + shopLevel + ' · ' + (single ? '最终形态' : (joinedEvolved ? '已进化' : '初始形态')) + '</b>' +
+          '<small>契约价 ' + (item ? fmt(item.price) + ' 金币' : '—') + (affordable ? '' : ' · 金币不足') + '</small></div>' +
+      '</section>' +
+      '<div class="contract-compare-head"><b>' + compareTitle + '</b><span>' + compareHint + '</span></div>' +
+      forms +
+      '<p class="contract-preview-note">' + note + '</p>' +
+      '<div class="contract-preview-actions"><span>回到契约页点击「签约」，伙伴就会加入队伍。</span><button type="button" class="btn btn-primary btn-small" data-action="close-modal">返回契约</button></div>' +
+    '</div>';
+  }
+
+  function petModalContent(petId) {
+    const def = AQ.PETS[petId];
+    const pet = state.pets[petId];
+    if (!def || !pet) return '<p>还没有遇到这只精灵。</p>';
+    const name = AQ.petDisplayName(petId, pet.evolved);
+    const stats = AQ.computeStats(petId, pet);
+    const maxLv = AQ.maxLevelFor(pet);
+    const need = AQ.expNeeded(pet.level);
+    const expPct = pet.level >= maxLv ? 100 : Math.min(100, pet.exp / need * 100);
+    const expText = pet.level >= maxLv ? '已达当前上限' : pet.exp + ' / ' + need;
+    const totalLearn = AQ.LEARN_KEYS.reduce((sum, k) => sum + (pet.learning[k] || 0), 0);
+    const learningCap = Number.isFinite(pet.learningCap) ? pet.learningCap : AQ.MAX_LEARNING_TOTAL;
+
+    const statTiles = AQ.STAT_KEYS.map(k =>
+      '<div class="stat-tile"><span>' + AQ.STAT_LABEL[k] + '</span><b>' + fmt(stats[k]) + '</b></div>'
+    ).join('');
+    const form = AQ.skillOf(petId, pet.evolved) || def.forms[0];
+    const skillItems =
+      '<div class="skill-item"><span class="skill-tag">普攻</span><div><b>' + form.normalName + '</b><p>' + form.normalDesc + '</p></div></div>' +
+      '<div class="skill-item"><span class="skill-tag super">超杀</span><div><b>' + form.superName + '</b><p>' + form.superDesc + '</p></div></div>' +
+      '<div class="skill-item"><span class="skill-tag passive">被动</span><div><b>' + form.passiveName + '</b><p>' + form.passiveDesc + '</p></div></div>';
+
+    // 进化：只保留一个紧凑的按钮条，不再占一张大卡片。
+    let evoHint, evoDisabled;
+    if (def.noEvolution) {
+      evoHint = '已是最终形态，无需进化'; evoDisabled = true;
+    } else if (pet.evolved) {
+      evoHint = '已完成唯一一次进化'; evoDisabled = true;
+    } else if (pet.level < AQ.EVOLVE_LEVEL) {
+      evoHint = '需要达到 Lv.' + AQ.EVOLVE_LEVEL + '（当前 Lv.' + pet.level + '）'; evoDisabled = true;
+    } else {
+      evoHint = '等级已满足：点击即可进化，不消耗金币或材料。属性 ×1.35，等级上限提升到 40。'; evoDisabled = false;
+    }
+    const evoButton = '<button type="button" class="pet-evolve-inline btn btn-small ' + (evoDisabled ? 'btn-ghost' : 'btn-primary') + '" data-action="pet-action" data-op="evolve" data-pet="' + petId + '" title="' + esc(evoHint) + '"' + (evoDisabled ? ' disabled' : '') + '>' + (def.noEvolution ? '最终形态' : (pet.evolved ? '已进化' : '进化')) + '</button>';
+
+    // 天赋：金币随机改造八项，有升有降，带保底；天赋药可一次抬高下限。
+    const tScore = AQ.talentScore(pet);
+    const tTierIdx = AQ.talentTierIndex(pet);
+    const tTier = AQ.TALENT_TIERS[tTierIdx];
+    const tCost = AQ.talentRerollCost(pet);
+    const allTalentsMax = AQ.STAT_KEYS.every(k => (pet.talents[k] || 0) >= 100);
+    const canRollTalent = !allTalentsMax && state.coins >= tCost;
+    const fiveCost = tCost * 5;
+    const canRollTalentFive = !allTalentsMax && state.coins >= fiveCost;
+    const talentPity = pet.talentPity || 0;
+    const talentPityText = talentPity >= AQ.TALENT_PITY_LIMIT
+      ? '下次改造触发保底：八项至少 +2。'
+      : '再连续 ' + (AQ.TALENT_PITY_LIMIT - talentPity) + ' 次没有整体提升，就会触发保底。';
+    const nextTier = AQ.TALENT_TIERS[tTierIdx + 1];
+    const talentMiniTiles = AQ.STAT_KEYS.map(k => {
+      const v = pet.talents[k] || 0;
+      return '<div class="talent-mini-tile"><span>' + AQ.STAT_LABEL[k] + '</span><b>' + v + '</b><i><em style="width:' + v + '%"></em></i></div>';
+    }).join('');
+    const peerlessNeeded = AQ.STAT_KEYS.some(k => (pet.talents[k] || 0) < AQ.PEERLESS_TALENT_FLOOR);
+    const kingNeeded = AQ.STAT_KEYS.some(k => (pet.talents[k] || 0) < AQ.KING_TALENT_FLOOR);
+    const canPeerless = peerlessNeeded && (state.peerlessPotion || 0) > 0;
+    const canKing = kingNeeded && (state.kingPotion || 0) > 0;
+    const talentCard = '<div class="growth-card talent-card"><div class="growth-head"><span class="growth-icon rose">赋</span><h4>天赋改造</h4><span class="growth-state">' + tTier.name + ' · ' + tScore + ' / 100</span></div>' +
+      '<div class="talent-bar"><i style="width:' + tScore + '%"></i></div>' +
+      '<p class="growth-desc">金币随机改造八项，有升有降；每点对应面板 +0.4%。' +
+        (nextTier ? ' 到 ' + nextTier.min + ' 分进入「' + nextTier.name + '」。' : ' 已到最高阶段。') + '</p>' +
+      '<div class="talent-mini-grid">' + talentMiniTiles + '</div>' +
+      '<div class="talent-actions"><button type="button" class="btn btn-small ' + (canRollTalent ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="roll-talent" data-pet="' + petId + '"' + (canRollTalent ? '' : ' disabled') + '>改造一次 · ' + fmt(tCost) + ' 金币</button>' +
+        '<button type="button" class="btn btn-small ' + (canPeerless ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="use-talent-peerless" data-pet="' + petId + '" title="八项低于 ' + AQ.PEERLESS_TALENT_FLOOR + ' 的抬到 ' + AQ.PEERLESS_TALENT_FLOOR + '，只升不降"' + (canPeerless ? '' : ' disabled') + '>万众瞩目药 ×' + (state.peerlessPotion || 0) + '</button>' +
+        '<button type="button" class="btn btn-small ' + (canKing ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="use-talent-king" data-pet="' + petId + '" title="八项直接抬到 100，只升不降"' + (canKing ? '' : ' disabled') + '>王者无敌药 ×' + (state.kingPotion || 0) + '</button></div>' +
+      '<div class="growth-hint">' + (allTalentsMax ? '八项天赋都已经到达 100 的顶点。' : (canRollTalent ? talentPityText : '金币不足，改造需要 ' + fmt(tCost) + ' 金币。')) + ' 药水只升不降。</div></div>';
+
+    const learnTiles = AQ.LEARN_KEYS.map(k => {
+      const cur = pet.learning[k] || 0;
+      const canMinus = cur > 0;
+      const canPlus = totalLearn < learningCap && cur < AQ.MAX_LEARNING_STAT;
+      return '<div class="learn-tile"><div class="learn-tile-head"><span>' + AQ.STAT_LABEL[k] + '</span><b>' + cur + '</b></div>' +
+        '<div class="learn-controls"><button type="button" class="learn-btn" data-action="learn" data-pet="' + petId + '" data-stat="' + k + '" data-delta="-5"' + (canMinus ? '' : ' disabled') + '>−5</button>' +
+        '<button type="button" class="learn-btn plus" data-action="learn" data-pet="' + petId + '" data-stat="' + k + '" data-delta="5"' + (canPlus ? '' : ' disabled') + '>+5</button></div></div>';
+    }).join('');
+    const learningPanel = '<section class="panel-box learning-panel"><div class="panel-title-row"><div><h4>学习力</h4><p>已分配 ' + totalLearn + ' / 学习力上限 ' + learningCap + ' / ' + AQ.MAX_LEARNING_TOTAL + ' · 单项上限 ' + AQ.MAX_LEARNING_STAT + ' · 1 点 = 对应面板 +1 · 速度不可分配</p></div>' +
+      '<div class="panel-actions"><button type="button" class="btn btn-xs btn-primary" data-action="use-learning-potion" data-pet="' + petId + '"' + ((state.learningPotion || 0) > 0 && learningCap < AQ.MAX_LEARNING_TOTAL ? '' : ' disabled') + '>使用学习力药水 +' + AQ.LEARNING_POTION_GAIN + ' · 现有 ' + (state.learningPotion || 0) + '</button>' +
+      '<button type="button" class="btn btn-xs btn-primary" data-action="pet-action" data-op="apply-plan" data-pet="' + petId + '"' + (learningCap > 0 ? '' : ' disabled') + '>推荐分配</button>' +
+      '<button type="button" class="btn btn-xs btn-ghost" data-action="pet-action" data-op="reset-learning" data-pet="' + petId + '">重置</button></div></div>' +
+      '<div class="learn-grid">' + learnTiles + '</div>' +
+      (learningCap <= 0 ? '<p class="learn-empty-hint">初始学习力为 0。使用学习力药水（关卡奖励或补给店购买）提升上限后，才能给这只精灵加点。</p>' : '') + '</section>';
+
+    // 头像面板左侧：三个圆形星神槽，下方紧接技能介绍。
+    const starGodOrbs = [0, 1, 2].map(slot => {
+      const needLv = AQ.STAR_GOD_SLOT_LEVELS[slot];
+      const item = pet.starGods && pet.starGods[slot];
+      if (pet.level < needLv) {
+        return '<div class="sg-orb-wrap"><div class="sg-orb is-locked" title="Lv.' + needLv + ' 解锁"><span class="sg-orb-circle">Lv.' + needLv + '</span><small>解锁</small></div></div>';
+      }
+      if (item && AQ.STAR_GOD_BY_ID[item.id]) {
+        const god = AQ.STAR_GOD_BY_ID[item.id];
+        return '<div class="sg-orb-wrap"><button type="button" class="sg-orb is-equipped" data-action="open-star-upgrade" data-pet="' + petId + '" data-slot="' + slot + '" title="升级星神 · ' + esc(god.name) + ' · ' + esc(god.desc) + '">' +
+          '<span class="sg-orb-circle">' + starGodIconHtml(god.id) + '</span><small>' + esc(god.name) + ' Lv.' + item.level + '</small></button>' +
+          '<button type="button" class="sg-orb-unequip" data-action="unequip-star-god" data-pet="' + petId + '" data-slot="' + slot + '" title="卸下 ' + esc(god.name) + '">×</button>' +
+          '<div class="sg-orb-actions"><button type="button" class="sg-orb-btn" data-action="open-star-picker" data-pet="' + petId + '" data-slot="' + slot + '">更换</button>' +
+          '<button type="button" class="sg-orb-btn is-primary" data-action="open-star-upgrade" data-pet="' + petId + '" data-slot="' + slot + '">升级</button></div></div>';
+      }
+      return '<div class="sg-orb-wrap"><button type="button" class="sg-orb is-empty" data-action="open-star-picker" data-pet="' + petId + '" data-slot="' + slot + '" title="点击装备星神">' +
+        '<span class="sg-orb-circle">＋</span><small>空槽位</small></button></div>';
+    }).join('');
+
+    // 属性面板 + 天赋 + 学习力：八行并排显示，每行带天赋/学习力进度条。
+    const growthRows = AQ.STAT_KEYS.map(k => {
+      const statValue = stats[k] || 0;
+      const talentValue = pet.talents[k] || 0;
+      const learnable = AQ.LEARN_KEYS.includes(k);
+      const learnValue = learnable ? (pet.learning[k] || 0) : 0;
+      let learnCell;
+      if (!learnable) {
+        learnCell = '<div class="gr-cell gr-learn is-locked" title="速度不可分配"><b>—</b></div>';
+      } else {
+        const canMinus = learnValue > 0;
+        const canPlus = totalLearn < learningCap && learnValue < AQ.MAX_LEARNING_STAT;
+        learnCell = '<div class="gr-cell gr-learn">' +
+          '<b class="gr-value">' + learnValue + '</b>' +
+          '<div class="learn-controls"><button type="button" class="learn-btn" data-action="learn" data-pet="' + petId + '" data-stat="' + k + '" data-delta="-5"' + (canMinus ? '' : ' disabled') + '>−5</button>' +
+          '<button type="button" class="learn-btn plus" data-action="learn" data-pet="' + petId + '" data-stat="' + k + '" data-delta="5"' + (canPlus ? '' : ' disabled') + '>+5</button></div></div>';
+      }
+      return '<div class="growth-row">' +
+        '<span class="gr-name">' + AQ.STAT_LABEL[k] + '</span>' +
+        '<span class="gr-stat">' + fmt(statValue) + '</span>' +
+        '<div class="gr-cell gr-talent"><div class="gr-bar talent-bar"><em style="width:' + talentValue + '%"></em></div><b class="gr-value">' + talentValue + '</b></div>' +
+        learnCell + '</div>';
+    }).join('');
+    const growthControls = '<div class="growth-controls">' +
+      '<div class="gc-block gc-talent"><div class="gc-head"><span>天赋改造</span><b>' + tTier.name + ' ' + tScore + '</b></div>' +
+        '<div class="gc-bar"><i style="width:' + tScore + '%"></i></div>' +
+        '<div class="gc-actions"><button type="button" class="btn btn-small ' + (canRollTalent ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="roll-talent" data-pet="' + petId + '" title="' + (allTalentsMax ? '天赋已满' : '连续 ' + AQ.TALENT_PITY_LIMIT + ' 次未提升，下一次至少 +2') + '"' + (canRollTalent ? '' : ' disabled') + '>改造一次 · ' + fmt(tCost) + ' 金币</button>' +
+          '<button type="button" class="btn btn-small ' + (canRollTalentFive ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="roll-talent-five" data-pet="' + petId + '" title="连续改造五次，每次 ' + fmt(tCost) + ' 金币"' + (canRollTalentFive ? '' : ' disabled') + '>改造五次 · ' + fmt(fiveCost) + ' 金币</button>' +
+          '<button type="button" class="btn btn-small ' + (canPeerless ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="use-talent-peerless" data-pet="' + petId + '" title="八项低于 ' + AQ.PEERLESS_TALENT_FLOOR + ' 的抬到 ' + AQ.PEERLESS_TALENT_FLOOR + '"' + (canPeerless ? '' : ' disabled') + '>万众瞩目药 ×' + (state.peerlessPotion || 0) + '</button>' +
+          '<button type="button" class="btn btn-small ' + (canKing ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="use-talent-king" data-pet="' + petId + '" title="八项直接抬到 100"' + (canKing ? '' : ' disabled') + '>王者无敌药 ×' + (state.kingPotion || 0) + '</button></div></div>' +
+      '<div class="gc-block gc-learning"><div class="gc-head"><span>学习力</span><b>' + totalLearn + ' / ' + learningCap + '</b></div>' +
+        '<div class="gc-actions"><button type="button" class="btn btn-small ' + ((state.learningPotion || 0) > 0 && learningCap < AQ.MAX_LEARNING_TOTAL ? 'btn-primary' : 'btn-ghost') + '" data-action="use-learning-potion" data-pet="' + petId + '" title="上限 +' + AQ.LEARNING_POTION_GAIN + '，最高 ' + AQ.MAX_LEARNING_TOTAL + '"' + ((state.learningPotion || 0) > 0 && learningCap < AQ.MAX_LEARNING_TOTAL ? '' : ' disabled') + '>学习力药水 +' + AQ.LEARNING_POTION_GAIN + ' ×' + (state.learningPotion || 0) + '</button>' +
+          '<button type="button" class="btn btn-small ' + (learningCap > 0 ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="apply-plan" data-pet="' + petId + '"' + (learningCap > 0 ? '' : ' disabled') + '>推荐分配</button>' +
+          '<button type="button" class="btn btn-small btn-ghost" data-action="pet-action" data-op="reset-learning" data-pet="' + petId + '">重置</button></div></div>' +
+    '</div>';
+    const growthPanel = '<section class="panel-box growth-panel"><div class="panel-title-row"><div><h4>面板属性</h4></div></div>' +
+      '<div class="growth-unified"><div class="growth-unified-head"><span>属性</span><span>面板</span><div><span>天赋</span></div><div><span>学习力</span></div></div>' + growthRows + '</div>' +
+      growthControls + '</section>';
+
+    return '<div class="pet-modal-top">' +
+      '<section class="pet-portrait elem-' + def.element + '">' +
+        '<div class="pet-portrait-top"><div class="pet-portrait-chips">' + elemChip(def.element) + rarityChip(petId) + '<span class="role-chip">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + '</span><span class="role-chip origin-chip">原系 · ' + esc(def.originElement) + '</span>' + (def.group && def.group !== '经典' ? '<span class="role-chip group-chip">' + esc(def.group) + '</span>' : '') + '</div>' + evoButton + '</div>' +
+        '<div class="pet-portrait-art">' + spriteMarkup(petId, pet.evolved, 'pet-portrait-canvas') + (pet.evolved ? '<span class="evolved-ribbon">已进化</span>' : '') + '</div>' +
+        '<h3 class="pet-big-name">' + name + '</h3>' +
+        '<p class="pet-chain-line">' + (def.chain && def.chain.length > 1 ? def.chain.map(c => esc(c.name)).join(' → ') : '单形态经典精灵') + ' · 原型：奥奇传说早期图鉴</p>' +
+        '<div class="hero-mini-stats"><div><small>等级</small><b>Lv.' + pet.level + ' <span>/ ' + maxLv + '</span></b></div><div><small>天赋</small><b class="talent-tier-text">' + AQ.talentTierName(pet) + ' <span>' + AQ.talentScore(pet) + '</span></b></div><div><small>战力</small><b>' + fmt(AQ.petPower(petId, pet)) + '</b></div></div>' +
+        '<div class="exp-row"><span>经验</span><div class="expbar"><i style="width:' + expPct + '%"></i></div><span>' + expText + '</span></div>' +
+      '</section>' +
+      '<section class="pet-mid-panel panel-box">' +
+        '<div class="sg-orbs-head"><b>星神</b></div>' +
+        '<div class="sg-orbs-list">' + starGodOrbs + '</div>' +
+        '<div class="portrait-skill-list">' + skillItems + '</div>' +
+      '</section>' +
+      growthPanel +
+    '</div>';
+  }
+
+  function backpackModalContent() {
+    const items = [
+      { key: 'learningPotion', name: '学习力药水', glyph: '学', tone: 'green', count: state.learningPotion || 0, desc: '学习力上限 +30（最高 510）' },
+      { key: 'peerlessPotion', name: '万众瞩目药', glyph: '瞩', tone: 'violet', count: state.peerlessPotion || 0, desc: '八项天赋至少 72' },
+      { key: 'kingPotion', name: '王者无敌药', glyph: '王', tone: 'gold', count: state.kingPotion || 0, desc: '八项天赋直接 100' }
+    ];
+    return '<p class="modal-intro">全部药水</p>' +
+      '<div class="backpack-grid">' + items.map(item =>
+        '<div class="bag-card bag-' + item.tone + '"><div class="bag-icon">' + item.glyph + '</div>' +
+          '<div class="bag-info"><div class="bag-head"><h3>' + item.name + '</h3><b>×' + fmt(item.count) + '</b></div>' +
+          '<p>' + item.desc + '</p></div></div>'
+      ).join('') + '</div>' +
+      '<div class="bag-god-note"><span class="bag-god-mark">星</span><div><b>星神</b><small>每一份星神独立升级，可在星神馆查看已获得的星神与星元。</small></div></div>' +
+      '<div class="modal-actions"><span class="modal-action-note">药水在精灵详情中使用</span>' +
+        '<button type="button" class="btn btn-ghost" data-action="tab" data-tab="stargods">去星神馆</button>' +
+        '<button type="button" class="btn btn-primary" data-action="close-modal">关闭</button></div>';
+  }
+
+  function audioMenuContent() {
+    const pct = v => Math.round(v * 100) + '%';
+    const scene = currentMusicScene();
+    const track = audioTrackName(scene);
+    return '<section class="menu-section audio-menu-section">' +
+      '<div class="audio-menu-head"><div><h3>声音</h3>' +
+        '<p>场景音乐与音效均为本地合成，首次点击页面后播放，切换场景会自动换曲。</p></div>' +
+        (track ? '<span class="audio-now-tag">当前：' + esc(track) + '</span>' : '') +
+      '</div>' +
+      '<div class="audio-toggles">' +
+        '<button type="button" class="btn btn-small ' + (ui.musicOn ? 'btn-primary' : 'btn-ghost') + '" data-action="music-toggle" aria-pressed="' + (ui.musicOn ? 'true' : 'false') + '">音乐 ' + (ui.musicOn ? '开' : '关') + '</button>' +
+        '<button type="button" class="btn btn-small ' + (ui.soundOn ? 'btn-primary' : 'btn-ghost') + '" data-action="sound-toggle" aria-pressed="' + (ui.soundOn ? 'true' : 'false') + '">音效 ' + (ui.soundOn ? '开' : '关') + '</button>' +
+      '</div>' +
+      '<div class="audio-setting">' +
+        '<div class="audio-setting-head"><label for="setting-music-volume">背景音乐音量</label><b data-audio-value="musicVolume">' + pct(ui.musicVolume) + '</b></div>' +
+        '<input id="setting-music-volume" class="audio-range" type="range" min="0" max="100" step="5" value="' + Math.round(ui.musicVolume * 100) + '" data-audio-setting="musicVolume" aria-label="背景音乐音量">' +
+      '</div>' +
+      '<div class="audio-setting">' +
+        '<div class="audio-setting-head"><label for="setting-sfx-volume">音效音量</label><b data-audio-value="sfxVolume">' + pct(ui.sfxVolume) + '</b></div>' +
+        '<input id="setting-sfx-volume" class="audio-range" type="range" min="0" max="100" step="5" value="' + Math.round(ui.sfxVolume * 100) + '" data-audio-setting="sfxVolume" aria-label="音效音量">' +
+      '</div>' +
+    '</section>';
+  }
+
+  function menuModalContent() {
+    const pretty = JSON.stringify(state);
+    return '<div class="menu-grid">' +
+      audioMenuContent() +
+      '<section class="menu-section"><h3>本地存档</h3><p>游戏进度会自动保存在这个浏览器的本地存储里。换浏览器或清理站点数据前，先把下面的文本复制走。</p>' +
+        '<label class="field-label" for="save-json">存档文本（可编辑后导入）</label>' +
+        '<textarea id="save-json" class="save-textarea" spellcheck="false">' + esc(pretty) + '</textarea>' +
+        '<div class="btn-row"><button type="button" class="btn btn-small btn-primary" data-action="copy-save">复制存档</button>' +
+        '<button type="button" class="btn btn-small btn-ghost" data-action="download-save">下载 .json</button>' +
+        '<button type="button" class="btn btn-small btn-ghost" data-action="import-save">导入文本框中的存档</button></div>' +
+      '</section>' +
+      '<section class="menu-section menu-danger-zone"><h3>重新开始</h3><p>想换一个初始伙伴或从头体验？选择新伙伴后会覆盖当前存档。建议先复制上面的文本。</p>' +
+        '<button type="button" class="btn btn-small btn-danger" data-action="reset-game">选择新的初始伙伴</button></section>' +
+      '<section class="menu-section"><h3>关于这个 Demo</h3><p>单机、离线、非商业的《奥奇传说》早期精灵复刻原型：80 条经典精灵线的名字、技能名与官方立绘来自 100bt 早期图鉴页，技能按早期页游规则适配；数值、关卡与界面为自拟。它不是官方游戏，也没有账号、联网、付费和运营内容。</p></section>' +
+    '</div>';
+  }
+
+  // ---------------------------------------------------------------------------
+  // 战斗界面和演出
+  // ---------------------------------------------------------------------------
+
+  function battleUnitHtml(u) {
+    const cur = (battle && battle.units && battle.units[u.id]) ? battle.units[u.id] : u;
+    const hpPct = Math.max(0, Math.min(100, cur.hp / u.maxHp * 100));
+    const ragePct = Math.max(0, Math.min(100, cur.rage));
+    const shieldStyle = cur.shield > 0 ? '' : ' style="display:none"';
+    const vfxColor = AQ.VFX_COLOR[u.vfx] || AQ.ELEMENT_COLOR[u.element] || '#f4c964';
+    return '<div class="unit side-' + u.side + ' elem-' + u.element + (cur.alive ? '' : ' is-dead') + (u.isBoss ? ' is-boss' : '') + '" data-uid="' + u.id + '" style="--elem-color:' + vfxColor + '" data-motion="' + (u.motion || 'melee') + '" data-vfx="' + (u.vfx || 'normal') + '" title="' +
+      esc(u.name + ' · Lv.' + u.level + ' · 战力 ' + fmt(u.power) + ' · 生命 ' + cur.hp + '/' + u.maxHp + ' · 气势 ' + cur.rage + ' · 护盾 ' + cur.shield) + '">' +
+      '<div class="unit-sprite">' + spriteMarkup(u.petId, u.evolved, 'battle-canvas') +
+        '<span class="shield-badge"' + shieldStyle + '>盾 ' + cur.shield + '</span>' +
+        '<span class="unit-power-badge">' + shortNum(u.power) + '</span>' +
+        (u.isBoss ? '<span class="unit-boss-mark">BOSS</span>' : '') + '</div>' +
+      '<div class="unit-meta"><span class="unit-name">' + u.name + '</span><span class="unit-lv">Lv.' + u.level + '</span></div>' +
+      '<div class="unit-hp"><i style="width:' + hpPct + '%"></i><span class="unit-hp-text">' + cur.hp + '/' + u.maxHp + '</span></div>' +
+      '<div class="unit-rage' + (cur.rage >= 100 ? ' is-full' : '') + '"><i style="width:' + ragePct + '%"></i><span class="unit-rage-text">势 ' + cur.rage + '</span></div>' +
+    '</div>';
+  }
+
+  function battleGridHtml(side) {
+    const b = battle;
+    // 我方在左、敌方在右：两边的“前排”都靠近战场中央，因此画出来的列顺序相反。
+    const rows = side === 'player' ? AQ.GRID_ROWS : [[1, 4, 7], [2, 5, 8], [3, 6, 9]];
+    const f = side === 'player' ? AQ.FORMATIONS[state.lineup.formation] : AQ.FORMATIONS[b.stage.formation];
+    const bySlot = {};
+    b.sim.initialUnits.filter(u => u.side === side).forEach(u => { bySlot[u.slot] = u; });
+    let cells = '';
+    rows.forEach(row => {
+      row.forEach(slot => {
+        const u = bySlot[slot];
+        const usable = f.slots.includes(slot);
+        cells += '<div class="battle-cell' + (usable ? ' usable' : '') + (u ? ' occupied elem-' + u.element : '') + '" data-battle-cell="' + side + '-' + slot + '">' +
+          '<span class="cell-slot-mark">' + slot + '</span>' + (u ? battleUnitHtml(u) : '<span class="battle-empty-slot">·</span>') + '</div>';
+      });
+    });
+    return '<div class="battle-grid-wrap"><div class="lane-labels"><span>上</span><span>中</span><span>下</span></div>' +
+      '<div class="battle-grid battle-grid-' + side + '">' + cells + '</div></div>';
+  }
+
+  function buildBattleHtml() {
+    const b = battle;
+    const stage = b.stage;
+    const myF = AQ.FORMATIONS[state.lineup.formation];
+    const enF = AQ.FORMATIONS[stage.formation];
+    const bossUnit = b.sim.initialUnits.find(u => u.isBoss);
+    const speedButtons = [0.5, 1, 2, 4].map(s =>
+      '<button type="button" class="battle-control-btn speed-btn' + (s === b.speed ? ' active' : '') + '" data-action="battle-speed" data-speed="' + s + '">' + (s === 0.5 ? '0.5× 慢放' : s + '×') + '</button>'
+    ).join('');
+    return '<div class="battle-screen">' +
+      ((window.AQ_ART_MAP && typeof window.AQ_ART_MAP.battleBackdrop === 'function') ? window.AQ_ART_MAP.battleBackdrop(stage) : '') +
+      '<div class="battle-topbar"><div class="battle-title"><span class="stage-no">STAGE ' + String(stage.id).padStart(2, '0') + '</span>' + (bossUnit ? '<span class="battle-boss-tag">BOSS</span>' : '') +
+        '<div><h2>' + stage.name + '</h2><p>' + stage.chapterName + ' · ' + (bossUnit ? '首领战 · ' : '') + '自动回合战斗</p></div></div>' +
+        '<div class="battle-controls">' + speedButtons +
+          '<button type="button" class="battle-control-btn" data-action="battle-log-toggle">战斗日志</button>' +
+          '<button type="button" class="battle-control-btn danger" data-action="battle-skip">跳过演出</button></div></div>' +
+      '<div class="battle-status"><div class="battle-status-metrics">' +
+        '<div class="battle-power-totals"><span>我方战力 <b>' + fmt(b.sim.powerTotals.player) + '</b></span><i>VS</i><span>敌方战力 <b>' + fmt(b.sim.powerTotals.enemy) + '</b></span></div>' +
+        '<div class="speed-totals"><span>全员速度 <b>' + fmt(b.sim.speedTotals.player) + '</b></span><i>:</i><span>敌方 <b>' + fmt(b.sim.speedTotals.enemy) + '</b></span><span class="first-badge">' + (b.sim.firstSide === 'player' ? '我方先手' : '敌方先手') + '</span></div></div>' +
+        '<div class="battle-step-count" id="battle-step-count">行动 0 / ' + b.sim.steps.length + '</div></div>' +
+      '<div class="battle-legend" aria-label="伤害数字颜色图例"><span><i class="legend-dot"></i>普通</span><span><i class="legend-dot super"></i>超杀</span><span><i class="legend-dot advantage"></i>克制 ×1.5</span><span><i class="legend-dot resist"></i>抵抗 ×0.75</span><span><i class="legend-dot crit"></i>暴击 ×1.5</span><span><i class="legend-dot blocked"></i>格挡 减半</span><span><i class="legend-dot reflect"></i>反伤</span><span><i class="legend-dot shield"></i>护盾</span></div>' +
+      '<div class="battle-arena" id="battle-arena"><div class="battle-arena-glow"></div>' +
+        '<div class="battle-field player-field"><div class="field-label"><span>我方队伍</span><b>' + myF.name + '</b><small>' + myF.effectText + '</small></div>' + battleGridHtml('player') + '</div>' +
+        '<div class="battle-center-mark"><span>VS</span><small>' + AQ.lineupMembers(state).length + ' 对 ' + (stage.enemies.length) + '</small></div>' +
+        '<div class="battle-field enemy-field"><div class="field-label"><span>对方队伍</span><b>' + enF.name + '</b><small>' + enF.effectText + '</small></div>' +
+          (bossUnit ? '<div class="boss-ribbon"><span>BOSS</span><b>' + esc(bossUnit.name) + '</b><small>Lv.' + bossUnit.level + ' · 战力 ' + fmt(bossUnit.power) + '</small></div>' : '') +
+          battleGridHtml('enemy') + '</div>' +
+      '</div>' +
+      '<div class="battle-fx-layer" id="battle-fx-layer" aria-hidden="true"></div>' +
+      '<div class="battle-cast" id="battle-cast"><span class="cast-idle">双方列阵，准备开战</span></div>' +
+      '<div class="battle-log-panel hidden" id="battle-log-panel"><div class="battle-log-head">战斗记录 <span class="mono">BATTLE LOG</span></div><div class="battle-log-list" id="battle-log-list"></div></div>' +
+    '</div>';
+  }
+
+  function findUnitEl(uid) {
+    return document.querySelector('#battle-root [data-uid="' + uid + '"]');
+  }
+
+  function refreshUnit(uid) {
+    if (!battle || !battle.units[uid]) return;
+    const u = battle.units[uid];
+    const card = findUnitEl(uid);
+    if (!card) return;
+    card.classList.toggle('is-dead', !u.alive);
+    const hpFill = card.querySelector('.unit-hp i');
+    if (hpFill) hpFill.style.width = Math.max(0, Math.min(100, u.hp / u.maxHp * 100)) + '%';
+    const hpText = card.querySelector('.unit-hp-text');
+    if (hpText) hpText.textContent = u.hp + '/' + u.maxHp;
+    const shield = card.querySelector('.shield-badge');
+    if (shield) {
+      shield.style.display = u.shield > 0 ? '' : 'none';
+      shield.textContent = '盾 ' + u.shield;
+    }
+    const rageFill = card.querySelector('.unit-rage i');
+    if (rageFill) rageFill.style.width = Math.max(0, Math.min(100, u.rage)) + '%';
+    const rageText = card.querySelector('.unit-rage-text');
+    if (rageText) rageText.textContent = '势 ' + u.rage;
+    const rageBar = card.querySelector('.unit-rage');
+    if (rageBar) rageBar.classList.toggle('is-full', u.rage >= 100);
+    card.title = u.name + ' · Lv.' + u.level + ' · 战力 ' + fmt(u.power) + ' · 生命 ' + u.hp + '/' + u.maxHp + ' · 气势 ' + u.rage + ' · 护盾 ' + u.shield;
+  }
+
+  function refreshAllUnits() {
+    if (!battle) return;
+    Object.keys(battle.units).forEach(refreshUnit);
+  }
+
+  function updateStepCounter(current) {
+    const el = $('#battle-step-count');
+    if (el && battle) el.textContent = '行动 ' + Math.min(current, battle.sim.steps.length) + ' / ' + battle.sim.steps.length;
+  }
+
+  function clearBattleResult() {
+    const old = $('#battle-result');
+    if (old) old.remove();
+  }
+
+  function startBattle(stageId) {
+    if (battle && battle.playing) return;
+    const stage = AQ.STAGE_BY_ID[stageId];
+    if (!stage) return;
+    const members = AQ.lineupMembers(state);
+    if (!members.length) {
+      toast('至少上阵一只精灵才能开战。', 'warn');
+      return;
+    }
+    if (!AQ.isStageUnlocked(state, stageId)) {
+      toast('这一关还没有解锁。', 'warn');
+      return;
+    }
+    const setup = AQ.stageBattleSetup(state, stage);
+    let sim;
+    try {
+      const seed = (typeof window.__AQ_FORCE_SEED === 'number')
+        ? (window.__AQ_FORCE_SEED >>> 0) || 1
+        : (((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 1);
+      sim = AQ.simulateBattle(setup, seed);
+    } catch (err) {
+      console.error(err);
+      toast('战斗初始化失败：' + err.message, 'error');
+      return;
+    }
+    const units = {};
+    sim.initialUnits.forEach(u => { units[u.id] = { ...u }; });
+    battle = {
+      stageId, stage, sim, units, speed: 1, skipRequested: false, playing: true,
+      finished: false, aborted: false, logOpen: false, logged: new Set(), currentIndex: 0
+    };
+    const toastRoot = $('#toast-root');
+    if (toastRoot) toastRoot.innerHTML = '';
+    const root = $('#battle-root');
+    root.classList.remove('hidden');
+    document.body.classList.add('in-battle');
+    syncMusic();
+    root.innerHTML = buildBattleHtml();
+    paintSprites(root);
+    refreshAllUnits();
+    updateStepCounter(0);
+    window.scrollTo(0, 0);
+    sfx('confirm');
+    runBattleIntro();
+  }
+
+  function battleWait(ms) {
+    const b = battle;
+    if (!b) return Promise.resolve();
+    const target = ms / ((b.speed || 1) * BATTLE_BASE_SPEED);
+    return new Promise(resolve => {
+      const start = performance.now();
+      function tick() {
+        if (!battle || battle !== b || b.skipRequested || b.aborted || performance.now() - start >= target) resolve();
+        else window.setTimeout(tick, 25);
+      }
+      tick();
+    });
+  }
+
+  function applyStepUpdates(updates) {
+    if (!battle) return;
+    Object.keys(updates).forEach(uid => {
+      if (battle.units[uid]) Object.assign(battle.units[uid], updates[uid]);
+    });
+  }
+
+  function animateUnit(uid, cls, ms) {
+    const card = findUnitEl(uid);
+    if (!card) return;
+    card.classList.remove(cls);
+    void card.offsetWidth;
+    card.style.animationDuration = ms + 'ms';
+    card.classList.add(cls);
+    if (ms > 0) window.setTimeout(() => { if (card.isConnected) card.classList.remove(cls); }, ms);
+  }
+
+  function spawnFloat(uid, text, cls, tag) {
+    const card = findUnitEl(uid);
+    if (!card) return;
+    const area = card.querySelector('.unit-sprite');
+    if (!area) return;
+    const el = document.createElement('span');
+    el.className = 'float-text ' + String(cls || 'dmg').split(/\s+/).filter(Boolean).map(t => 'float-' + t).join(' ');
+    const num = document.createElement('span');
+    num.textContent = text;
+    el.appendChild(num);
+    if (tag) {
+      const small = document.createElement('small');
+      small.className = 'float-tag';
+      small.textContent = tag;
+      el.appendChild(small);
+    }
+    el.style.left = 'calc(50% + ' + Math.round(Math.random() * 26 - 13) + 'px)';
+    area.appendChild(el);
+    window.setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1600);
+  }
+
+  function setBattleCast(name, text) {
+    const el = $('#battle-cast');
+    if (!el) return;
+    el.innerHTML = '<span class="cast-actor">' + esc(name) + '</span><span class="cast-arrow">›</span><span class="cast-skill">' + esc(text) + '</span>';
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+  }
+
+  // ---------------------------------------------------------------------------
+  // 战斗特效：射弹、斩击、冲击、治疗、护盾、技能切入、屏幕闪白和镜头震动
+  // 全部由 DOM + CSS 合成，无外部动画素材；时长随播放速度缩放。
+  // ---------------------------------------------------------------------------
+
+  function fxScaled(ms) {
+    return Math.max(70, Math.round(ms / (((battle && battle.speed) || 1) * BATTLE_BASE_SPEED)));
+  }
+
+  function fxAppend(el, durationMs) {
+    const layer = $('#battle-fx-layer');
+    if (!layer) return;
+    layer.appendChild(el);
+    window.setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, durationMs + 180);
+  }
+
+  function unitFxPoint(uid) {
+    const card = findUnitEl(uid);
+    const layer = $('#battle-fx-layer');
+    if (!card || !layer) return null;
+    const cr = card.getBoundingClientRect();
+    const lr = layer.getBoundingClientRect();
+    return { x: cr.left + cr.width / 2 - lr.left, y: cr.top + cr.height * 0.38 - lr.top };
+  }
+
+  function fxProjectile(fromUid, toUid, color, type, big, durationBase) {
+    const from = unitFxPoint(fromUid);
+    const to = unitFxPoint(toUid);
+    if (!from || !to) return;
+    const el = document.createElement('div');
+    el.className = 'fx-projectile fx-proj-' + (type || 'orb') + (big ? ' is-big' : '');
+    el.style.left = from.x + 'px';
+    el.style.top = from.y + 'px';
+    el.style.setProperty('--fx-dx', (to.x - from.x) + 'px');
+    el.style.setProperty('--fx-dy', (to.y - from.y) + 'px');
+    el.style.setProperty('--fx-color', color);
+    el.innerHTML = '<i class="fx-proj-tail"></i><i class="fx-proj-core"></i>';
+    const dur = fxScaled(durationBase || 360);
+    el.style.animationDuration = dur + 'ms';
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  function fxImpact(uid, color, big, crit) {
+    const p = unitFxPoint(uid);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'fx-impact' + (big ? ' is-big' : '') + (crit ? ' is-crit' : '');
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.setProperty('--fx-color', color);
+    let sparks = '';
+    const count = big ? 11 : 7;
+    for (let i = 0; i < count; i++) {
+      sparks += '<i style="--ang:' + Math.round(i * 360 / count + Math.random() * 22) + 'deg;--dist:' + Math.round((big ? 50 : 30) + Math.random() * 15) + 'px"></i>';
+    }
+    el.innerHTML = '<b class="fx-impact-ring"></b>' + sparks;
+    const dur = fxScaled(big ? 560 : 380);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  function fxSlash(uid, color, big) {
+    const p = unitFxPoint(uid);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'fx-slash' + (big ? ' is-big' : '');
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.setProperty('--fx-color', color);
+    el.innerHTML = '<i></i><i></i><i></i>';
+    const dur = fxScaled(big ? 520 : 360);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  function fxHealBurst(uid, color) {
+    const p = unitFxPoint(uid);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'fx-heal-burst';
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.setProperty('--fx-color', color || '#8ef0a8');
+    el.innerHTML = '<i>＋</i><i>＋</i><i>＋</i><i>＋</i><b></b>';
+    const dur = fxScaled(700);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  function fxShieldBurst(uid, color) {
+    const p = unitFxPoint(uid);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'fx-shield-burst';
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.setProperty('--fx-color', color || '#8adfff');
+    el.innerHTML = '<i></i><i></i>';
+    const dur = fxScaled(640);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  function fxCharge(uid, color, durationBase) {
+    const p = unitFxPoint(uid);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'fx-charge';
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.setProperty('--fx-color', color);
+    el.innerHTML = '<i></i><i></i>';
+    const dur = fxScaled(durationBase || 420);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  function fxScreenFlash(color, alpha, durationBase) {
+    const el = document.createElement('div');
+    el.className = 'fx-screen-flash';
+    el.style.setProperty('--fx-color', color || '#ffffff');
+    el.style.setProperty('--fx-alpha', alpha == null ? 0.25 : alpha);
+    const dur = fxScaled(durationBase || 360);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  function fxShake(durationBase) {
+    const screen = $('#battle-root .battle-screen');
+    if (!screen) return;
+    const dur = fxScaled(durationBase || 340);
+    screen.classList.remove('is-shaking');
+    screen.style.setProperty('--shake-dur', dur + 'ms');
+    void screen.offsetWidth;
+    screen.classList.add('is-shaking');
+    window.setTimeout(() => { if (screen.isConnected) screen.classList.remove('is-shaking'); }, dur + 30);
+  }
+
+  function fxAfterimage(actor, color) {
+    const p = unitFxPoint(actor.id);
+    if (!p) return;
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 256;
+    cv.className = 'pet-canvas fx-afterimage-canvas' + (actor.side === 'enemy' ? ' is-enemy' : '');
+    cv.style.left = p.x + 'px';
+    cv.style.top = p.y + 'px';
+    cv.style.setProperty('--fx-color', color);
+    drawPetSprite(cv, actor.petId, actor.evolved);
+    const dur = fxScaled(380);
+    cv.style.animationDuration = dur + 'ms';
+    fxAppend(cv, dur);
+  }
+
+  function fxSkillCutin(actor, step) {
+    const el = document.createElement('div');
+    el.className = 'fx-skill-cutin cutin-' + actor.side;
+    el.style.setProperty('--fx-color', (AQ.PETS[actor.petId] && AQ.VFX_COLOR[AQ.PETS[actor.petId].vfx]) || AQ.ELEMENT_COLOR[actor.element] || '#f4c964');
+    el.innerHTML = '<div class="cutin-band"></div>' +
+      '<div class="cutin-portrait"><span class="cutin-ring"></span>' + spriteMarkup(actor.petId, actor.evolved, 'cutin-canvas') + '</div>' +
+      '<div class="cutin-text"><small>' + (step.kind === 'super' ? '超 杀' : '技 能') + '</small><b>' + esc(step.skillName) + '</b><span>' + esc(actor.name) + '</span></div>';
+    const cutinCanvas = el.querySelector('canvas.pet-canvas');
+    if (cutinCanvas) drawPetSprite(cutinCanvas, actor.petId, actor.evolved);
+    const dur = fxScaled(1150);
+    el.style.animationDuration = dur + 'ms';
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  // 近战：真正用 Web Animations 把单位卡移动到目标身边，停住、后拉蓄力、前探打出，再返回原位。
+  function startMeleeDash(actorId, targetId, timing) {
+    const card = findUnitEl(actorId);
+    const targetCard = findUnitEl(targetId);
+    if (!card || !targetCard) return false;
+    if (typeof card.animate !== 'function') {
+      animateUnit(actorId, 'is-attacking', fxScaled(timing.approach + timing.pause + timing.windup + timing.strike + timing.hold + timing.return));
+      return false;
+    }
+    const ar = card.getBoundingClientRect();
+    const tr = targetCard.getBoundingClientRect();
+    const ax = ar.left + ar.width / 2, ay = ar.top + ar.height * 0.4;
+    const tx = tr.left + tr.width / 2, ty = tr.top + tr.height * 0.4;
+    const dir = tx >= ax ? 1 : -1;
+    // 停在目标面前的距离跟随棋盘缩放后的单位宽度（旧 88px 单位时约 72px）。
+    const standoff = Math.max(36, ar.width * 0.82);
+    const dx = tx - ax - dir * standoff;
+    const dy = ty - ay - 4;
+    const a = fxScaled(timing.approach);
+    const p = fxScaled(timing.pause);
+    const w = fxScaled(timing.windup);
+    const s = fxScaled(timing.strike);
+    const h = fxScaled(timing.hold);
+    const r = fxScaled(timing.return);
+    const total = Math.max(260, a + p + w + s + h + r);
+    const atReach = Math.max(0.04, a / total);
+    const atPause = Math.max(atReach + 0.01, (a + p) / total);
+    const atWindup = Math.max(atPause + 0.01, (a + p + w) / total);
+    const atStrike = Math.max(atWindup + 0.01, (a + p + w + s) / total);
+    const atHold = Math.max(atStrike + 0.01, (a + p + w + s + h) / total);
+    card.classList.add('is-melee-moving');
+    const anim = card.animate([
+      { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
+      { transform: 'translate(' + dx + 'px, ' + dy + 'px) rotate(' + (dir * 5) + 'deg) scale(1.03)', offset: atReach, easing: 'ease-out' },
+      { transform: 'translate(' + dx + 'px, ' + dy + 'px) rotate(' + (dir * 5) + 'deg) scale(1.03)', offset: atPause },
+      { transform: 'translate(' + (dx - dir * 14) + 'px, ' + (dy - 8) + 'px) rotate(' + (-dir * 7) + 'deg) scale(0.97)', offset: atWindup, easing: 'ease-in-out' },
+      { transform: 'translate(' + (dx + dir * 18) + 'px, ' + (dy + 2) + 'px) rotate(' + (dir * 8) + 'deg) scale(1.08)', offset: atStrike, easing: 'cubic-bezier(0.1, 0.8, 0.25, 1)' },
+      { transform: 'translate(' + (dx + dir * 14) + 'px, ' + (dy + 1) + 'px) rotate(' + (dir * 5) + 'deg) scale(1.04)', offset: atHold },
+      { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' }
+    ], { duration: total, easing: 'linear', fill: 'none' });
+    const clean = () => card.classList.remove('is-melee-moving');
+    if (anim && anim.finished && anim.finished.then) anim.finished.then(clean).catch(() => clean());
+    window.setTimeout(clean, total + 80);
+    return true;
+  }
+
+  function effectTargetName(id) {
+    const t = battle && battle.units ? battle.units[id] : null;
+    return t ? t.name : '目标';
+  }
+  function statShort(stat) {
+    return ({ patk: '物攻', matk: '魔攻', pdef: '物防', mdef: '魔防', satk: '超攻', sdef: '超防', spd: '速度', critChance: '暴击率', dodgeChance: '闪避率', blockChance: '格挡率', hitChance: '命中率', damage: '伤害', damageReduce: '减伤', lifesteal: '吸血', thorns: '反伤', healTaken: '受治疗', all: '全属性' })[stat] || stat;
+  }
+  function describeStep(step) {
+    if (!battle) return '';
+    const actor = battle.units[step.actorId];
+    const actorName = actor ? actor.name : '？';
+    if (step.kind === 'stunned') return '<b>' + esc(actorName) + '</b> 正在眩晕，跳过本次行动。';
+    if (step.kind === 'tick') {
+      const parts = [];
+      step.effects.forEach(ef => {
+        if (ef.t === 'damage') {
+          parts.push(esc(effectTargetName(ef.targetId)) + ' 受到 ' + ef.amount + ' 点持续伤害');
+        } else if (ef.t === 'buff' || ef.t === 'debuff') {
+          parts.push(esc(effectTargetName(ef.targetId)) + ' ' + statShort(ef.stat) + (ef.pct >= 0 ? ' +' : ' ') + Math.round(ef.pct * 100) + '%');
+        } else if (ef.t === 'heal') {
+          parts.push(esc(effectTargetName(ef.targetId)) + ' 回复 ' + ef.amount + ' 点生命');
+        } else if (ef.t === 'rage' || ef.t === 'rageDown') {
+          parts.push(esc(effectTargetName(ef.targetId)) + ' 气势 ' + (ef.t === 'rage' ? '+' : '−') + ef.amount);
+        }
+      });
+      if (!parts.length) parts.push('持续效果生效');
+      return '<b>' + esc(actorName) + '</b> 的持续效果：' + parts.join('；') + '。';
+    }
+    const parts = [];
+    step.effects.forEach(ef => {
+      if (ef.t === 'damage') {
+        const targetName = effectTargetName(ef.targetId);
+        if (ef.dodged) {
+          parts.push(esc(targetName) + (ef.immune ? ' 免疫了物理攻击' : ' 闪避了攻击'));
+        } else {
+          let s = esc(targetName) + ' 受到 ' + ef.amount + ' 点伤害';
+          if (ef.element === 'advantage') s += '（克制 ×1.5）';
+          else if (ef.element === 'resist') s += '（抵抗 ×0.75）';
+          if (ef.crit) s += '（暴击）';
+          if (ef.blocked) s += '（格挡 · 伤害减半）';
+          if (ef.shieldLoss > 0) s += '（护盾吸收 ' + ef.shieldLoss + '）';
+          if (ef.lethalSaved) s += '（免死保命）';
+          if (ef.revived) s += '（复活）';
+          if (ef.kind === 'reflect') s += '（反伤）';
+          if (ef.kind === 'dot') s += '（持续伤害）';
+          parts.push(s);
+        }
+      } else if (ef.t === 'heal') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 回复 ' + ef.amount + ' 点生命');
+      } else if (ef.t === 'shield') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 获得 ' + ef.amount + ' 点护盾');
+      } else if (ef.t === 'stun') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 眩晕');
+      } else if (ef.t === 'seal') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 超杀被封印');
+      } else if (ef.t === 'confuse') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 陷入迷惑');
+      } else if (ef.t === 'rageDown') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 气势 −' + ef.amount);
+      } else if (ef.t === 'rage') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 气势 +' + ef.amount);
+      } else if (ef.t === 'buff' || ef.t === 'debuff') {
+        const sign = ef.pct >= 0 ? '+' : ' ';
+        parts.push(esc(effectTargetName(ef.targetId)) + ' ' + statShort(ef.stat) + sign + Math.round(ef.pct * 100) + '%');
+      } else if (ef.t === 'dot') {
+        const label = ({ poison: '中毒', burn: '烧伤', frost: '冻伤', pain: '痛苦', dark: '暗蚀' })[ef.kind] || '持续伤害';
+        parts.push(esc(effectTargetName(ef.targetId)) + ' ' + label + '（每回合 ' + ef.amount + '，' + ef.turns + ' 回合）');
+      } else if (ef.t === 'revive') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 复活并回复 ' + ef.hpAfter + ' 点生命');
+      } else if (ef.t === 'cleanse') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 被净化');
+      } else if (ef.t === 'instakill') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 被一击必杀');
+      } else if (ef.t === 'passive') {
+        parts.push(esc(ef.text || '被动触发'));
+      }
+    });
+    if (!parts.length) parts.push('没有命中任何目标');
+    return '<b>' + esc(actorName) + '</b> 使用「' + esc(step.skillName) + '」：' + parts.join('；') + '。';
+  }
+
+  function logStep(step, index) {
+    if (!battle || battle.logged.has(index)) return;
+    battle.logged.add(index);
+    const list = $('#battle-log-list');
+    if (!list) return;
+    const entry = document.createElement('div');
+    entry.className = 'battle-log-entry side-' + step.side;
+    entry.innerHTML = '<span class="log-index">' + (index + 1) + '</span><div>' + describeStep(step) + '</div>';
+    list.appendChild(entry);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function vfxColorFor(pet, actor) {
+    return (pet && AQ.VFX_COLOR[pet.vfx]) || (actor && AQ.ELEMENT_COLOR[actor.element]) || '#f4c964';
+  }
+  function projectileFor(pet, isSuper, hitFx) {
+    const effects = hitFx.map(h => h.kind);
+    const hasStun = false;
+    if (pet.vfx === 'lightning') return 'bolt';
+    if (pet.vfx === 'wind') return isSuper ? 'slashwave' : 'wave';
+    if (pet.vfx === 'ice') return isSuper ? 'shard' : 'orb';
+    if (pet.vfx === 'earth') return 'rock';
+    if (pet.vfx === 'metal') return 'bolt';
+    if (pet.vfx === 'water') return isSuper ? 'wave' : 'orb';
+    if (pet.vfx === 'grass') return isSuper ? 'slashwave' : 'bolt';
+    if (pet.vfx === 'fire') return isSuper ? 'comet' : 'orb';
+    if (pet.vfx === 'psychic') return isSuper ? 'ring' : 'orb';
+    if (pet.vfx === 'dragon') return isSuper ? 'comet' : 'orb';
+    if (pet.vfx === 'martial') return isSuper ? 'comet' : 'bolt';
+    if (pet.vfx === 'food') return 'orb';
+    return isSuper ? 'comet' : 'orb';
+  }
+  function petSkillAction(pet, isSuper) {
+    const form = pet.forms ? pet.forms[pet.forms.length - 1] : null;
+    const op = isSuper ? pet.superOp : pet.normalOp;
+    const actions = op && op.actions ? op.actions : [];
+    return actions;
+  }
+
+  async function playStep(step, index) {
+    const b = battle;
+    if (!b) return;
+    logStep(step, index);
+    updateStepCounter(index + 1);
+    const actor = b.units[step.actorId];
+    if (!actor) return;
+
+    if (step.kind === 'stunned') {
+      setBattleCast(actor.name, '眩晕中，跳过行动');
+      animateUnit(actor.id, 'is-stunned', fxScaled(420));
+      fxCharge(actor.id, '#b6a0ff', 360);
+      spawnFloat(actor.id, '眩晕', 'status');
+      await battleWait(300);
+      applyStepUpdates(step.updates);
+      refreshAllUnits();
+      await battleWait(260);
+      return;
+    }
+    if (step.kind === 'tick') {
+      setBattleCast(actor.name, '持续效果');
+      await battleWait(160);
+      applyStepUpdates(step.updates);
+      refreshAllUnits();
+      step.effects.forEach(ef => {
+        if (ef.t === 'damage') {
+          spawnFloat(ef.targetId, String(ef.amount), 'dmg dot', '持续伤害');
+          animateUnit(ef.targetId, 'is-hit', fxScaled(280));
+          fxImpact(ef.targetId, '#c58bff', false, false);
+        } else if (ef.t === 'heal') {
+          spawnFloat(ef.targetId, '+' + ef.amount, 'heal');
+          fxHealBurst(ef.targetId, '#8ef0a8');
+        } else if (ef.t === 'buff' || ef.t === 'debuff') {
+          spawnFloat(ef.targetId, statShort(ef.stat) + (ef.pct >= 0 ? '↑' : '↓'), 'status');
+        } else if (ef.t === 'rage') {
+          spawnFloat(ef.targetId, '气势 +' + ef.amount, 'status');
+        } else if (ef.t === 'rageDown') {
+          spawnFloat(ef.targetId, '气势 −' + ef.amount, 'status');
+        }
+      });
+      await battleWait(260);
+      return;
+    }
+
+    const isSuper = step.kind === 'super';
+    const pet = AQ.PETS[actor.petId] || {};
+    const color = vfxColorFor(pet, actor);
+    const hitFx = step.effects.filter(ef => ef.t === 'damage' && ef.kind !== 'reflect');
+    const healFx = step.effects.filter(ef => ef.t === 'heal');
+    const shieldFx = step.effects.filter(ef => ef.t === 'shield');
+    setBattleCast(actor.name, isSuper ? '超杀 · ' + step.skillName : step.skillName);
+
+    if (isSuper) {
+      animateUnit(actor.id, 'is-super-cast', fxScaled(1020));
+      fxSkillCutin(actor, step);
+      fxCharge(actor.id, color, 460);
+      sfx('super');
+      await battleWait(820);
+    } else {
+      sfx('hit');
+      fxCharge(actor.id, color, 260);
+      await battleWait(80);
+    }
+
+    const primaryHit = hitFx[0] || null;
+    const motion = pet.motion || 'melee';
+    const melee = !!primaryHit && motion === 'melee';
+
+    let meleeTiming = null;
+    if (melee) {
+      fxAfterimage(actor, color);
+      meleeTiming = isSuper
+        ? { approach: 380, pause: 90, windup: 200, strike: 140, hold: 110, return: 340 }
+        : { approach: 260, pause: 70, windup: 180, strike: 110, hold: 100, return: 260 };
+      startMeleeDash(actor.id, primaryHit.targetId, meleeTiming);
+      // 先到目标面前停住、再后拉蓄力，蓄力完成才真正结算伤害。
+      await battleWait(meleeTiming.approach + meleeTiming.pause + meleeTiming.windup);
+    } else if (!isSuper) {
+      animateUnit(actor.id, 'is-attacking', fxScaled(320));
+      hitFx.forEach(h => fxProjectile(actor.id, h.targetId, color, projectileFor(pet, false, [h]), false, 250));
+      await battleWait(220);
+    } else {
+      animateUnit(actor.id, 'is-attacking', fxScaled(560));
+      if (hitFx.length) {
+        const hasStun = step.effects.some(ef => ef.t === 'stun');
+        const hasDot = step.effects.some(ef => ef.t === 'dot');
+        fxScreenFlash(color, 0.24, 420);
+        fxShake(360);
+        hitFx.forEach((h, hi) => {
+          const projType = hasStun ? 'stun' : (pet.vfx === 'ice' ? 'shard' : (pet.vfx === 'earth' ? 'rock' : (pet.vfx === 'psychic' ? 'ring' : projectileFor(pet, true, [h]))));
+          fxProjectile(actor.id, h.targetId, color, projType, true, 380 + hi * 40);
+        });
+      } else if (healFx.length) {
+        fxScreenFlash('#8ef0a8', 0.15, 420);
+      } else if (shieldFx.length) {
+        fxScreenFlash('#8adfff', 0.15, 420);
+      }
+      await battleWait(410);
+    }
+
+    applyStepUpdates(step.updates);
+    refreshAllUnits();
+
+    let healSound = false;
+    let critFlash = false;
+    step.effects.forEach(ef => {
+      if (ef.t === 'damage') {
+        if (ef.dodged) {
+          spawnFloat(ef.targetId, '闪避', 'dodge');
+          animateUnit(ef.targetId, 'is-dodging', fxScaled(300));
+          const target = b.units[ef.targetId];
+          if (target) fxAfterimage(target, '#dbe9f3');
+        } else {
+          let tone = 'dmg';
+          let tag = '';
+          if (ef.kind === 'reflect') {
+            tone = 'dmg reflect';
+            tag = '真实伤害';
+          } else {
+            if (ef.kind === 'super') { tone += ' super'; tag = '超杀'; }
+            if (ef.element === 'advantage') { tone += ' advantage'; tag = (tag ? tag + ' · ' : '') + '克制 ×1.5'; }
+            else if (ef.element === 'resist') { tone += ' resist'; tag = (tag ? tag + ' · ' : '') + '抵抗 ×0.75'; }
+            if (ef.blocked) { tone += ' blocked'; tag = (tag ? tag + ' · ' : '') + '格挡 伤害减半'; }
+            if (ef.crit) { tone += ' crit'; tag = (tag ? tag + ' · ' : '') + '暴击 ×1.5'; }
+          }
+          spawnFloat(ef.targetId, ef.kind === 'reflect' ? '反伤 ' + ef.amount : String(ef.amount), tone, tag);
+          if (ef.shieldLoss > 0) spawnFloat(ef.targetId, '盾 −' + ef.shieldLoss, 'shieldbreak');
+          if (ef.lethalSaved) spawnFloat(ef.targetId, '免死保命', 'status');
+          if (ef.revived) spawnFloat(ef.targetId, '复活', 'heal');
+          if (ef.dodged && ef.immune) spawnFloat(ef.targetId, '免疫', 'dodge');
+          animateUnit(ef.targetId, 'is-hit', fxScaled(330));
+          fxImpact(ef.targetId, color, isSuper || !!ef.crit, !!ef.crit);
+          if (isSuper || actor.atkType === 'patk' || ef.kind === 'reflect') fxSlash(ef.targetId, color, isSuper || !!ef.crit);
+          if (ef.crit) critFlash = true;
+        }
+      } else if (ef.t === 'heal') {
+        healSound = true;
+        spawnFloat(ef.targetId, '+' + ef.amount, 'heal');
+        animateUnit(ef.targetId, 'is-healing', fxScaled(380));
+        fxHealBurst(ef.targetId, '#8ef0a8');
+      } else if (ef.t === 'shield') {
+        spawnFloat(ef.targetId, '盾 +' + ef.amount, 'shield');
+        animateUnit(ef.targetId, 'is-shielded', fxScaled(360));
+        fxShieldBurst(ef.targetId, '#8adfff');
+      } else if (ef.t === 'stun') {
+        spawnFloat(ef.targetId, '眩晕', 'status');
+        fxShieldBurst(ef.targetId, '#b6a0ff');
+      } else if (ef.t === 'rageDown') {
+        fxCharge(ef.targetId, '#b6a0ff', 320);
+        spawnFloat(ef.targetId, '气势 −' + ef.amount, 'status');
+      } else if (ef.t === 'rage') {
+        spawnFloat(ef.targetId, '气势 +' + ef.amount, 'status');
+      } else if (ef.t === 'buff') {
+        spawnFloat(ef.targetId, statShort(ef.stat) + '↑', 'status');
+        fxShieldBurst(ef.targetId, '#8ef0a8');
+      } else if (ef.t === 'debuff') {
+        spawnFloat(ef.targetId, statShort(ef.stat) + '↓', 'status');
+        fxCharge(ef.targetId, '#b6a0ff', 280);
+      } else if (ef.t === 'dot') {
+        const label = ({ poison: '中毒', burn: '烧伤', frost: '冻伤', pain: '痛苦', dark: '暗蚀' })[ef.kind] || '持续伤害';
+        spawnFloat(ef.targetId, label, 'status');
+        fxImpact(ef.targetId, ef.kind === 'burn' ? '#ff8a4a' : (ef.kind === 'poison' ? '#9be36a' : (ef.kind === 'frost' ? '#9fe8ff' : '#c58bff')), false, false);
+      } else if (ef.t === 'seal') {
+        spawnFloat(ef.targetId, '超杀封印', 'status');
+        fxShieldBurst(ef.targetId, '#ffd76a');
+      } else if (ef.t === 'confuse') {
+        spawnFloat(ef.targetId, '迷惑', 'status');
+        fxShieldBurst(ef.targetId, '#d18cff');
+      } else if (ef.t === 'revive') {
+        spawnFloat(ef.targetId, '复活', 'heal');
+        fxHealBurst(ef.targetId, '#ffe6a3');
+      } else if (ef.t === 'cleanse') {
+        spawnFloat(ef.targetId, '净化', 'status');
+        fxShieldBurst(ef.targetId, '#b8f3ff');
+      } else if (ef.t === 'instakill') {
+        spawnFloat(ef.targetId, '一击必杀', 'status');
+      } else if (ef.t === 'passive') {
+        spawnFloat(ef.unitId || ef.targetId || actor.id, ef.text || '被动', 'status');
+      }
+    });
+    if (critFlash) { fxScreenFlash('#ffe2a0', 0.16, 260); fxShake(240); }
+    if (healSound) sfx('heal');
+    const meleeTail = melee && meleeTiming
+      ? meleeTiming.strike + meleeTiming.hold + meleeTiming.return
+      : 0;
+    await battleWait(melee ? meleeTail : (isSuper ? 620 : 400));
+  }
+
+  function runBattleIntro() {
+    const b = battle;
+    if (!b) return;
+    const root = $('#battle-root');
+    if (!root) { playBattle(); return; }
+    const stage = b.stage;
+    const bossUnit = b.sim.initialUnits.find(u => u.isBoss);
+    const firstText = b.sim.firstSide === 'player' ? '我方先手' : '敌方先手';
+    const total = fxScaled(1480);
+    const el = document.createElement('div');
+    el.id = 'battle-intro';
+    el.className = 'battle-intro';
+    el.style.setProperty('--intro-dur', total + 'ms');
+    el.innerHTML =
+      '<div class="intro-backdrop"></div><div class="intro-scan"></div>' +
+      '<div class="intro-kicker">CHAPTER ' + String(stage.chapter).padStart(2, '0') + ' · ' + esc(stage.chapterName) + '</div>' +
+      '<div class="intro-name">' + esc(stage.name) + '</div>' +
+      '<div class="intro-vs-row"><span class="intro-side player"><small>我方战力</small><b>' + fmt(b.sim.powerTotals.player) + '</b></span>' +
+        '<span class="intro-vs-mark">VS</span>' +
+        '<span class="intro-side enemy"><small>敌方战力</small><b>' + fmt(b.sim.powerTotals.enemy) + '</b></span></div>' +
+      '<div class="intro-hint">' + (bossUnit ? '首领战 · ' + esc(bossUnit.name) + ' · ' : '') + '全员速度 ' + fmt(b.sim.speedTotals.player) + ' : ' + fmt(b.sim.speedTotals.enemy) + ' · ' + firstText + '</div>' +
+      '<div class="intro-slash s1"></div><div class="intro-slash s2"></div>';
+    root.appendChild(el);
+    window.setTimeout(() => { el.classList.add('is-out'); }, Math.max(0, total - 180));
+    void (async () => {
+      await battleWait(1300);
+      if (battle !== b || b.aborted) return;
+      await battleWait(170);
+      if (el.parentNode) el.remove();
+      if (battle !== b || b.aborted) return;
+      playBattle();
+    })();
+  }
+
+  async function runBattleOutro() {
+    const b = battle;
+    if (!b) return;
+    if (!b.skipRequested) {
+      const root = $('#battle-root');
+      const winner = b.sim.winner;
+      const title = winner === 'player' ? 'VICTORY' : (winner === 'enemy' ? 'DEFEAT' : 'DRAW');
+      const sub = winner === 'player' ? '挑战成功' : (winner === 'enemy' ? '这次没有打过' : '势均力敌');
+      const total = fxScaled(1200);
+      const el = document.createElement('div');
+      el.id = 'battle-outro';
+      el.className = 'battle-outro ' + winner;
+      el.style.setProperty('--outro-dur', total + 'ms');
+      el.innerHTML = '<div class="outro-rays"></div><div class="outro-kicker">STAGE ' + String(b.stage.id).padStart(2, '0') + ' · ' + esc(b.stage.name) + '</div>' +
+        '<div class="outro-title">' + title + '</div><div class="outro-sub">' + sub + '</div><div class="outro-line"></div>';
+      if (root) root.appendChild(el);
+      await battleWait(980);
+      if (battle !== b || b.aborted) return;
+      if (el.parentNode) el.remove();
+      await battleWait(120);
+      if (battle !== b || b.aborted) return;
+    }
+    if (battle === b) finishBattle();
+  }
+
+  async function playBattle() {
+    const b = battle;
+    if (!b) return;
+    for (let i = 0; i < b.sim.steps.length; i++) {
+      if (battle !== b || b.aborted) return;
+      if (b.skipRequested) {
+        for (let k = i; k < b.sim.steps.length; k++) {
+          logStep(b.sim.steps[k], k);
+          applyStepUpdates(b.sim.steps[k].updates);
+        }
+        updateStepCounter(b.sim.steps.length);
+        refreshAllUnits();
+        break;
+      }
+      await playStep(b.sim.steps[i], i);
+    }
+    if (battle !== b || b.aborted) return;
+    await battleWait(300);
+    if (battle !== b || b.aborted) return;
+    await runBattleOutro();
+  }
+
+  function skipBattle() {
+    if (!battle || !battle.playing) return;
+    battle.skipRequested = true;
+    sfx('click');
+  }
+
+  function setBattleSpeed(speed) {
+    if (!battle || !battle.playing) return;
+    if (![0.5, 1, 2, 4].includes(speed)) return;
+    battle.speed = speed;
+    $$('#battle-root [data-action="battle-speed"]').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.speed) === speed);
+    });
+    sfx('click');
+  }
+
+  function toggleBattleLog() {
+    if (!battle) return;
+    battle.logOpen = !battle.logOpen;
+    const panel = $('#battle-log-panel');
+    if (panel) panel.classList.toggle('hidden', !battle.logOpen);
+    $$('#battle-root [data-action="battle-log-toggle"]').forEach(btn => btn.classList.toggle('is-active', battle.logOpen));
+    const list = $('#battle-log-list');
+    if (list && battle.logOpen) list.scrollTop = list.scrollHeight;
+  }
+
+  function finishBattle() {
+    const b = battle;
+    if (!b || b.finished) return;
+    b.finished = true;
+    b.playing = false;
+    b.skipRequested = true;
+    const winner = b.sim.winner;
+    let summary = null;
+    if (winner === 'player') {
+      summary = AQ.grantVictory(state, b.stageId);
+      saveState();
+    }
+    sfx(winner === 'player' ? 'win' : 'lose');
+    clearBattleResult();
+    const panel = document.createElement('div');
+    panel.id = 'battle-result';
+    panel.className = 'battle-result';
+    let inner = '';
+    if (winner === 'player') {
+      const finalClear = state.cleared.length >= TOTAL_STAGES;
+      inner += '<div class="result-kicker">VICTORY</div>';
+      inner += '<h2>' + (finalClear ? '星陨王座已攻克' : '挑战成功') + '</h2>';
+      inner += '<p class="result-sub">' + (summary.first ? '首通奖励已经入账。' : '重复挑战奖励已经入账。') + '</p>';
+      inner += '<div class="result-reward-box"><div class="result-section-title">本次奖励</div><div class="reward-row">' + rewardBits(summary.reward) + '</div></div>';
+      if (summary.unlockedPet) {
+        const np = summary.unlockedPet;
+        inner += '<div class="result-newpet">' + spriteMarkup(np.petId, !!np.evolved, 'result-pet-canvas') +
+          '<div><span class="result-section-title">新伙伴加入</span><b>' + np.name + '</b><small>Lv.' + np.level + (np.evolved ? ' · 已进化' : '') + ' · 可到编队页调整站位</small></div></div>';
+      }
+      if (summary.levelUps.length) {
+        inner += '<div class="result-levelups"><span class="result-section-title">等级提升</span>' +
+          summary.levelUps.map(x => '<span class="levelup-chip">' + x.name + ' +' + x.ups + ' 级 → Lv.' + x.level + '</span>').join('') + '</div>';
+      }
+      if (summary.randomDrops && summary.randomDrops.length) {
+        const dropChips = summary.randomDrops.map(d => {
+          if (d.type === 'starGod') return '<span class="boss-drop-chip is-god">星神 · ' + esc(d.name) + '</span>';
+          if (d.type === 'kingPotion') return '<span class="boss-drop-chip is-king">' + esc(d.name) + ' ×' + d.count + '</span>';
+          if (d.type === 'pet') return '<span class="boss-drop-chip is-pet">稀有伙伴 · ' + esc(d.name) + ' Lv.' + d.level + '</span>';
+          return '<span class="boss-drop-chip">' + esc(d.name) + ' ×' + d.count + '</span>';
+        }).join('');
+        inner += '<div class="result-random-drops"><span class="result-section-title">稀有掉落</span><div class="boss-drop-row">' + dropChips + '</div></div>';
+      }
+      if (finalClear) inner += '<div class="result-final">全部 ' + TOTAL_STAGES + ' 关已经通过，七章旅程到这里完整落幕。可以继续刷材料、收集全部 ' + TOTAL_PETS + ' 只精灵，或者回到冒险页反复挑战。</div>';
+    } else if (winner === 'enemy') {
+      inner += '<div class="result-kicker">DEFEAT</div><h2>这次没打过</h2>' +
+        '<p class="result-sub">本次不扣任何资源。回精灵页升级、进化、改造天赋、装备星神或调整站位，再回来试试。</p>' +
+        '<div class="result-tip">提示：同路输出不足时，可以换阵型、换属性克制，或者把肉盾放到更靠前的位置。</div>';
+    } else {
+      inner += '<div class="result-kicker">DRAW</div><h2>势均力敌</h2><p class="result-sub">双方同时倒下了。本次不扣资源，可以再战一次。</p>';
+    }
+    inner += '<div class="result-actions"><button type="button" class="btn btn-ghost" data-action="battle-continue">返回冒险</button>' +
+      '<button type="button" class="btn btn-primary" data-action="battle-retry">' + (winner === 'player' ? '再战一次' : '再试一次') + '</button></div>';
+    panel.innerHTML = '<div class="result-card ' + winner + '">' + inner + '</div>';
+    $('#battle-root').appendChild(panel);
+    paintSprites(panel);
+    const levelSpec = summary ? makeLevelUpPopupSpec(summary) : null;
+    if (levelSpec) openGrowthPopup(levelSpec);
+  }
+
+  function leaveBattle() {
+    if (battle && battle.playing) return;
+    battle = null;
+    growthPopup = null;
+    renderGrowthPopup();
+    const root = $('#battle-root');
+    root.innerHTML = '';
+    root.classList.add('hidden');
+    document.body.classList.remove('in-battle');
+    ui.tab = 'adventure';
+    renderGame();
+    window.scrollTo(0, 0);
+  }
+
+  function retryBattle() {
+    if (!battle || battle.playing) return;
+    const id = battle.stageId;
+    clearBattleResult();
+    battle = null;
+    growthPopup = null;
+    renderGrowthPopup();
+    startBattle(id);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 交互动作
+  // ---------------------------------------------------------------------------
+
+  function afterGameChange() {
+    saveState();
+    renderGame();
+    if (ui.modal) rerenderModalKeepScroll();
+  }
+
+  function beginGame(starterId) {
+    if (!AQ.STARTERS.includes(starterId)) return;
+    state = AQ.createGame(starterId);
+    saveState();
+    ui.modal = null;
+    renderModal();
+    ui.tab = 'adventure';
+    renderGame();
+    window.scrollTo(0, 0);
+    sfx('confirm');
+    toast('旅程开始：' + AQ.PETS[starterId].name + ' 加入了队伍。', 'success');
+  }
+
+  function enterSavedGame() {
+    if (!state) return;
+    ui.modal = null;
+    renderModal();
+    ui.tab = 'adventure';
+    renderGame();
+    window.scrollTo(0, 0);
+    sfx('confirm');
+  }
+
+  function switchTab(tab) {
+    if (!TABS.some(t => t.key === tab)) tab = 'adventure';
+    if (battle && battle.playing) return;
+    ui.tab = tab;
+    ui.returnModal = null;
+    if (ui.modal) { ui.modal = null; renderModal(); }
+    renderGame();
+    window.scrollTo(0, 0);
+    sfx('click');
+  }
+
+  function openStageModal(stageId) {
+    if (!AQ.isStageUnlocked(state, stageId)) {
+      toast('这一关还没有解锁。', 'warn');
+      return;
+    }
+    ui.returnModal = null;
+    openModal({ type: 'prep', stageId });
+    sfx('click');
+  }
+
+  function setFormationAction(key) {
+    if (!AQ.FORMATIONS[key] || state.lineup.formation === key) return;
+    AQ.setFormation(state, key);
+    afterGameChange();
+    sfx('click');
+  }
+
+  function removeSlotAction(slot) {
+    AQ.removePlacement(state, slot);
+    afterGameChange();
+    sfx('click');
+  }
+
+  function togglePlacement(petId) {
+    if (!state.pets[petId]) return;
+    const placements = state.lineup.placements;
+    const placedSlot = Object.keys(placements).find(slot => placements[slot] === petId);
+    if (placedSlot) {
+      AQ.removePlacement(state, placedSlot);
+    } else {
+      const f = currentFormation();
+      const empty = f.slots.find(slot => !placements[String(slot)]);
+      if (empty == null) {
+        toast('当前阵型没有空位了，先点击已上阵的精灵撤下一只。', 'warn');
+        return;
+      }
+      AQ.placePet(state, empty, petId);
+    }
+    afterGameChange();
+    sfx('click');
+  }
+
+  // ---------------------------------------------------------------------------
+  // 成长弹窗：升级、进化、天赋改造/天赋药都走一个独立的庆祝层
+  // ---------------------------------------------------------------------------
+
+  function growthEntryHtml(entry) {
+    let sub;
+    if (entry.isNew) sub = '<em class="growth-entry-tag">新伙伴加入</em><span>' + (entry.level ? 'Lv.' + entry.level : '') + (entry.evolved ? ' · 已进化' : '') + '</span>';
+    else sub = '<span>Lv.' + entry.beforeLevel + ' → Lv.' + entry.afterLevel + '</span><em class="growth-entry-tag">+' + entry.ups + ' 级</em>';
+    return '<div class="growth-entry">' + spriteMarkup(entry.petId, !!entry.evolved, 'growth-entry-canvas') +
+      '<div class="growth-entry-main"><b>' + entry.name + '</b>' + sub + '</div></div>';
+  }
+
+  function talentCompareHtml(g) {
+    if (!g.oldTalents || !g.newTalents) return '';
+    const oldRows = AQ.STAT_KEYS.map(k => '<tr><th>' + AQ.STAT_LABEL[k] + '</th><td>' + (g.oldTalents[k] || 0) + '</td></tr>').join('');
+    const newRows = AQ.STAT_KEYS.map(k => {
+      const d = g.talentDeltas && g.talentDeltas[k] != null ? Number(g.talentDeltas[k]) : ((g.newTalents[k] || 0) - (g.oldTalents[k] || 0));
+      const change = d === 0 ? '—' : (d > 0 ? '+' + d : String(d));
+      const cls = d > 0 ? 'is-up' : (d < 0 ? 'is-down' : 'is-flat');
+      return '<tr class="' + cls + '"><th>' + AQ.STAT_LABEL[k] + '</th><td>' + (g.newTalents[k] || 0) + '</td><td class="talent-delta">' + change + '</td></tr>';
+    }).join('');
+    return '<div class="talent-compare">' +
+      '<div class="talent-table-wrap"><div class="talent-table-title">改造前 <span>原天赋</span></div>' +
+        '<table class="talent-table"><thead><tr><th>属性</th><th>数值</th></tr></thead><tbody>' + oldRows + '</tbody></table></div>' +
+      '<div class="talent-table-wrap"><div class="talent-table-title">改造后 <span>新天赋 / 变化</span></div>' +
+        '<table class="talent-table"><thead><tr><th>属性</th><th>数值</th><th>变化</th></tr></thead><tbody>' + newRows + '</tbody></table></div>' +
+    '</div>';
+  }
+
+  function renderGrowthPopup() {
+    const root = $('#growth-root');
+    if (!root) return;
+    if (!growthPopup) {
+      root.innerHTML = '';
+      document.body.classList.remove('growth-open');
+      return;
+    }
+    const g = growthPopup;
+    let visual = '';
+    let bigLine = '';
+    if (g.kind === 'levelup') {
+      visual = '<div class="growth-levelup-art">' + spriteMarkup(g.heroPetId, !!g.heroEvolved, 'growth-canvas') + '</div>' +
+        '<div class="growth-entry-list">' + g.entries.map(growthEntryHtml).join('') + '</div>';
+    } else if (g.kind === 'evolve') {
+      visual = '<div class="growth-transform">' +
+        '<div class="growth-transform-side"><div class="growth-sprite-frame"><span class="growth-sprite-halo"></span>' + spriteMarkup(g.petId, false, 'growth-canvas growth-before') + '</div><b class="growth-before-name">' + esc(g.beforeName) + '</b><small>进化前</small></div>' +
+        '<div class="growth-transform-arrow">→</div>' +
+        '<div class="growth-transform-side"><div class="growth-sprite-frame is-evolved"><span class="growth-sprite-halo"></span>' + spriteMarkup(g.petId, true, 'growth-canvas growth-after') + '</div><b class="growth-after-name">' + esc(g.afterName) + '</b><small>进化后</small></div>' +
+      '</div>';
+    } else if (g.kind === 'talent' && g.oldTalents && g.newTalents) {
+      visual = '<div class="growth-solo growth-solo-talent"><div class="growth-sprite-frame is-evolved"><span class="growth-sprite-halo"></span>' + spriteMarkup(g.petId, !!g.evolved, 'growth-canvas') + '</div></div>' +
+        talentCompareHtml(g);
+      bigLine = g.bigLabel ? '<div class="growth-bigline">' + g.bigLabel + '</div>' : '';
+      if (g.stageLine) bigLine += '<div class="growth-scoreline">' + esc(g.stageLine) + '</div>';
+      if (g.powerLine) bigLine += '<div class="growth-scoreline">' + esc(g.powerLine) + '</div>';
+    } else {
+      visual = '<div class="growth-solo"><div class="growth-sprite-frame is-evolved"><span class="growth-sprite-halo"></span>' + spriteMarkup(g.petId, !!g.evolved, 'growth-canvas') + '</div></div>';
+      bigLine = g.bigLabel ? '<div class="growth-bigline">' + g.bigLabel + '</div>' : '';
+    }
+    const lines = (g.lines || []).map(line => '<div class="growth-line">' + line + '</div>').join('');
+    root.innerHTML =
+      '<div class="growth-overlay"><section class="growth-popup-card growth-' + g.kind + '" role="dialog" aria-modal="true" aria-label="' + esc(g.title) + '">' +
+        '<div class="growth-burst-wrap" aria-hidden="true"><div class="growth-burst"></div></div>' +
+        '<div class="growth-kicker">' + g.kicker + '</div>' +
+        '<h2>' + g.title + '</h2>' +
+        (g.subtitle ? '<p class="growth-sub">' + g.subtitle + '</p>' : '') +
+        visual + bigLine +
+        (lines ? '<div class="growth-lines">' + lines + '</div>' : '') +
+        (g.note ? '<p class="growth-note">' + g.note + '</p>' : '') +
+        '<button type="button" class="btn btn-primary btn-lg growth-ok" data-action="close-growth-popup">继续 <span class="btn-arrow">→</span></button>' +
+      '</section></div>';
+    document.body.classList.add('growth-open');
+    paintSprites(root);
+  }
+
+  function openGrowthPopup(spec) {
+    growthPopup = spec;
+    renderGrowthPopup();
+  }
+
+  function closeGrowthPopup() {
+    growthPopup = null;
+    renderGrowthPopup();
+  }
+
+  function makeLevelUpPopupSpec(summary) {
+    const entries = (summary.levelUps || []).map(lu => {
+      const p = state.pets[lu.petId];
+      return {
+        petId: lu.petId, name: lu.name, evolved: p ? p.evolved : false,
+        beforeLevel: lu.level - lu.ups, afterLevel: lu.level, ups: lu.ups
+      };
+    });
+    if (summary.unlockedPet) {
+      const np = summary.unlockedPet;
+      entries.push({ petId: np.petId, name: np.name, evolved: !!np.evolved, level: np.level, isNew: true });
+    }
+    (summary.randomDrops || []).filter(d => d.type === 'pet').forEach(d => {
+      entries.push({ petId: d.petId, name: d.name, evolved: d.level > AQ.MAX_LEVEL_BASE && !AQ.PETS[d.petId].noEvolution, level: d.level, isNew: true });
+    });
+    if (!entries.length) return null;
+    const first = entries[0];
+    const hasNewPartner = !!summary.unlockedPet || (summary.randomDrops || []).some(d => d.type === 'pet');
+    return {
+      kind: 'levelup', kicker: 'LEVEL UP', title: hasNewPartner && !summary.levelUps.length ? '新的伙伴加入了！' : '升级啦！',
+      heroPetId: first.petId, heroEvolved: !!first.evolved, entries,
+      subtitle: hasNewPartner && summary.levelUps.length ? '一场战斗同时带来了等级提升和新伙伴。' : ''
+    };
+  }
+
+  function handlePetAction(op, petId) {
+    if (!state.pets[petId]) return;
+    const beforePet = state.pets[petId];
+    const before = {
+      power: AQ.petPower(petId, beforePet), name: AQ.petDisplayName(petId, beforePet.evolved),
+      evolved: beforePet.evolved, level: beforePet.level,
+      score: AQ.talentScore(beforePet), tier: AQ.talentTierName(beforePet),
+      talents: beforePet.talents ? { ...beforePet.talents } : null
+    };
+    let res;
+    if (op === 'evolve') res = AQ.evolvePet(state, petId);
+    else if (op === 'roll-talent') res = AQ.rollTalent(state, petId);
+    else if (op === 'roll-talent-five') res = AQ.rollTalentBatch(state, petId, 5);
+    else if (op === 'use-talent-peerless') res = AQ.applyTalentPotion(state, petId, 'peerless');
+    else if (op === 'use-talent-king') res = AQ.applyTalentPotion(state, petId, 'king');
+    else if (op === 'apply-plan') res = AQ.applyLearningPlan(state, petId);
+    else if (op === 'reset-learning') res = AQ.resetLearning(state, petId);
+    else return;
+
+    if (!res || !res.ok) {
+      toast(res && res.message ? res.message : '现在还不能进行这个操作。', 'warn');
+      return;
+    }
+    afterGameChange();
+    sfx('upgrade');
+    const afterPet = state.pets[petId];
+    const afterPower = AQ.petPower(petId, afterPet);
+    const afterName = AQ.petDisplayName(petId, afterPet.evolved);
+    const afterTalents = afterPet.talents ? { ...afterPet.talents } : null;
+    const talentDiffs = {};
+    if (before.talents && afterTalents) {
+      AQ.STAT_KEYS.forEach(k => { talentDiffs[k] = (afterTalents[k] || 0) - (before.talents[k] || 0); });
+    }
+    if (op === 'evolve') {
+      openGrowthPopup({
+        kind: 'evolve', kicker: 'EVOLUTION', title: '进化成功！', petId,
+        beforeName: before.name, afterName,
+        lines: ['等级上限 ' + AQ.MAX_LEVEL_BASE + ' → ' + AQ.MAX_LEVEL_EVOLVED, '战力 ' + fmt(before.power) + ' → ' + fmt(afterPower)],
+        note: '新的形象、新的等级上限、更高的成长空间。'
+      });
+    } else if (op === 'roll-talent' || op === 'roll-talent-five') {
+      const isFive = op === 'roll-talent-five';
+      openGrowthPopup({
+        kind: 'talent', kicker: isFive ? 'TALENT REFORGE ×5' : 'TALENT REFORGE',
+        title: (isFive ? '改造五次 · ' : '天赋改造') + (res.improved ? '提升！' : '完成'), petId, evolved: afterPet.evolved,
+        bigLabel: before.score + ' → ' + res.newScore + ' 分',
+        oldTalents: before.talents, newTalents: isFive ? res.newTalents : afterTalents,
+        talentDeltas: isFive ? res.deltas : (res.deltas || talentDiffs),
+        stageLine: before.tier + ' → ' + res.newName,
+        powerLine: '战力 ' + fmt(before.power) + ' → ' + fmt(afterPower)
+      });
+    } else if (op === 'use-talent-peerless' || op === 'use-talent-king') {
+      openGrowthPopup({
+        kind: 'talent', kicker: 'TALENT ELIXIR', title: '天赋提升！', petId, evolved: afterPet.evolved,
+        bigLabel: res.oldScore + ' → ' + res.newScore + ' 分',
+        oldTalents: before.talents, newTalents: afterTalents, talentDeltas: talentDiffs,
+        stageLine: res.oldName + ' → ' + res.newName,
+        powerLine: '战力 ' + fmt(before.power) + ' → ' + fmt(afterPower)
+      });
+    } else if (op === 'apply-plan') toast('已按推荐方案分配学习力。', 'info');
+    else if (op === 'reset-learning') toast('学习力已全部重置，可以重新分配。', 'info');
+  }
+
+  function handleUseLearningPotion(petId) {
+    const res = AQ.useLearningPotion(state, petId);
+    if (!res.ok) { toast(res.message || '现在不能使用学习力药水。', 'warn'); return; }
+    afterGameChange();
+    sfx('upgrade');
+    toast('学习力上限提升到 ' + res.cap + '。可以继续加点或点“推荐分配”。', 'success');
+  }
+
+  function handleDrawStarGod(count) {
+    const res = AQ.drawStarGod(state, count);
+    if (!res.ok) { toast(res.message || '星神猎取失败。', 'warn'); return; }
+    ui.modal = { type: 'star-draw-result', results: res.results };
+    afterGameChange();
+    sfx('upgrade');
+  }
+
+  function handleUseStarEssence(petId, slot, essenceId) {
+    const pet = state.pets[petId];
+    const item = pet && pet.starGods && pet.starGods[slot];
+    if (!item) { toast('这个星神槽还没有装备星神。', 'warn'); return; }
+    const essence = AQ.STAR_ESSENCE_BY_ID[essenceId];
+    const res = AQ.useStarEssence(state, item.uid, essenceId, 1);
+    if (!res.ok) { toast(res.message || '现在不能使用这个星元。', 'warn'); return; }
+    afterGameChange();
+    sfx('upgrade');
+    let msg = '使用了' + (essence ? essence.name : '星元') + '，星神获得 +' + fmt(res.expGain) + ' 经验。';
+    if (res.levelsGained > 0) msg += ' 这份星神升到 Lv.' + res.level + '，等级与装备槽位已更新。';
+    if (res.maxed) msg += ' 已达最高等级。';
+    toast(msg, 'success');
+  }
+
+  function handleEquipStarGod(petId, slot, uid) {
+    const res = AQ.equipStarGod(state, petId, slot, uid);
+    if (!res.ok) { toast(res.message || '现在不能装备这个星神。', 'warn'); return; }
+    ui.modal = { type: 'pet', petId };
+    afterGameChange();
+    sfx('upgrade');
+  }
+
+  function handleUnequipStarGod(petId, slot) {
+    const res = AQ.unequipStarGod(state, petId, slot);
+    if (!res.ok) { toast(res.message || '这个槽位没有星神。', 'warn'); return; }
+    afterGameChange();
+    sfx('click');
+  }
+
+  function handleLearn(petId, stat, delta) {
+    if (!state.pets[petId]) return;
+    const res = AQ.allocateLearning(state, petId, stat, delta);
+    if (!res.ok) { toast(res.message || '学习力分配失败。', 'warn'); return; }
+    afterGameChange();
+    sfx('click');
+  }
+
+  function handleBuy(key) {
+    const item = AQ.SHOP_ITEMS.find(i => i.key === key);
+    const res = AQ.buyItem(state, key);
+    if (!res.ok) { toast(res.message || '购买失败。', 'warn'); return; }
+    saveState();
+    renderGame();
+    sfx('coin');
+    if (item && item.kind === 'pet') {
+      const pet = state.pets[item.petId];
+      openGrowthPopup({
+        kind: 'levelup', kicker: 'NEW PARTNER', title: '新的伙伴加入了！',
+        heroPetId: item.petId, heroEvolved: !!pet.evolved,
+        entries: [{ petId: item.petId, name: AQ.petDisplayName(item.petId, pet.evolved), evolved: pet.evolved, level: pet.level, isNew: true }],
+        subtitle: '契约已经生效。可以到编队页把它放进阵容。'
+      });
+    } else if (item) toast('已购买：' + item.name, 'success');
+  }
+
+  function refreshAudioUi() {
+    if (state) renderTopbar();
+    if (ui.modal && ui.modal.type === 'menu') rerenderModalKeepScroll();
+  }
+
+  function toggleSound() {
+    ui.soundOn = !ui.soundOn;
+    saveSettings();
+    applyAudioSettings();
+    if (ui.soundOn) sfx('confirm');
+    refreshAudioUi();
+  }
+
+  function toggleMusic() {
+    ui.musicOn = !ui.musicOn;
+    saveSettings();
+    syncMusic();
+    applyAudioSettings();
+    refreshAudioUi();
+  }
+
+  async function copySave() {
+    const ta = $('#save-json');
+    if (!ta) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(ta.value);
+      } else {
+        ta.focus(); ta.select(); document.execCommand('copy');
+      }
+      toast('存档文本已复制。', 'success');
+    } catch (err) {
+      ta.focus(); ta.select();
+      toast('自动复制失败，请手动复制文本框中的内容。', 'warn');
+    }
+  }
+
+  function downloadSave() {
+    const ta = $('#save-json');
+    if (!ta) return;
+    try {
+      const blob = new Blob([ta.value], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      a.href = url;
+      a.download = 'weiguang-xunling-save-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('存档文件已开始下载。', 'success');
+    } catch (err) {
+      toast('下载没有成功，请改用“复制存档”。', 'warn');
+    }
+  }
+
+  function importSaveFromTextarea() {
+    const ta = $('#save-json');
+    if (!ta) return;
+    let parsed;
+    try { parsed = JSON.parse(ta.value); }
+    catch (err) { toast('存档文本不是有效的 JSON。', 'error'); return; }
+    if (!AQ.validateSave(parsed)) { toast('这个存档的结构或版本不正确，没有导入。', 'error'); return; }
+    state = AQ.migrateSave(parsed);
+    saveState();
+    ui.modal = null;
+    renderModal();
+    ui.tab = 'adventure';
+    renderGame();
+    window.scrollTo(0, 0);
+    sfx('confirm');
+    toast('存档已导入。', 'success');
+  }
+
+  function handleAction(action, el) {
+    const ds = el.dataset;
+    switch (action) {
+      case 'show-starter':
+        openModal({ type: 'starter' });
+        sfx('click');
+        break;
+      case 'continue':
+        enterSavedGame();
+        break;
+      case 'pick-starter':
+        beginGame(ds.pet);
+        break;
+      case 'close-modal':
+        closeModal();
+        sfx('click');
+        break;
+      case 'tab':
+        switchTab(ds.tab);
+        break;
+      case 'open-stage':
+        openStageModal(Number(ds.stage));
+        break;
+      case 'formation':
+        setFormationAction(ds.formation);
+        break;
+      case 'remove-slot':
+        removeSlotAction(Number(ds.slot));
+        break;
+      case 'place-pet':
+        togglePlacement(ds.pet);
+        break;
+      case 'auto-fill':
+        AQ.autoFillLineup(state);
+        afterGameChange();
+        sfx('click');
+        toast('已按战力自动上阵 5 只精灵。', 'info');
+        break;
+      case 'clear-lineup':
+        state.lineup.placements = {};
+        afterGameChange();
+        sfx('click');
+        break;
+      case 'start-battle':
+        ui.returnModal = null;
+        ui.modal = null;
+        renderModal();
+        startBattle(Number(ds.stage));
+        break;
+      case 'open-pet':
+        if (state.pets[ds.pet]) {
+          if (ui.modal && ui.modal.type === 'prep') ui.returnModal = { type: 'prep', stageId: ui.modal.stageId };
+          else if (!ui.modal) ui.returnModal = null;
+          openModal({ type: 'pet', petId: ds.pet });
+          sfx('click');
+        }
+        break;
+      case 'open-shop-pet':
+        if (AQ.PETS[ds.pet]) {
+          ui.returnModal = null;
+          openModal({ type: 'shop-pet', petId: ds.pet });
+          sfx('click');
+        }
+        break;
+      case 'open-star-picker':
+        {
+          const pickPet = state.pets[ds.pet];
+          const pickSlot = Number(ds.slot);
+          const replacing = !!(pickPet && pickPet.starGods && pickPet.starGods[pickSlot]);
+          openModal({ type: 'star-picker', petId: ds.pet, slot: pickSlot, replacing });
+        }
+        sfx('click');
+        break;
+      case 'open-star-upgrade':
+        openModal({ type: 'star-upgrade', petId: ds.pet, slot: Number(ds.slot) });
+        sfx('click');
+        break;
+      case 'open-star-codex':
+        openModal({ type: 'star-codex' });
+        sfx('click');
+        break;
+      case 'back-to-pet':
+        openModal({ type: 'pet', petId: ds.pet });
+        sfx('click');
+        break;
+      case 'equip-star-god':
+        handleEquipStarGod(ds.pet, Number(ds.slot), ds.uid);
+        break;
+      case 'unequip-star-god':
+        handleUnequipStarGod(ds.pet, Number(ds.slot));
+        break;
+      case 'use-learning-potion':
+        handleUseLearningPotion(ds.pet);
+        break;
+      case 'draw-star-god':
+        handleDrawStarGod(Number(ds.count));
+        break;
+      case 'use-star-essence':
+        handleUseStarEssence(ds.pet, Number(ds.slot), ds.essence);
+        break;
+      case 'pet-action':
+        handlePetAction(ds.op, ds.pet);
+        break;
+      case 'learn':
+        handleLearn(ds.pet, ds.stat, Number(ds.delta));
+        break;
+      case 'buy':
+        handleBuy(ds.key);
+        break;
+      case 'pet-filter':
+        ui.petFilter = ds.filter || 'all';
+        renderGame();
+        sfx('click');
+        break;
+      case 'shop-tab':
+        ui.shopTab = ds.shopTab === 'pets' ? 'pets' : 'items';
+        renderGame();
+        sfx('click');
+        break;
+      case 'close-growth-popup':
+        closeGrowthPopup();
+        sfx('click');
+        break;
+      case 'open-menu':
+        openModal({ type: 'menu' });
+        sfx('click');
+        break;
+      case 'open-backpack':
+        openModal({ type: 'backpack' });
+        sfx('click');
+        break;
+      case 'music-toggle':
+        toggleMusic();
+        break;
+      case 'sound-toggle':
+        toggleSound();
+        break;
+      case 'copy-save':
+        copySave();
+        break;
+      case 'download-save':
+        downloadSave();
+        break;
+      case 'import-save':
+        importSaveFromTextarea();
+        break;
+      case 'reset-game':
+        openModal({ type: 'starter' });
+        sfx('click');
+        break;
+      case 'battle-speed':
+        setBattleSpeed(Number(ds.speed));
+        break;
+      case 'battle-skip':
+        skipBattle();
+        break;
+      case 'battle-log-toggle':
+        toggleBattleLog();
+        break;
+      case 'battle-continue':
+        leaveBattle();
+        break;
+      case 'battle-retry':
+        retryBattle();
+        break;
+      default:
+        break;
+    }
+  }
+
+  function clearDragState() {
+    dragPayload = null;
+    $$('.board-cell.drag-over').forEach(el => el.classList.remove('drag-over'));
+    $$('.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+  }
+
+  document.addEventListener('dragstart', function (ev) {
+    const el = ev.target.closest ? ev.target.closest('[data-drag-pet]') : null;
+    if (!el) return;
+    dragPayload = {
+      petId: el.dataset.dragPet,
+      sourceSlot: el.dataset.dragFrom ? Number(el.dataset.dragFrom) : null
+    };
+    if (ev.dataTransfer) {
+      ev.dataTransfer.effectAllowed = 'move';
+      try { ev.dataTransfer.setData('text/plain', JSON.stringify(dragPayload)); } catch (err) { /* 忽略 */ }
+    }
+    el.classList.add('is-dragging');
+  });
+
+  document.addEventListener('dragover', function (ev) {
+    const cell = ev.target.closest ? ev.target.closest('.board-cell[data-drop-slot]') : null;
+    if (!cell || !dragPayload) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+    $$('.board-cell.drag-over').forEach(el => { if (el !== cell) el.classList.remove('drag-over'); });
+    cell.classList.add('drag-over');
+  });
+
+  document.addEventListener('dragleave', function (ev) {
+    const cell = ev.target.closest ? ev.target.closest('.board-cell[data-drop-slot]') : null;
+    if (!cell) return;
+    if (!ev.relatedTarget || !cell.contains(ev.relatedTarget)) cell.classList.remove('drag-over');
+  });
+
+  document.addEventListener('drop', function (ev) {
+    const cell = ev.target.closest ? ev.target.closest('.board-cell[data-drop-slot]') : null;
+    if (!cell) return;
+    ev.preventDefault();
+    let payload = dragPayload;
+    if (!payload && ev.dataTransfer) {
+      try { payload = JSON.parse(ev.dataTransfer.getData('text/plain')); } catch (err) { payload = null; }
+    }
+    const targetSlot = Number(cell.dataset.dropSlot);
+    clearDragState();
+    if (!payload || !payload.petId || !state) return;
+    const res = AQ.dropPetOnSlot(state, payload.petId, targetSlot, payload.sourceSlot);
+    if (res.ok) {
+      afterGameChange();
+      sfx('click');
+    } else {
+      toast(res.message || '不能放到这里。', 'warn');
+    }
+  });
+
+  document.addEventListener('dragend', function () {
+    clearDragState();
+  });
+
+  document.addEventListener('input', function (ev) {
+    const input = ev.target.closest ? ev.target.closest('[data-audio-setting]') : null;
+    if (!input) return;
+    const key = input.dataset.audioSetting;
+    if (key !== 'musicVolume' && key !== 'sfxVolume') return;
+    const value = Math.max(0, Math.min(100, Number(input.value) || 0));
+    ui[key] = value / 100;
+    saveSettings();
+    applyAudioSettings();
+    const setting = input.closest('.audio-setting');
+    const out = setting ? setting.querySelector('[data-audio-value]') : null;
+    if (out) out.textContent = value + '%';
+  });
+
+  document.addEventListener('click', function (ev) {
+    const growthOverlay = ev.target.closest ? ev.target.closest('.growth-overlay') : null;
+    if (growthOverlay && ev.target === growthOverlay) {
+      closeGrowthPopup();
+      return;
+    }
+    const overlay = ev.target.closest ? ev.target.closest('.modal-overlay') : null;
+    if (overlay && ev.target === overlay) {
+      closeModal();
+      return;
+    }
+    const el = ev.target.closest ? ev.target.closest('[data-action]') : null;
+    if (!el || el.disabled) return;
+    handleAction(el.dataset.action, el);
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (growthPopup) { closeGrowthPopup(); return; }
+    if (ui.modal) closeModal();
+  });
+
+  // ---------------------------------------------------------------------------
+  // 启动
+  // ---------------------------------------------------------------------------
+
+  loadSettings();
+  applyAudioSettings();
+  state = loadState();
+  renderStartScreen();
+  showStartScreen();
+
+})();

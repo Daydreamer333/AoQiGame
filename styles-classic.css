@@ -1,0 +1,132 @@
+/* ==========================================================================
+   经典精灵复刻 · 官方立绘与动作补充样式
+   - 所有精灵使用 assets/pets/ 下的 256x256 官方立绘；这里只负责展示与动效。
+   - 覆盖层加载顺序：styles.css → styles-aoki.css → styles-map.css → styles-classic.css
+   ========================================================================== */
+
+/* 官方立绘是彩绘，不做像素化放大 */
+canvas.pet-canvas { image-rendering: auto; }
+
+/* 详情里的形态链 */
+.pet-chain-line {
+  margin: 0 0 4px;
+  color: var(--muted, #9fb3c8);
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+.origin-chip { background: rgba(255, 255, 255, 0.06); }
+.group-chip { background: rgba(244, 201, 100, 0.12); color: var(--gold, #f4c964); }
+
+/* --------------------------------------------------------------------------
+   待机动作：近战轻微呼吸，远程/魔法悬浮，治疗系轻晃。
+   敌人镜像改用独立的 scale 属性，避免与动画 transform 冲突。
+   -------------------------------------------------------------------------- */
+.unit.side-enemy .battle-canvas { transform: none; scale: -1 1; }
+.prep-enemy-box .enemy-board-canvas { transform: none; scale: -1 1; }
+/* 敌方切入立绘 / 残影：同样只把立绘本体水平翻转，横幅文字不翻。 */
+.cutin-enemy .cutin-canvas { scale: -1 1; }
+.fx-afterimage-canvas.is-enemy { scale: -1 1; }
+
+@keyframes petIdle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-1.2deg); }
+}
+@keyframes petFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.02); }
+}
+@keyframes petSway {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-2px) rotate(1.5deg); }
+}
+@keyframes petHover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.battle-canvas {
+  transform-origin: 50% 92%;
+  animation: petIdle 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+.battle-canvas[data-motion="ranged"] { animation-name: petFloat; animation-duration: 2.4s; }
+.battle-canvas[data-motion="magic"] { animation-name: petFloat; animation-duration: 3.1s; }
+.battle-canvas[data-motion="support"] { animation-name: petSway; animation-duration: 3.3s; }
+
+.unit.is-dead .battle-canvas { animation: none; opacity: 0.45; filter: grayscale(0.85); }
+.unit.is-super-cast .battle-canvas { animation-duration: 0.9s; }
+.unit.is-attacking .battle-canvas { animation: none; }
+
+.pet-portrait-canvas { animation: petIdle 3.6s ease-in-out infinite; transform-origin: 50% 92%; }
+.pet-portrait-canvas[data-motion="ranged"],
+.pet-portrait-canvas[data-motion="magic"] { animation-name: petFloat; animation-duration: 3.2s; }
+.pet-portrait-canvas[data-motion="support"] { animation-name: petSway; animation-duration: 3.8s; }
+
+.pet-card-canvas,
+.shop-pet-canvas,
+.starter-canvas,
+.showcase-canvas { transform-origin: 50% 92%; animation: petIdle 3.8s ease-in-out infinite; }
+.pet-card:hover .pet-card-canvas,
+.starter-card:hover .starter-canvas,
+.showcase-pet:hover .showcase-canvas { animation: petHover 1.6s ease-in-out infinite; }
+.pet-card-canvas[data-motion="magic"],
+.shop-pet-canvas[data-motion="magic"],
+.starter-canvas[data-motion="magic"] { animation-name: petFloat; animation-duration: 3.4s; }
+
+/* 图鉴/编队里的立绘稍大一点，让形态区分更清楚 */
+.pet-card-canvas { width: 92px; height: 92px; }
+.starter-canvas { width: 124px; height: 124px; }
+.shop-pet-canvas { width: 72px; height: 72px; }
+.board-canvas { width: 58px; height: 58px; }
+.pet-portrait-canvas { width: 184px; height: 184px; }
+.cutin-canvas { width: 146px; height: 146px; }
+
+/* 官方立绘自带的细节较多，给暗色面板上一点柔光，避免黑描边糊在一起 */
+.unit-sprite { background: radial-gradient(circle at 50% 58%, rgba(255, 255, 255, 0.14), transparent 70%); }
+.pet-portrait-art::before {
+  content: "";
+  position: absolute;
+  inset: 8% 6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--elem-soft, rgba(244, 201, 100, 0.22)), transparent 68%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+.pet-portrait-canvas { position: relative; z-index: 1; }
+
+/* --------------------------------------------------------------------------
+   新效果浮字与弹道
+   -------------------------------------------------------------------------- */
+.float-dot { color: #d6a6ff; }
+.float-text.float-status { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 10px currentColor; }
+
+.fx-proj-shard .fx-proj-core {
+  width: 22px; height: 9px;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e8fbff, var(--fx-color));
+  box-shadow: 0 0 14px 4px var(--fx-color);
+  transform: translate(-50%, -50%) rotate(-24deg);
+}
+.fx-proj-rock .fx-proj-core {
+  width: 18px; height: 18px;
+  clip-path: polygon(28% 0%, 82% 8%, 100% 54%, 74% 100%, 20% 88%, 0% 42%);
+  background: linear-gradient(135deg, #ffe0a6, var(--fx-color));
+  box-shadow: 0 0 12px 3px var(--fx-color);
+}
+.fx-proj-ring .fx-proj-core {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: transparent;
+  border: 3px solid var(--fx-color);
+  box-shadow: 0 0 16px 4px var(--fx-color), inset 0 0 12px var(--fx-color);
+}
+.fx-proj-ring .fx-proj-tail,
+.fx-proj-shard .fx-proj-tail { opacity: 0.35; }
+
+/* 敌方立绘镜像：画布内已透明，翻转让它朝向战场中央 */
+.pet-card-canvas[data-evolved="1"], .starter-canvas { filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.28)); }
+
+/* 形态切换时给详情立绘一个轻量过渡 */
+.pet-portrait-canvas { transition: filter 0.25s ease; }

@@ -1,0 +1,54 @@
+# DSH 本机状态备份：含会话、附件和凭据，严禁提交到 Git
+dsh-backup-*
+.dsh/
+
+# 会话导出 ZIP 等本地留档
+log/
+
+# 会话导出（即使以后移出 log/ 也不能提交）
+dsh-session-*.zip
+*.session.zip
+session.v4.jsonl
+
+# 密钥、证书与本机环境配置
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets*.json
+credentials*.yml
+credentials*.yaml
+secrets*.yml
+secrets*.yaml
+service-account*.json
+.npmrc
+.pypirc
+.netrc
+.git-credentials
+.aws/
+.ssh/
+
+# 编辑器、系统文件与依赖缓存
+.vscode/
+.idea/
+node_modules/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+
+# 本地临时目录与文件
+.tmp-*/
+.tmp-*
+
+# 浏览器回归/预览临时目录
+preview/

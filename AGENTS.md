@@ -1,0 +1,102 @@
+# AGENTS.md — 微光驯灵录
+
+给 AI 编码代理的项目说明。本文件随项目 Git 同步，DSH 会自动把根目录的 `AGENTS.md` 当作项目指令加载。
+开始工作前先读本文件，并按任务需要读 `README.md` 与 `RULES.md` 的相关章节。
+
+## 项目是什么
+
+- 《微光驯灵录》：单机、离线、纯静态网页的精灵收集养成回合制 RPG 原型（5v5 九宫格、7 种阵型、**80 条奥奇传说早期经典精灵线 / 154 个形态**、7 章 36 关）。本版是用户指定的非商业同人复刻：形态名/技能名/特效原文/官方立绘来自 100bt 早期图鉴，数值、五属性映射、关卡与技能动作适配为自拟。
+- 没有构建步骤、没有第三方依赖、没有服务端：双击 `index.html`（或 `start.bat`）即可运行；也可在项目根目录运行
+  `python -m http.server 8765 --bind 127.0.0.1` 后访问 `http://127.0.0.1:8765/`。
+- `RULES.md` 是规则与验收的唯一口径；`README.md` 是功能清单与截图说明。两者冲突时以 `RULES.md` 为准，改动规则或数值时同步更新两份文档。
+- 游戏存档在浏览器 `localStorage`，不在项目目录里，也不随 Git 同步。
+
+## 目录与职责
+
+| 路径 | 职责 |
+|---|---|
+| `index.html` | 入口；按顺序加载 `js/classic_data.js` → `js/core.js` → `js/art.js` → `js/map-art.js` → `js/music.js` → `js/ui.js`，以及 `styles.css` + 三个覆盖层样式。不要引入构建步骤或外部 CDN。 |
+| `js/classic_data.js` | **生成数据**：80 条经典精灵线（154 个形态）的形态名、技能名/原文、五属性/原系、面板、技能动作、立绘路径、来源；由 `tools/build_classic_data.js` 生成。 |
+| `js/core.js` | **规则内核**：读取 `classic_data.js`，负责关卡/星神/奖励、战斗模拟、养成、存档校验与迁移，导出 `AQ`。浏览器挂 `window.AQ`，Node 可 `require`。**不碰 DOM**。 |
+| `js/ui.js` | **界面层**：渲染、官方立绘绘制（`assets/pets`）、战斗动画、弹窗、交互、localStorage 读写。依赖 `window.AQ`，不重复实现结算公式。 |
+| `js/art.js` | Q 版程序化精灵绘制，仅在立绘缺失时作为兜底。 |
+| `js/map-art.js` | 冒险世界地图、战斗背景、开始页背景（内联 SVG / CSS）。 |
+| `js/music.js` | 8 首原创场景曲谱（开始页/冒险/精灵/编队/补给店/星神馆/普通战斗/首领战）与 Web Audio 实时合成、换曲、音量；Node 可 require 做曲谱校验。 |
+| `styles.css` | 基础样式与 CSS 动画。 |
+| `styles-aoki.css` / `styles-map.css` / `styles-classic.css` | 奥奇风主题覆盖层（只换皮，不改布局尺寸与核心动画） / 地图与战斗场景 / 官方立绘、待机动作、新效果弹道。 |
+| `assets/pets/` | 154 张 256×256 官方图鉴立绘 + `manifest.json`。 |
+| `assets/star-gods/` | 14 种紫色星神与 3 种星元（小/大/无敌）的 40×40 页游图标 + `manifest.json`。 |
+| `tools/classic_ops.js` / `tools/build_classic_data.js` | 80 条线的技能动作表 / 数据生成器。 |
+| `tools/normalize_facing.py` | 把原图朝左的 7 个形态水平翻转为统一朝右，写 `assets/pets/manifest.json` 的 `flippedForms` / `facing`。重新提取立绘后运行。 |
+| `tools/orientation_check.js` | 朝向运行时回归：开始页/初始/图鉴/详情/编队/商店不镜像；战前敌方棋盘/战斗敌方/敌方切入/敌方残影镜像；当前 14 项。 |
+| `ART_STYLE.md` | **画风与视觉验收口径**：色板、官方立绘与 AQ_ART 兜底、地图/战斗/开始页、UI 主题、动效、回归红线、扩展方式。 |
+| `tests/test_core.js` | 规则回归测试（只用 Node 原生模块）。 |
+| `tests/test_progression.js` | 三个初始精灵从新档自动打到第 36 关的数值冒烟。 |
+| `tests/test_music.js` | 场景音乐曲谱完整性、拍号/速度和加载顺序的纯 Node 校验。 |
+| `tools/browser_check.js` | 用 Edge/Chrome DevTools 协议走主要流程并截图。 |
+| `tools/audio_check.js` | 真实鼠标手势解锁 AudioContext，逐场景验证音乐电平/换曲/音量与持久化（会清 localStorage，只用一次性配置）。 |
+| `screenshots/` | 界面与流程截图（`browser_check.js` 默认会覆盖）。 |
+| `README.md` / `RULES.md` | 功能与运行说明 / 规则基线。 |
+
+## 运行与验证
+
+用 Node 运行测试（本项目没有 `package.json`，不要 npm install）：
+
+```powershell
+node tests/test_core.js
+node tests/test_progression.js
+node tests/test_music.js
+```
+
+- 当前基线：`test_core.js` 为 **74 项通过**；`test_progression.js` 三个初始档都能通关（当前固定种子回刷约 5 / 15 / 5 轮）；`test_music.js` **8 项通过**（8 首场景曲、每首 16 小节、星神馆三拍子、战斗/首领速度、加载顺序）。改测试数量或平衡结果时，同步更新这里、README 和 RULES 的 1.8 节。
+- 数据生成：修改 `tools/classic_ops.js`（技能动作）或 `log/roster_raw.json` 后运行 `node tools/build_classic_data.js` 重新生成 `js/classic_data.js` 与 `log/skills_review.md`；`js/classic_data.js` 是生成文件，不要手改。
+- 本文件创建时使用 Node v24 验证通过。如果 PATH 里没有 `node`，用本机 Node 的绝对路径或 DSH 自带的 Node 运行时，不要为此引入 npm 依赖。
+- 改了 `core.js` 就两个测试都跑；改了界面还要做浏览器检查：
+  - 前置：本地静态服务 `127.0.0.1:8765`，Edge/Chrome 以 `--remote-debugging-port=9333` 启动，然后 `node tools/browser_check.js`。
+  - 可用环境变量 `CDP_PORT`、`PAGE_URL`、`SHOT_DIR` 改调试端口、页面地址、截图目录。
+  - 它会 `localStorage.clear()` 并默认覆盖 `screenshots/` 里的图。请用**一次性浏览器配置**，并把 `SHOT_DIR` 指到临时目录，别污染真实存档和已有截图。
+  - 改了音乐/声音后另外跑 `node tools/audio_check.js`（同样只对一次性浏览器配置；它用 CDP 真实鼠标事件解决自动播放限制，并清空 localStorage，不截图）。
+- 默认的 `prefers-reduced-motion: reduce` 场景也属于回归重点（见 RULES 1.9）：不要用全局 CSS 把动画压成 0 秒。
+
+## 修改规则
+
+1. **先读规则，小步修改**。`core.js` 约 2580 行、`ui.js` 约 2790 行，都是无模块的 IIFE 加内部函数；不要顺手大重构无关代码。技能动作改 `tools/classic_ops.js` 后重新生成，不要直接改 `js/classic_data.js`。
+2. **规则只有一份实现**：数据、面板、战斗结算、养成公式都在 `core.js`；界面只展示，不另写公式。战前展示的掉落概率必须和判定共用同一份数据（`rareDropChances` / `bossDropChances` / `normalDropChances` 等）。
+3. **保留公开接口**：`core.js` 末尾 return 的 `AQ.*` 同时被 `ui.js` 和测试使用。可以新增导出；改已有名字、签名或数据结构时要全局搜索调用点。
+4. **随机可复现**：内核随机走 `mulberry32` / `hashSeed`，测试依赖固定种子。界面测试可用 `window.__AQ_FORCE_SEED` 固定种子（只在调试/测试时定义，不写进正式逻辑）。
+5. **存档兼容**：存档 key 是 `AQ.SAVE_KEY`。改存档结构要同步 `migrateSave` / `validateSave` 并补迁移测试；别让旧存档失效。改动养成或数值后别只修新档路径。
+6. **不要复活已移除的旧系统**（RULES 1.7、1.12、第 3 节）：升星、技能升级、旧天赋加点、星屑、技能书、天赋露；装备、性格；联网/PVP/抽卡/充值等。立绘使用本地 `assets/pets/` 官方图鉴 PNG；场景/UI 装饰用 Canvas/SVG/CSS，音效用 Web Audio；不要引入网络请求、外部 CDN、外部字体或第三方依赖。技能动作表 `tools/classic_ops.js` 与 `log/roster_raw.json` 是数据源，改动后运行生成器。
+7. **动效是核心体验**（RULES 1.9–1.10）：战斗按一招一式演出，我方在左、敌方在右；超杀切入、开场/收尾、浮字、弹窗对照表等表现要求不要破坏；弹窗和战前准备避免多余滚动条。
+7.1 **画风红线**（`ART_STYLE.md` 第 7 节）：战前一屏无滚动、敌我九宫格尺寸/位置一致、成长弹窗无滚动条、战斗两侧顺序与近战位移可检测、`prefers-reduced-motion` 下核心动画仍播放。`styles-aoki.css` 只换皮；地图/开始页 SVG id 不可重复（开始页复用地图 defs 时保留 `aqm-`→`aqsm-` 替换）；官方立绘为主视觉，`js/art.js` 只在缺图/加载失败时兜底。
+8. **界面文案全中文、尽量精简**：详细规则留在 `RULES.md`，游戏里只保留必要标签、数值、按钮与技能介绍。
+9. 数据或平衡性改动要同步 `README.md` / `RULES.md` 中的数字与说明；测试通过后再算完成。
+10. 不要把 `.tmp-*` 等临时目录或文件当成交付物；不要提交密钥、API 凭据或个人本机路径。
+
+## 多设备 AI 协作
+
+- 迁移步骤与可直接复制的提示词见 `DSH-设备同步指南.md`。项目文件通过共享 Git 仓库同步；开工前先 `git pull`（或 fetch 后 rebase），一台电脑一个任务一条分支，例如 `ai-pc1/功能名`。
+- 两台电脑**不共享会话和上下文**：每边各开自己的会话。跨设备的“记忆”靠本文件、`README.md`/`RULES.md` 和 Git 历史。
+- 两边同时开工前先约定各自改哪些文件。`core.js` 与 `ui.js` 都是大文件，尽量让同一时间只有一方改同一个文件；小步提交，及时合并，合并后重新跑测试。
+- 完成后：`git status` 检查改动，跑对应测试，再提交。提交信息写清“改了什么 + 为什么 + 验证结果”。
+
+## 交接记录
+
+每完成一次非平凡任务，在下面追加一条（最新的放最上面），让另一台设备的 AI 能快速接手。
+格式：`YYYY-MM-DD｜改动摘要｜验证命令与结果｜遗留问题/下一步`。保持简短，不写流水账。
+
+- 2026-12-23｜**GitHub 发布前凭据清理**：将 `log/` 下 3 个 `dsh-session-*.zip`（约 43 MB，含完整会话、本机路径和一条掩码 API Key 报错）移到仓库外的同级 `AoQiGame-private-archive/dsh-sessions/`，未永久删除；`.gitignore` 补充 `dsh-session-*.zip` / `*.session.zip` / `session.v4.jsonl`、`.env*`、证书私钥、常见凭据文件、编辑器/系统/依赖缓存规则。全项目扫描未发现可用的 API Key、密码或私钥；按当前规则暂存候选 239 个文件，无 `log/` 条目。｜`test_core.js` 74 项、`test_music.js` 8 项、`test_progression.js` 5 / 15 / 5 轮通过（Node v24.22.3）；临时 GIT_DIR 探针核对忽略规则与候选文件数；未初始化 Git、未提交、未推送。｜`log/` 仍整目录忽略，README/RULES 指向 `log/` 的链接在 GitHub 上会失效；复现资料如需上 GitHub 要改为白名单。
+- 2026-12-22｜**星神独立副本、3级封顶与紧凑星神背包**：星神掉落概率全关卡翻倍（Boss 50/70/90%、普通 16/24/30%），所有关卡首通保底至少 1 份随机星神；星神统一最高 3 级，Lv.3 = 原版满级值，Lv.1/Lv.2 线性分配；`state.starGods` 改为独立实例数组（各有 uid / 等级 / 经验 / 装备槽位），升级只影响当前实例，旧版共享星神存档迁移拆成实例并绑定旧装备槽位；星神背包每行 5 张紧凑卡，仅图标/名字/等级/当前效果，悬停显示满级效果与星神经验，已装备在图标上显示角标；装备/更换只列未装备实例，升级与图鉴仍显示三档效果。｜`test_core.js` 74 项、`test_music.js` 8 项、`test_progression.js` 5 / 15 / 5 轮、`browser_check.js` 全流程通过（含 5 副本行、悬停内容、独立升级、已装备角标与首通保底）。｜环境未安装 git，未创建提交。
+- 2026-12-22｜**战斗九宫格与宠物放大 1.5×、切入横幅避开宠物**：`styles.css` 新增 `--battle-scale`（默认 1.5）统一缩放战斗格 / 单位 / 立绘 / 血条字号 / 残影 / 中央 VS；短视口与窄屏按宽高降档，≤920px 改为上下堆叠并由 `.battle-root` 滚动（开场 / 收尾 / 结算改 `fixed`）；`.fx-skill-cutin` 从 `top:21%` 移到 `top:8px` 的顶部 HUD 区；`ui.js` 近战停靠距离随单位宽度（0.82×）自适应。`tools/browser_check.js` 新增 1.5× 尺寸与横幅不遮宠物断言（并修复并发星神副本检查中的重复 `copyUid` 声明与旧 uid 引用）；ART_STYLE / README / RULES 同步，刷新 4 张战斗截图。｜`test_core.js` 74 项、`test_music.js` 8 项、`test_progression.js` 5 / 15 / 5 轮、`browser_check.js` 全流程通过（临时端口 8771/9341，SHOT_DIR 指向临时目录）；1440×1000 实测格 141×162、单位宽 132、立绘 102、横幅底 166 且与所有 `.unit` 无交叠；CDP 边界探针 1366×768 / 1280×720 / 1024×768 / 900×800 / 390×844 / 360×740 / 320×568 与 980 / 981 / 1000 / 1001 / 1008 / 1009 / 1024 / 1120 / 1121 / 921 / 920 / 443 / 390 宽边界无横溢、无横幅压宠，≤920 堆叠可在 `.battle-root` 内滚动。｜环境未安装 git，未创建提交。
+- 2026-12-22｜**立绘朝向统一朝右**：审计 154 张官方立绘（R/L/F）；`tools/normalize_facing.py` 将 7 张原图朝左的形态水平翻转（`rexue_evolved`、`anhei_base`、`duola_evolved`、`baihu_base`、`huolima_base`、`huolima_evolved`、`jibingniao_evolved`），写 `assets/pets/manifest.json` 的 `flippedForms` / `facing:'right'`；重新生成 `log/art_contact*.png`；新增 `tools/orientation_check.js`（14 项：开始页/初始/图鉴/详情/编队/商店不镜像；战前敌方棋盘/战斗敌方/敌方切入/敌方残影镜像）；`ART_STYLE.md` 3.4、`RULES.md` 1.9、README 同步。｜`orientation_check.js` 14 项通过；`test_core.js` 74 项、`test_music.js` 8 项、`test_progression.js` 5 / 15 / 5 轮通过；立绘校验 154/154。｜朝向审计表见 `log/facing_audit.md`（正面/对称按 F，不翻转）；重新提取立绘后需重跑 `python tools/normalize_facing.py`。
+- 2026-12-22｜**移除原版特效显示、技能属性中文化**：`ui.js` 移除精灵详情与伙伴契约预览里的“原版特效”小字及 `petOriginLine`；`tools/build_classic_data.js` 的 `statLabelText` 修复数组属性输出（pdef/mdef/sdef 等 → 物防/魔防/超防），`physicalImmune` 改为“物理免疫（免疫物攻伤害）”，重新生成 `js/classic_data.js` 与 `log/skills_review.md`（重新生成后仅技能描述字段与 generatedAt 变化）；清理 `.skill-origin` 样式；`tests/test_core.js` 对 462 条技能描述断言无内部属性键；`browser_check.js` 增加详情/契约/炼金梦梦多属性中文断言，README/RULES/截图同步。｜`test_core.js` 74 项、`test_music.js` 8 项、`test_progression.js` 5 / 15 / 5 轮通过；针对精灵详情与伙伴契约预览的 CDP 浏览器检查通过（无“原版特效”，多属性显示“物防、魔防、超防”）；完整 `browser_check.js` 另外运行到星神馆旧选择器 `.sg-owned-card` 处失败，属同时进行的星神副本界面迁移遗留。｜待星神副本迁移收尾后更新 `browser_check.js` 的星神段落并重跑完整流程；环境未安装 git，未创建提交。
+- 2026-12-22｜**Boss 强化机制**：`core.js` 新增 `attackScale`（只乘 patk/matk/satk，不动防御/生命/速度）；单形体 Boss 第 4/18/30 关 `powerFactor`/`attackScale` = 1.15/1.5、1.1/3.4、1.1/3.1，推荐战力 2,700 / 12,300 / 21,000（原 2,300 / 6,700 / 9,800），带随从 Boss 攻击 ×1.15；所有 Boss 超杀伤害 ×2.5，原无伤害的 Boss 超杀（当当）补 220% 伤害并保留护盾/增益。｜`test_core.js` 73 项、`test_music.js` 8 项、`test_progression.js` 4 / 2 / 5 轮通过；`browser_check.js` 全流程通过（临时端口 8766/9345）。｜无。
+- 2026-12-22｜**伙伴契约精灵预览**：`ui.js` 的伙伴契约卡片整体可点击，并新增「查看技能与属性」按钮；新增 `shop-pet` 弹窗，左右并排显示初始/进化形态的立绘、战力、8 项属性、3 个技能与变化标记；数据用 `AQ.newPetState`/`computeStats`/`skillOf` 在 UI 中临时计算，不改存档、不计星神与学习力；同等级按 12–20 级夹取并标注加入时等级/是否已进化，单形态仅 1 卡。`styles.css` / `styles-aoki.css` 增补样式和响应式；`tools/browser_check.js` 新增双形态、单形态、点击命中与不改存档断言；README/RULES 同步。｜`test_core.js` 71 项、`test_music.js` 8 项、`test_progression.js` 1/0/8 轮通过；`browser_check.js` 全流程通过（临时端口 9341/8771，1440×1000 预览无滚动，390px 无横向溢出，无 console error）；截图 `screenshots/29-contract-preview.png`、`29-contract-preview-single.png`。｜无；环境未安装 git，未创建提交。
+- 2026-12-22｜**回合制攻击位队列**：`core.js` 改为按“回合”重建攻击位队列：双方所有存活精灵各行动一次后回合结束（先手方 1 号位 → 后手方 1 号位 → …，阵亡顺延），修复敌方只剩 1 只时我方每次出手后都反击的问题；`test_core.js` 补回合制回归并调整依赖旧出手顺序的治疗测试。｜`test_core.js` 71 项、`test_music.js` 8 项、`test_progression.js` 1 / 0 / 8 轮通过；`browser_check.js` 全流程通过（临时端口 8766/9345）。｜无。
+- 2026-12-22｜**星神馆信息精修**：移除星神馆已获星神种数/抽取概率/汇总数量显示；已获星神卡、装备/更换/升级弹窗与星神图鉴统一显示“星神效果 / 升级效果 / 满级效果”三档完整效果文字；星神图鉴改四列以全量展示 14 种，升级弹窗去掉重复描述避免滚动。｜`test_core.js` 71 项、`test_music.js` 8 项、`test_progression.js` 通过（当前 1/0/8 轮）；`browser_check.js` 全流程通过（新增计数器移除与三档效果断言，含 `28-stargod-pick.png`）。｜无。
+- 2026-12-22｜**8 首场景音乐与声音设置**：新增 `js/music.js`（8 首原创 16 小节曲、Web Audio 实时合成、场景淡入淡出、页面隐藏挂起、共享 AudioContext 的短音效）；开始页/冒险/精灵/编队/补给店/星神馆/普通战斗/首领战自动换曲；顶栏「音乐 开/关」，菜单新增音乐/音效开关与两个音量滑块（设置持久化）；`index.html`、`ui.js`、`styles.css`、`styles-aoki.css` 接入。｜`test_music.js` 8 项通过；`test_core.js` 70 项、`test_progression.js` 4/2/5 轮通过；`browser_check.js` 全流程通过（1440×1000、reduce motion、无 console error）；`audio_check.js` 8 场景实测电平、静音/换曲/重载持久化通过，390px 顶栏与菜单无横向溢出。｜曲目为原创合成，不含/不搬运原版音源；本环境未安装 git，未创建提交。
+- 2026-12-22｜**星神系统引入星元与新版界面**：新增小星元(+100)/大星元(+500)/无敌星元(+3840) 经验，星神升级改为 `500 × 当前等级` 线性经验、溢出保留，只耗星元；普通关/Boss 固定掉星元且随难度提高，星神仍按原概率掉；星神馆每次单抽/十连弹结果窗，下方改为已获星神与星元列表，「星神图鉴」按钮弹全部 14 种；培养槽位区分装备/更换（只列未装备）/升级（列全部星元）弹窗；14 种星神与 3 种星元图标从 100bt 配置页图标表裁切到 `assets/star-gods/`；旧档补星元与经验字段。｜`test_core.js` 70 项通过；`test_progression.js` kula 4 / baobao 2 / lanlan 5 轮；`browser_check.js` 全流程通过（1440×1000、`prefers-reduced-motion: reduce`、单抽/十连弹窗/图鉴/更换/升级，console 无 error）。｜星神既有数值仍沿用原 14 种紫神表；页游星元数值/图标见 `assets/star-gods/manifest.json` 与 RULES 1.7–1.8；原 `22-stargod-upgraded.png` / `23-stargod-equipped.png` 旧截图已由新流程截图替代。
+- 2026-12-22｜**敌方超杀切入立绘镜像**：`styles-classic.css` 为 `.cutin-enemy .cutin-canvas` 与 `.fx-afterimage-canvas.is-enemy` 补 `scale: -1 1`，`ui.js` 的 `fxAfterimage` 按 `actor.side` 标记 `is-enemy`；横幅文字不翻转。｜种子 14 第 1 关实测：我方切入 `scale: none`、敌方切入与敌方残影 `-1 1`、文字 `none`；`test_core.js` 70 项通过、`test_progression.js` 三初始档通关（4 / 2 / 5 轮）、`browser_check.js` 全流程通过（临时端口 8766/9345）。｜无。
+- 2026-12-22｜**奥奇风美术重做 + 最终回归**：新增 `ART_STYLE.md`；`styles-aoki.css` 把暗色科幻 UI 全面改为明亮卡通奇幻；`js/map-art.js` + `styles-map.css` 新增七章可点击“奥奇大陆”冒险地图、7 套战斗场景、开始页浮岛全景；官方 256×256 立绘由 `ui.js` 载入、`styles-classic.css` 补待机动效；`js/art.js` 完成 80 条 id→kind 的 Q 版兜底（仅缺图/失败时启用）；`tools/browser_check.js` 改为经典名册（kula/小酷/酷拉兽/撒古特/80 图鉴）；`screenshots/` 全部换成新画风截图。｜`test_core.js` 66 项通过；`test_progression.js` kula 8 / baobao 3 / lanlan 15 轮；`node tools/browser_check.js` 全流程通过（1440×1000、`prefers-reduced-motion: reduce`、console 无 error，含超杀切入/收尾/进化/首领战）。｜地图 ≤1024px 改为内部横向滚动；章名 >5 字或增章需同步 `map-art.js` 旗标；`preview/` 临时目录已清理；详见 `ART_STYLE.md`。
+- 2026-12-22｜**经典精灵复刻大改**：54 只原创精灵整体替换为 80 条奥奇早期经典线 / 154 形态（3 初始 + 6 梦之队 + 5 五王 + 5 神兽 + 61 经典）；形态名/技能名/特效原文来自 100bt 图鉴，官方立绘提取到 `assets/pets/`；战斗内核 v2 改为通用动作系统（持续伤害/增益减益/封印/迷惑/复活/反伤/吸收/上限/条件增伤等）；旧 54 只存档 id 映射迁移；奥奇风主题/地图/立绘动效；测试重写。｜`test_core.js` 66 项通过；`test_progression.js` 三初始档通关（回刷约 8/3/15 轮）；`tools/browser_check.js` 全流程通过（1440×1000、`prefers-reduced-motion: reduce`、console 无 error，含超杀切入/收尾/进化/首领战）。｜100bt 目录约 349 条，本次为 80 条经典线；三形态只提供初始/最终可玩形态（中间形态保留 chain）；部分 2012 旧页无特效文本、部分立绘受原图文字遮挡（见 `log/art_report.md`）。
+- 2026-12-22｜打包 `.dsh` 到 `dsh-backup-2026-12-22.zip`，编写 `DSH-设备同步指南.md`，新增 `.gitignore`。｜ZIP 完整性检查与 `tar.exe` 解压测试通过（6393 个文件），SHA-256 已校验；未改动代码。｜备份含凭据与全部会话，只用于手动迁移，禁止提交 Git。
+- 2026-12-22｜创建本文件。｜基线验证：`tests/test_core.js` 42 项通过；`tests/test_progression.js` 三个初始档均通关（回刷 7 / 13 / 10 轮）。｜项目尚未初始化 Git。

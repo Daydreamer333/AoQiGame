@@ -1,0 +1,3972 @@
+{
+ "kula": {
+  "id": "kula",
+  "baseName": "小酷",
+  "evolvedName": "酷拉兽",
+  "group": "初始三主宠",
+  "base": "assets/pets/kula_base.png",
+  "evolved": "assets/pets/kula_evolved.png",
+  "pages": [
+   "23924"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1377145725566.png"
+  ],
+  "baseSource": {
+   "page": "23924",
+   "index": 0,
+   "sourceImage": "00_1377145725566.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1377145725566.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    88,
+    117,
+    182,
+    201
+   ],
+   "contentSizePx": [
+    94,
+    84
+   ]
+  },
+  "evolvedSource": {
+   "page": "23924",
+   "index": 0,
+   "sourceImage": "00_1377145725566.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1377145725566.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    385,
+    91,
+    509,
+    196
+   ],
+   "contentSizePx": [
+    124,
+    105
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "baobao": {
+  "id": "baobao",
+  "baseName": "小爆",
+  "evolvedName": "爆爆龙",
+  "group": "初始三主宠",
+  "base": "assets/pets/baobao_base.png",
+  "evolved": "assets/pets/baobao_evolved.png",
+  "pages": [
+   "23923"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1377679513335.png"
+  ],
+  "baseSource": {
+   "page": "23923",
+   "index": 0,
+   "sourceImage": "00_1377679513335.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1377679513335.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    106,
+    117,
+    163,
+    201
+   ],
+   "contentSizePx": [
+    57,
+    84
+   ]
+  },
+  "evolvedSource": {
+   "page": "23923",
+   "index": 0,
+   "sourceImage": "00_1377679513335.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1377679513335.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    384,
+    87,
+    519,
+    224
+   ],
+   "contentSizePx": [
+    135,
+    137
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "lanlan": {
+  "id": "lanlan",
+  "baseName": "小蓝",
+  "evolvedName": "蓝蓝露",
+  "group": "初始三主宠",
+  "base": "assets/pets/lanlan_base.png",
+  "evolved": "assets/pets/lanlan_evolved.png",
+  "pages": [
+   "23925"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1378200432011.png"
+  ],
+  "baseSource": {
+   "page": "23925",
+   "index": 0,
+   "sourceImage": "00_1378200432011.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1378200432011.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    97,
+    105,
+    168,
+    198
+   ],
+   "contentSizePx": [
+    71,
+    93
+   ]
+  },
+  "evolvedSource": {
+   "page": "23925",
+   "index": 0,
+   "sourceImage": "00_1378200432011.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1378200432011.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    411,
+    82,
+    503,
+    227
+   ],
+   "contentSizePx": [
+    92,
+    145
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "rexue": {
+  "id": "rexue",
+  "baseName": "热血梦梦",
+  "evolvedName": "奥义热血梦梦",
+  "group": "梦之队",
+  "base": "assets/pets/rexue_base.png",
+  "evolved": "assets/pets/rexue_evolved.png",
+  "pages": [
+   "24635",
+   "89793"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1338367479216_.png",
+   "http://img3.a0bi.com/upload/old/web/1370440528977_.jpg"
+  ],
+  "baseSource": {
+   "page": "24635",
+   "index": 0,
+   "sourceImage": "00_1338367479216_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1338367479216_.png",
+   "layout": "2012蓝框带字单人图",
+   "bboxPx": [
+    16,
+    26,
+    104,
+    87
+   ],
+   "contentSizePx": [
+    88,
+    61
+   ]
+  },
+  "evolvedSource": {
+   "page": "89793",
+   "index": 0,
+   "sourceImage": "00_1370440528977_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1370440528977_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    203,
+    82,
+    378,
+    221
+   ],
+   "contentSizePx": [
+    175,
+    139
+   ]
+  },
+  "note": "梦之队：2012 旧页 24635 为 120×126 蓝框单人图（底部“热血梦梦”黄字压住下半身），已裁到文字上沿，底部有缺失（降级）；奥义形态取 89793 单格横幅（金环按金底色泛洪去除）。 [降级：2012 旧图底部文字遮挡，已截到文字上沿]；已水平翻转，使默认朝向统一朝右。",
+  "flippedForms": [
+   "evolved"
+  ],
+  "flipped": true,
+  "facing": "right"
+ },
+ "aixin": {
+  "id": "aixin",
+  "baseName": "爱心梦梦",
+  "evolvedName": "奥义爱心梦梦",
+  "group": "梦之队",
+  "base": "assets/pets/aixin_base.png",
+  "evolved": "log/art/alt/aixin_evolved.png",
+  "pages": [
+   "24973",
+   "92396"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1339047250362_.jpg",
+   "http://img2.a0bi.com/upload/old/web/1371648555796_.jpg"
+  ],
+  "baseSource": {
+   "page": "24973",
+   "index": 0,
+   "sourceImage": "00_1339047250362_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1339047250362_.jpg",
+   "layout": "2012蓝框带字单人图",
+   "bboxPx": [
+    16,
+    24,
+    107,
+    88
+   ],
+   "contentSizePx": [
+    91,
+    64
+   ]
+  },
+  "evolvedSource": {
+   "page": "92396",
+   "index": 0,
+   "sourceImage": "00_1371648555796_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1371648555796_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    212,
+    63,
+    356,
+    237
+   ],
+   "contentSizePx": [
+    144,
+    174
+   ]
+  },
+  "note": "梦之队：2012 旧页 24973 为 124×130 蓝框单人图（底部黄字压住脚部），已裁到文字上沿（降级）；奥义形态取 92396 单格横幅。 【白色部件修正】evolved 改用保留纯白 + 金底的泛洪，恢复白色翅膜。 [降级：2012 旧图底部文字遮挡，已截到文字上沿]",
+  "facing": "right"
+ },
+ "lianjin": {
+  "id": "lianjin",
+  "baseName": "炼金梦梦",
+  "evolvedName": "奥义炼金梦梦",
+  "group": "梦之队",
+  "base": "assets/pets/lianjin_base.png",
+  "evolved": "assets/pets/lianjin_evolved.png",
+  "pages": [
+   "25263",
+   "92401"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1339558455206_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1371649155786_.jpg"
+  ],
+  "baseSource": {
+   "page": "25263",
+   "index": 0,
+   "sourceImage": "00_1339558455206_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1339558455206_.jpg",
+   "layout": "2012蓝框带字单人图",
+   "bboxPx": [
+    16,
+    24,
+    103,
+    89
+   ],
+   "contentSizePx": [
+    87,
+    65
+   ]
+  },
+  "evolvedSource": {
+   "page": "92401",
+   "index": 0,
+   "sourceImage": "00_1371649155786_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1371649155786_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    208,
+    67,
+    354,
+    229
+   ],
+   "contentSizePx": [
+    146,
+    162
+   ]
+  },
+  "note": "梦之队：2012 旧页 25263 为 122×127 蓝框单人图（底部白字黑边压住脚部），已裁到文字上沿（降级）；奥义形态取 92401 单格横幅。 [降级：2012 旧图底部文字遮挡，已截到文字上沿]",
+  "facing": "right"
+ },
+ "anhei": {
+  "id": "anhei",
+  "baseName": "暗黑梦梦",
+  "evolvedName": "奥义暗黑梦梦",
+  "group": "梦之队",
+  "base": "assets/pets/anhei_base.png",
+  "evolved": "assets/pets/anhei_evolved.png",
+  "pages": [
+   "25629",
+   "93691"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1340087021431_.jpg",
+   "http://img2.a0bi.com/upload/old/web/1372244828243_.jpg"
+  ],
+  "baseSource": {
+   "page": "25629",
+   "index": 0,
+   "sourceImage": "00_1340087021431_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1340087021431_.jpg",
+   "layout": "2012蓝框带字单人图",
+   "bboxPx": [
+    23,
+    40,
+    237,
+    162
+   ],
+   "contentSizePx": [
+    214,
+    122
+   ]
+  },
+  "evolvedSource": {
+   "page": "93691",
+   "index": 0,
+   "sourceImage": "00_1372244828243_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1372244828243_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    185,
+    68,
+    378,
+    248
+   ],
+   "contentSizePx": [
+    193,
+    180
+   ]
+  },
+  "note": "梦之队：2012 旧页 25629 为 254×207 蓝框单人图（白底、右下蓝字），已裁到文字上沿（脚/阴影略截，降级）；奥义形态取 93691 单格横幅。 [降级：2012 旧图底部文字遮挡，已截到文字上沿]；已水平翻转，使默认朝向统一朝右。",
+  "flippedForms": [
+   "base"
+  ],
+  "flipped": true,
+  "facing": "right"
+ },
+ "duola": {
+  "id": "duola",
+  "baseName": "哆啦梦梦",
+  "evolvedName": "奥义哆啦梦梦",
+  "group": "梦之队",
+  "base": "assets/pets/duola_base.png",
+  "evolved": "assets/pets/duola_evolved.png",
+  "pages": [
+   "24636",
+   "88233"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1338367632657_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1369833676249_.jpg"
+  ],
+  "baseSource": {
+   "page": "24636",
+   "index": 0,
+   "sourceImage": "00_1338367632657_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1338367632657_.jpg",
+   "layout": "2012蓝框带字单人图",
+   "bboxPx": [
+    19,
+    16,
+    99,
+    86
+   ],
+   "contentSizePx": [
+    80,
+    70
+   ]
+  },
+  "evolvedSource": {
+   "page": "88233",
+   "index": 0,
+   "sourceImage": "00_1369833676249_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1369833676249_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    198,
+    65,
+    371,
+    245
+   ],
+   "contentSizePx": [
+    173,
+    180
+   ]
+  },
+  "note": "梦之队：2012 旧页 24636 为 120×126 蓝框单人图（底部黄字压住下半身），已裁到文字上沿（降级）；奥义形态取 88233 单格横幅。 [降级：2012 旧图底部文字遮挡，已截到文字上沿]；已水平翻转，使默认朝向统一朝右。",
+  "flippedForms": [
+   "evolved"
+  ],
+  "flipped": true,
+  "facing": "right"
+ },
+ "chaoneng": {
+  "id": "chaoneng",
+  "baseName": "超能梦梦",
+  "evolvedName": "奥义·超能梦梦",
+  "group": "梦之队",
+  "base": "assets/pets/chaoneng_base.png",
+  "evolved": "assets/pets/chaoneng_evolved.png",
+  "pages": [
+   "117667",
+   "119301"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1381310331951.png",
+   "http://img2.a0bi.com/upload/old/web/1381311071414.png"
+  ],
+  "baseSource": {
+   "page": "117667",
+   "index": 0,
+   "sourceImage": "00_1381310331951.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1381310331951.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    192,
+    66,
+    360,
+    220
+   ],
+   "contentSizePx": [
+    168,
+    154
+   ]
+  },
+  "evolvedSource": {
+   "page": "119301",
+   "index": 0,
+   "sourceImage": "00_1381311071414.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1381311071414.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    180,
+    81,
+    372,
+    226
+   ],
+   "contentSizePx": [
+    192,
+    145
+   ]
+  },
+  "note": "两页都是单格横幅：117667=超能梦梦、119301=奥义·超能梦梦；横幅自带金环已按金底色泛洪去除。",
+  "facing": "right"
+ },
+ "nuoya": {
+  "id": "nuoya",
+  "baseName": "小诺",
+  "evolvedName": "诺亚",
+  "group": "五王",
+  "base": "assets/pets/nuoya_base.png",
+  "evolved": "log/art/alt/nuoya_evolved.png",
+  "pages": [
+   "54616",
+   "55985"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1356005306009_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1356610212937_.jpg"
+  ],
+  "baseSource": {
+   "page": "54616",
+   "index": 0,
+   "sourceImage": "00_1356005306009_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1356005306009_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    189,
+    78,
+    343,
+    222
+   ],
+   "contentSizePx": [
+    154,
+    144
+   ]
+  },
+  "evolvedSource": {
+   "page": "55985",
+   "index": 0,
+   "sourceImage": "00_1356610212937_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1356610212937_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    387,
+    88,
+    452,
+    206
+   ],
+   "contentSizePx": [
+    65,
+    118
+   ]
+  },
+  "note": "base 取 54616 单格横幅（小诺，白身金饰，保留纯白的泛洪）；evolved 取 55985 两格横幅右格“诺亚”（同为白/金配色，改用保留纯白的泛洪，恢复白身；金色诺亚仍带轻微描边损耗）。",
+  "facing": "right"
+ },
+ "xiuer": {
+  "id": "xiuer",
+  "baseName": "阿修",
+  "evolvedName": "修尔",
+  "group": "五王",
+  "base": "assets/pets/xiuer_base.png",
+  "evolved": "assets/pets/xiuer_evolved.png",
+  "pages": [
+   "54619",
+   "55988"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1356005533021_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1356610541837_.jpg"
+  ],
+  "baseSource": {
+   "page": "54619",
+   "index": 0,
+   "sourceImage": "00_1356005533021_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1356005533021_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    189,
+    89,
+    343,
+    202
+   ],
+   "contentSizePx": [
+    154,
+    113
+   ]
+  },
+  "evolvedSource": {
+   "page": "55988",
+   "index": 0,
+   "sourceImage": "00_1356610541837_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1356610541837_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    346,
+    52,
+    485,
+    225
+   ],
+   "contentSizePx": [
+    139,
+    173
+   ]
+  },
+  "note": "base 取 54619 单格横幅“阿修”（dedicated 单页，154×113，比 55988 左格大）；evolved 取 55988 两格横幅右格“修尔”。",
+  "facing": "right"
+ },
+ "longyan": {
+  "id": "longyan",
+  "baseName": "小炎",
+  "evolvedName": "龙炎",
+  "group": "五王",
+  "base": "assets/pets/longyan_base.png",
+  "evolved": "assets/pets/longyan_evolved.png",
+  "pages": [
+   "93497",
+   "113529"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1377675447089.png",
+   "http://img3.a0bi.com/upload/old/web/1380533527049.png"
+  ],
+  "baseSource": {
+   "page": "93497",
+   "index": 1,
+   "sourceImage": "01_1377675447089.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1377675447089.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    14,
+    0,
+    91,
+    102
+   ],
+   "contentSizePx": [
+    77,
+    102
+   ]
+  },
+  "evolvedSource": {
+   "page": "113529",
+   "index": 0,
+   "sourceImage": "00_1380533527049.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1380533527049.png",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    209,
+    69,
+    368,
+    245
+   ],
+   "contentSizePx": [
+    159,
+    176
+   ]
+  },
+  "note": "base 为 93497 页“精灵速递”推荐位第 2 张 104×102 透明 PNG（按正文推荐顺序“魔能机甲/小炎/灵影喵…”确认为小炎，原页没有小炎横幅，清楚度有限、已 Lanczos 放大 2.3×）；evolved 取 113529 单格横幅“龙炎”，金环已去除。",
+  "facing": "right"
+ },
+ "arui": {
+  "id": "arui",
+  "baseName": "阿瑞",
+  "evolvedName": "神拳阿瑞斯",
+  "group": "五王",
+  "base": "assets/pets/arui_base.png",
+  "evolved": "assets/pets/arui_evolved.png",
+  "pages": [
+   "93589",
+   "120785"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1373446798768_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1382599651705.jpg"
+  ],
+  "baseSource": {
+   "page": "93589",
+   "index": 0,
+   "sourceImage": "00_1373446798768_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1373446798768_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    224,
+    81,
+    328,
+    204
+   ],
+   "contentSizePx": [
+    104,
+    123
+   ]
+  },
+  "evolvedSource": {
+   "page": "120785",
+   "index": 0,
+   "sourceImage": "00_1382599651705.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1382599651705.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    167,
+    40,
+    344,
+    250
+   ],
+   "contentSizePx": [
+    177,
+    210
+   ]
+  },
+  "note": "base 取 93589 单格横幅“阿瑞”；evolved 取 120785 单格横幅“神拳阿瑞斯”（金环已去除）。",
+  "facing": "right"
+ },
+ "dishi": {
+  "id": "dishi",
+  "baseName": "小天",
+  "evolvedName": "帝释天",
+  "group": "五王",
+  "base": "assets/pets/dishi_base.png",
+  "evolved": "assets/pets/dishi_evolved.png",
+  "pages": [
+   "81048"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1366870577673_.jpg"
+  ],
+  "baseSource": {
+   "page": "81048",
+   "index": 0,
+   "sourceImage": "00_1366870577673_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1366870577673_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    140,
+    124,
+    209,
+    177
+   ],
+   "contentSizePx": [
+    69,
+    53
+   ]
+  },
+  "evolvedSource": {
+   "page": "81048",
+   "index": 0,
+   "sourceImage": "00_1366870577673_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1366870577673_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    344,
+    72,
+    491,
+    223
+   ],
+   "contentSizePx": [
+    147,
+    151
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】base/evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，补齐白色飘带/光翼。",
+  "facing": "right"
+ },
+ "qilin": {
+  "id": "qilin",
+  "baseName": "麒麟",
+  "evolvedName": null,
+  "group": "神兽",
+  "base": "assets/pets/qilin_base.png",
+  "evolved": null,
+  "pages": [
+   "186941"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/articleResource/20140806/1407298590863.jpg"
+  ],
+  "baseSource": {
+   "page": "186941",
+   "index": 0,
+   "sourceImage": "00_1407298590863.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/articleResource/20140806/1407298590863.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    203,
+    64,
+    380,
+    219
+   ],
+   "contentSizePx": [
+    177,
+    155
+   ]
+  },
+  "evolvedSource": null,
+  "note": "神兽页 186941 的立绘在 articleResource：取正文 575×273 单格横幅（标注“麒麟”）；其余候选为“暑期寻宝/攻略”广告图或带星空背景的旧图，未采用。单形态。 【白色部件修正】base 改用保留纯白的泛洪 + 1px 腐蚀清理，补齐白色鬃毛/角，并去掉外圈细线。",
+  "facing": "right"
+ },
+ "zhuque": {
+  "id": "zhuque",
+  "baseName": "朱雀",
+  "evolvedName": null,
+  "group": "神兽",
+  "base": "assets/pets/zhuque_base.png",
+  "evolved": null,
+  "pages": [
+   "177478"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/articleResource/20140603/1401786153601.jpg"
+  ],
+  "baseSource": {
+   "page": "177478",
+   "index": 0,
+   "sourceImage": "00_1401786153601.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/articleResource/20140603/1401786153601.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    99,
+    66,
+    422,
+    224
+   ],
+   "contentSizePx": [
+    323,
+    158
+   ]
+  },
+  "evolvedSource": null,
+  "note": "神兽页 177478：立绘为 articleResource 正文 575×273 单格横幅（标注“朱雀”）；其余候选为推荐位/导航图，未采用。单形态。",
+  "facing": "right"
+ },
+ "xuanwu": {
+  "id": "xuanwu",
+  "baseName": "玄武",
+  "evolvedName": null,
+  "group": "神兽",
+  "base": "assets/pets/xuanwu_base.png",
+  "evolved": null,
+  "pages": [
+   "171947"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/articleResource/20140507/1399450432647.jpg"
+  ],
+  "baseSource": {
+   "page": "171947",
+   "index": 0,
+   "sourceImage": "00_1399450432647.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/articleResource/20140507/1399450432647.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    143,
+    71,
+    393,
+    224
+   ],
+   "contentSizePx": [
+    250,
+    153
+   ]
+  },
+  "evolvedSource": null,
+  "note": "神兽页 171947：立绘为 articleResource 正文 575×273 单格横幅（标注“玄武”）；其余候选为推荐位/导航图，未采用。单形态。",
+  "facing": "right"
+ },
+ "qinglong": {
+  "id": "qinglong",
+  "baseName": "青龙",
+  "evolvedName": null,
+  "group": "神兽",
+  "base": "assets/pets/qinglong_base.png",
+  "evolved": null,
+  "pages": [
+   "181509"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/articleResource/20140702/1404272310577.jpg"
+  ],
+  "baseSource": {
+   "page": "181509",
+   "index": 0,
+   "sourceImage": "00_1404272310577.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/articleResource/20140702/1404272310577.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    206,
+    71,
+    374,
+    235
+   ],
+   "contentSizePx": [
+    168,
+    164
+   ]
+  },
+  "evolvedSource": null,
+  "note": "神兽页 181509：立绘为 articleResource 正文 575×273 单格横幅（标注“青龙”）；其余候选为推荐位/导航图，未采用。单形态。 【白色部件修正】base 改用保留纯白的泛洪 + 1px 腐蚀清理，补齐下半身/尾部。",
+  "facing": "right"
+ },
+ "baihu": {
+  "id": "baihu",
+  "baseName": "白虎",
+  "evolvedName": null,
+  "group": "神兽",
+  "base": "assets/pets/baihu_base.png",
+  "evolved": null,
+  "pages": [
+   "156068"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/articleResource/20140311/1394528307747.jpg"
+  ],
+  "baseSource": {
+   "page": "156068",
+   "index": 0,
+   "sourceImage": "00_1394528307747.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/articleResource/20140311/1394528307747.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    204,
+    65,
+    407,
+    252
+   ],
+   "contentSizePx": [
+    203,
+    187
+   ]
+  },
+  "evolvedSource": null,
+  "note": "神兽页 156068：立绘为 articleResource 正文 575×273 单格横幅（标注“白虎”）；页面另有 120×80 攻略缩略图与 500×500 带 logo 白底图，未采用。单形态。 【白色部件修正】base 改用保留纯白的泛洪 + 1px 腐蚀清理，补齐白蓝色尾部与身体部件。；已水平翻转，使默认朝向统一朝右。",
+  "flippedForms": [
+   "base"
+  ],
+  "flipped": true,
+  "facing": "right"
+ },
+ "huwang": {
+  "id": "huwang",
+  "baseName": "小虎查尔",
+  "evolvedName": "虎王查德",
+  "group": "经典",
+  "base": "assets/pets/huwang_base.png",
+  "evolved": "assets/pets/huwang_evolved.png",
+  "pages": [
+   "71041"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1362639571480_.jpg"
+  ],
+  "baseSource": {
+   "page": "71041",
+   "index": 0,
+   "sourceImage": "00_1362639571480_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1362639571480_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    82,
+    110,
+    182,
+    197
+   ],
+   "contentSizePx": [
+    100,
+    87
+   ]
+  },
+  "evolvedSource": {
+   "page": "71041",
+   "index": 0,
+   "sourceImage": "00_1362639571480_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1362639571480_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    392,
+    71,
+    529,
+    210
+   ],
+   "contentSizePx": [
+    137,
+    139
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "sagu": {
+  "id": "sagu",
+  "baseName": "撒古",
+  "evolvedName": "撒古特",
+  "group": "经典",
+  "base": "assets/pets/sagu_base.png",
+  "evolved": "assets/pets/sagu_evolved.png",
+  "pages": [
+   "23907"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337651842940_.png",
+   "http://img3.a0bi.com/upload/old/web/1337651858304_.png"
+  ],
+  "baseSource": {
+   "page": "23907",
+   "index": 0,
+   "sourceImage": "00_1337651842940_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337651842940_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    15,
+    14,
+    82,
+    89
+   ],
+   "contentSizePx": [
+    67,
+    75
+   ]
+  },
+  "evolvedSource": {
+   "page": "23907",
+   "index": 2,
+   "sourceImage": "02_1337651858304_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337651858304_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    2,
+    3,
+    93,
+    93
+   ],
+   "contentSizePx": [
+    91,
+    90
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "lanbodi": {
+  "id": "lanbodi",
+  "baseName": "海蒂",
+  "evolvedName": "蓝波蒂",
+  "group": "经典",
+  "base": "assets/pets/lanbodi_base.png",
+  "evolved": "assets/pets/lanbodi_evolved.png",
+  "pages": [
+   "23912"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1337652296362_.png",
+   "http://img2.a0bi.com/upload/old/web/1337652310866_.png"
+  ],
+  "baseSource": {
+   "page": "23912",
+   "index": 0,
+   "sourceImage": "00_1337652296362_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337652296362_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    17,
+    15,
+    74,
+    91
+   ],
+   "contentSizePx": [
+    57,
+    76
+   ]
+  },
+  "evolvedSource": {
+   "page": "23912",
+   "index": 2,
+   "sourceImage": "02_1337652310866_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337652310866_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    2,
+    5,
+    91,
+    95
+   ],
+   "contentSizePx": [
+    89,
+    90
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "sanyes": {
+  "id": "sanyes",
+  "baseName": "一叶兽",
+  "evolvedName": "三叶兽",
+  "group": "经典",
+  "base": "assets/pets/sanyes_base.png",
+  "evolved": "assets/pets/sanyes_evolved.png",
+  "pages": [
+   "23916"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337653379840_.png",
+   "http://img3.a0bi.com/upload/old/web/1337653397880_.png"
+  ],
+  "baseSource": {
+   "page": "23916",
+   "index": 0,
+   "sourceImage": "00_1337653379840_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337653379840_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    5,
+    17,
+    88,
+    84
+   ],
+   "contentSizePx": [
+    83,
+    67
+   ]
+  },
+  "evolvedSource": {
+   "page": "23916",
+   "index": 2,
+   "sourceImage": "02_1337653397880_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337653397880_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    3,
+    22,
+    91,
+    80
+   ],
+   "contentSizePx": [
+    88,
+    58
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "xingchen": {
+  "id": "xingchen",
+  "baseName": "星灵",
+  "evolvedName": "星辰",
+  "group": "经典",
+  "base": "assets/pets/xingchen_base.png",
+  "evolved": "assets/pets/xingchen_evolved.png",
+  "pages": [
+   "23946"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1337664396964_.png",
+   "http://img2.a0bi.com/upload/old/web/1337664424155_.png"
+  ],
+  "baseSource": {
+   "page": "23946",
+   "index": 0,
+   "sourceImage": "00_1337664396964_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337664396964_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    3,
+    3,
+    83,
+    96
+   ],
+   "contentSizePx": [
+    80,
+    93
+   ]
+  },
+  "evolvedSource": {
+   "page": "23946",
+   "index": 2,
+   "sourceImage": "02_1337664424155_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337664424155_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    6,
+    1,
+    80,
+    98
+   ],
+   "contentSizePx": [
+    74,
+    97
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "lingfeng": {
+  "id": "lingfeng",
+  "baseName": "小风",
+  "evolvedName": "灵风",
+  "group": "经典",
+  "base": "assets/pets/lingfeng_base.png",
+  "evolved": "assets/pets/lingfeng_evolved.png",
+  "pages": [
+   "38876"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1348725690857_.jpg"
+  ],
+  "baseSource": {
+   "page": "38876",
+   "index": 0,
+   "sourceImage": "00_1348725690857_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348725690857_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    64,
+    84,
+    117,
+    130
+   ],
+   "contentSizePx": [
+    53,
+    46
+   ]
+  },
+  "evolvedSource": {
+   "page": "38876",
+   "index": 0,
+   "sourceImage": "00_1348725690857_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348725690857_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    252,
+    49,
+    346,
+    130
+   ],
+   "contentSizePx": [
+    94,
+    81
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "miqilin": {
+  "id": "miqilin",
+  "baseName": "小米淇",
+  "evolvedName": "米淇淋",
+  "group": "经典",
+  "base": "assets/pets/miqilin_base.png",
+  "evolved": "assets/pets/miqilin_evolved.png",
+  "pages": [
+   "27598"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1342061358168_.jpg"
+  ],
+  "baseSource": {
+   "page": "27598",
+   "index": 0,
+   "sourceImage": "00_1342061358168_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1342061358168_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    54,
+    56,
+    128,
+    130
+   ],
+   "contentSizePx": [
+    74,
+    74
+   ]
+  },
+  "evolvedSource": {
+   "page": "27598",
+   "index": 0,
+   "sourceImage": "00_1342061358168_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1342061358168_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    254,
+    51,
+    344,
+    130
+   ],
+   "contentSizePx": [
+    90,
+    79
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "shenglong": {
+  "id": "shenglong",
+  "baseName": "金龙宝宝",
+  "evolvedName": "黄金圣龙",
+  "group": "经典",
+  "base": "assets/pets/shenglong_base.png",
+  "evolved": "assets/pets/shenglong_evolved.png",
+  "pages": [
+   "55997"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1356611566282_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1357008519930_.jpg"
+  ],
+  "baseSource": {
+   "page": "55997",
+   "index": 0,
+   "sourceImage": "00_1356611566282_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1356611566282_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    66,
+    109,
+    178,
+    200
+   ],
+   "contentSizePx": [
+    112,
+    91
+   ]
+  },
+  "evolvedSource": {
+   "page": "55997",
+   "index": 2,
+   "sourceImage": "02_1357008519930_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1357008519930_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    1,
+    0,
+    171,
+    196
+   ],
+   "contentSizePx": [
+    170,
+    196
+   ]
+  },
+  "note": "base 取 55997 三格横幅最左格「金龙宝宝」（左格无面板/红箭头，干净）；evolved 改用同页候选 02 的独立单体图 180×200（黄金圣龙，白底泛洪 + 去除 (153,153,153) 灰椭圆影），不再用横幅右格（右格带黄色面板底/红箭头/标题字）。注意：同页 07/08 是“更多精灵”推荐位的 奇幻海布蓝/幻光海布蓝（链接 55967/55965），不是金龙宝宝，未采用。",
+  "facing": "right"
+ },
+ "akalis": {
+  "id": "akalis",
+  "baseName": "卡利斯",
+  "evolvedName": "阿卡利斯",
+  "group": "经典",
+  "base": "assets/pets/akalis_base.png",
+  "evolved": "assets/pets/akalis_evolved.png",
+  "pages": [
+   "63719"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1359618733103_.jpg"
+  ],
+  "baseSource": {
+   "page": "63719",
+   "index": 0,
+   "sourceImage": "00_1359618733103_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1359618733103_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    125,
+    96,
+    222,
+    216
+   ],
+   "contentSizePx": [
+    97,
+    120
+   ]
+  },
+  "evolvedSource": {
+   "page": "63719",
+   "index": 0,
+   "sourceImage": "00_1359618733103_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1359618733103_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    329,
+    75,
+    508,
+    227
+   ],
+   "contentSizePx": [
+    179,
+    152
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "kaise": {
+  "id": "kaise",
+  "baseName": "凯斯",
+  "evolvedName": "凯瑟",
+  "group": "经典",
+  "base": "assets/pets/kaise_base.png",
+  "evolved": "assets/pets/kaise_evolved.png",
+  "pages": [
+   "93688"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1372244277143_.jpg"
+  ],
+  "baseSource": {
+   "page": "93688",
+   "index": 0,
+   "sourceImage": "00_1372244277143_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372244277143_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    125,
+    111,
+    203,
+    221
+   ],
+   "contentSizePx": [
+    78,
+    110
+   ]
+  },
+  "evolvedSource": {
+   "page": "93688",
+   "index": 0,
+   "sourceImage": "00_1372244277143_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372244277143_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    352,
+    80,
+    476,
+    245
+   ],
+   "contentSizePx": [
+    124,
+    165
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "haidisi": {
+  "id": "haidisi",
+  "baseName": "海蒂丝",
+  "evolvedName": null,
+  "group": "经典",
+  "base": "assets/pets/haidisi_base.png",
+  "evolved": null,
+  "pages": [
+   "63705"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1359617250082_.jpg"
+  ],
+  "baseSource": {
+   "page": "63705",
+   "index": 0,
+   "sourceImage": "00_1359617250082_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1359617250082_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    132,
+    124,
+    218,
+    208
+   ],
+   "contentSizePx": [
+    86,
+    84
+   ]
+  },
+  "evolvedSource": null,
+  "note": "单形态：63705 是“海蒂→海蒂丝”两格横幅，roster 的 baseName 为“海蒂丝”，故取右格（左格“海蒂”不采用）。",
+  "facing": "right"
+ },
+ "faerma": {
+  "id": "faerma",
+  "baseName": "法玛",
+  "evolvedName": "法尔玛",
+  "group": "经典",
+  "base": "assets/pets/faerma_base.png",
+  "evolved": "assets/pets/faerma_evolved.png",
+  "pages": [
+   "91278"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1371116989966_.jpg"
+  ],
+  "baseSource": {
+   "page": "91278",
+   "index": 0,
+   "sourceImage": "00_1371116989966_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1371116989966_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    116,
+    119,
+    242,
+    225
+   ],
+   "contentSizePx": [
+    126,
+    106
+   ]
+  },
+  "evolvedSource": {
+   "page": "91278",
+   "index": 0,
+   "sourceImage": "00_1371116989966_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1371116989966_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    342,
+    52,
+    522,
+    242
+   ],
+   "contentSizePx": [
+    180,
+    190
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "xingge": {
+  "id": "xingge",
+  "baseName": "星闪",
+  "evolvedName": "星格",
+  "group": "经典",
+  "base": "assets/pets/xingge_base.png",
+  "evolved": "assets/pets/xingge_evolved.png",
+  "pages": [
+   "33026"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1346910793825_.jpg"
+  ],
+  "baseSource": {
+   "page": "33026",
+   "index": 0,
+   "sourceImage": "00_1346910793825_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1346910793825_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    65,
+    69,
+    119,
+    130
+   ],
+   "contentSizePx": [
+    54,
+    61
+   ]
+  },
+  "evolvedSource": {
+   "page": "33026",
+   "index": 0,
+   "sourceImage": "00_1346910793825_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1346910793825_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    253,
+    46,
+    346,
+    130
+   ],
+   "contentSizePx": [
+    93,
+    84
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "luosa": {
+  "id": "luosa",
+  "baseName": "达萨",
+  "evolvedName": "洛萨",
+  "group": "经典",
+  "base": "assets/pets/luosa_base.png",
+  "evolved": "assets/pets/luosa_evolved.png",
+  "pages": [
+   "33025"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1345684916026_.jpg"
+  ],
+  "baseSource": {
+   "page": "33025",
+   "index": 0,
+   "sourceImage": "00_1345684916026_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1345684916026_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    62,
+    61,
+    124,
+    130
+   ],
+   "contentSizePx": [
+    62,
+    69
+   ]
+  },
+  "evolvedSource": {
+   "page": "33025",
+   "index": 0,
+   "sourceImage": "00_1345684916026_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1345684916026_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    251,
+    51,
+    348,
+    130
+   ],
+   "contentSizePx": [
+    97,
+    79
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "taige": {
+  "id": "taige",
+  "baseName": "泰吉",
+  "evolvedName": "泰格",
+  "group": "经典",
+  "base": "assets/pets/taige_base.png",
+  "evolved": "assets/pets/taige_evolved.png",
+  "pages": [
+   "33400"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1346381755177_.jpg"
+  ],
+  "baseSource": {
+   "page": "33400",
+   "index": 0,
+   "sourceImage": "00_1346381755177_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1346381755177_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    55,
+    70,
+    119,
+    130
+   ],
+   "contentSizePx": [
+    64,
+    60
+   ]
+  },
+  "evolvedSource": {
+   "page": "33400",
+   "index": 0,
+   "sourceImage": "00_1346381755177_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1346381755177_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    250,
+    64,
+    342,
+    130
+   ],
+   "contentSizePx": [
+    92,
+    66
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "xiaoyou": {
+  "id": "xiaoyou",
+  "baseName": "小幽",
+  "evolvedName": "小幽灵",
+  "group": "经典",
+  "base": "assets/pets/xiaoyou_base.png",
+  "evolved": "assets/pets/xiaoyou_evolved.png",
+  "pages": [
+   "32509"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1345101663876_.jpg"
+  ],
+  "baseSource": {
+   "page": "32509",
+   "index": 0,
+   "sourceImage": "00_1345101663876_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1345101663876_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    69,
+    68,
+    117,
+    130
+   ],
+   "contentSizePx": [
+    48,
+    62
+   ]
+  },
+  "evolvedSource": {
+   "page": "32509",
+   "index": 0,
+   "sourceImage": "00_1345101663876_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1345101663876_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    259,
+    47,
+    345,
+    130
+   ],
+   "contentSizePx": [
+    86,
+    83
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "dianweifu": {
+  "id": "dianweifu",
+  "baseName": "小蓝蝠",
+  "evolvedName": "电尾蝠",
+  "group": "经典",
+  "base": "assets/pets/dianweifu_base.png",
+  "evolved": "assets/pets/dianweifu_evolved.png",
+  "pages": [
+   "32512"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1345103277116_.jpg"
+  ],
+  "baseSource": {
+   "page": "32512",
+   "index": 0,
+   "sourceImage": "00_1345103277116_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1345103277116_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    60,
+    63,
+    133,
+    124
+   ],
+   "contentSizePx": [
+    73,
+    61
+   ]
+  },
+  "evolvedSource": {
+   "page": "32512",
+   "index": 0,
+   "sourceImage": "00_1345103277116_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1345103277116_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    254,
+    61,
+    347,
+    123
+   ],
+   "contentSizePx": [
+    93,
+    62
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "luobotu": {
+  "id": "luobotu",
+  "baseName": "淘气兔",
+  "evolvedName": "萝卜兔",
+  "group": "经典",
+  "base": "assets/pets/luobotu_base.png",
+  "evolved": "assets/pets/luobotu_evolved.png",
+  "pages": [
+   "33357"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1345685338388_.jpg"
+  ],
+  "baseSource": {
+   "page": "33357",
+   "index": 0,
+   "sourceImage": "00_1345685338388_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1345685338388_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    61,
+    72,
+    132,
+    130
+   ],
+   "contentSizePx": [
+    71,
+    58
+   ]
+  },
+  "evolvedSource": {
+   "page": "33357",
+   "index": 0,
+   "sourceImage": "00_1345685338388_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1345685338388_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    258,
+    58,
+    341,
+    130
+   ],
+   "contentSizePx": [
+    83,
+    72
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "bingqibu": {
+  "id": "bingqibu",
+  "baseName": "冰灵儿",
+  "evolvedName": "冰奇布",
+  "group": "经典",
+  "base": "assets/pets/bingqibu_base.png",
+  "evolved": "assets/pets/bingqibu_evolved.png",
+  "pages": [
+   "38875"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1348725188095_.jpg"
+  ],
+  "baseSource": {
+   "page": "38875",
+   "index": 0,
+   "sourceImage": "00_1348725188095_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348725188095_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    54,
+    67,
+    131,
+    130
+   ],
+   "contentSizePx": [
+    77,
+    63
+   ]
+  },
+  "evolvedSource": {
+   "page": "38875",
+   "index": 0,
+   "sourceImage": "00_1348725188095_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348725188095_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    147,
+    58,
+    243,
+    130
+   ],
+   "contentSizePx": [
+    96,
+    72
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "anying": {
+  "id": "anying",
+  "baseName": "暗影",
+  "evolvedName": "暗影大帝",
+  "group": "经典",
+  "base": "assets/pets/anying_base.png",
+  "evolved": "assets/pets/anying_evolved.png",
+  "pages": [
+   "38878"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1348726226984_.jpg"
+  ],
+  "baseSource": {
+   "page": "38878",
+   "index": 0,
+   "sourceImage": "00_1348726226984_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348726226984_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    61,
+    73,
+    120,
+    128
+   ],
+   "contentSizePx": [
+    59,
+    55
+   ]
+  },
+  "evolvedSource": {
+   "page": "38878",
+   "index": 0,
+   "sourceImage": "00_1348726226984_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348726226984_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    254,
+    54,
+    346,
+    130
+   ],
+   "contentSizePx": [
+    92,
+    76
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "xiongmao": {
+  "id": "xiongmao",
+  "baseName": "熊猫小宝",
+  "evolvedName": "功夫熊猫",
+  "group": "经典",
+  "base": "assets/pets/xiongmao_base.png",
+  "evolved": "assets/pets/xiongmao_evolved.png",
+  "pages": [
+   "38860"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1373608972814_.jpg"
+  ],
+  "baseSource": {
+   "page": "38860",
+   "index": 0,
+   "sourceImage": "00_1373608972814_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1373608972814_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    88,
+    133,
+    177,
+    211
+   ],
+   "contentSizePx": [
+    89,
+    78
+   ]
+  },
+  "evolvedSource": {
+   "page": "38860",
+   "index": 0,
+   "sourceImage": "00_1373608972814_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1373608972814_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    357,
+    51,
+    563,
+    227
+   ],
+   "contentSizePx": [
+    206,
+    176
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "qianniao": {
+  "id": "qianniao",
+  "baseName": "飞鸟",
+  "evolvedName": "千鸟丸",
+  "group": "经典",
+  "base": "assets/pets/qianniao_base.png",
+  "evolved": "assets/pets/qianniao_evolved.png",
+  "pages": [
+   "37716"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1348056108345_.jpg"
+  ],
+  "baseSource": {
+   "page": "37716",
+   "index": 0,
+   "sourceImage": "00_1348056108345_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348056108345_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    50,
+    69,
+    134,
+    130
+   ],
+   "contentSizePx": [
+    84,
+    61
+   ]
+  },
+  "evolvedSource": {
+   "page": "37716",
+   "index": 0,
+   "sourceImage": "00_1348056108345_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1348056108345_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    253,
+    46,
+    347,
+    130
+   ],
+   "contentSizePx": [
+    94,
+    84
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "buzhi": {
+  "id": "buzhi",
+  "baseName": "火舞",
+  "evolvedName": "不知火",
+  "group": "经典",
+  "base": "assets/pets/buzhi_base.png",
+  "evolved": "assets/pets/buzhi_evolved.png",
+  "pages": [
+   "37906"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1348054512442_.jpg"
+  ],
+  "baseSource": {
+   "page": "37906",
+   "index": 0,
+   "sourceImage": "00_1348054512442_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1348054512442_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    60,
+    63,
+    138,
+    130
+   ],
+   "contentSizePx": [
+    78,
+    67
+   ]
+  },
+  "evolvedSource": {
+   "page": "37906",
+   "index": 0,
+   "sourceImage": "00_1348054512442_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1348054512442_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    153,
+    45,
+    229,
+    130
+   ],
+   "contentSizePx": [
+    76,
+    85
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "huanxin": {
+  "id": "huanxin",
+  "baseName": "心幻",
+  "evolvedName": "幻心晴",
+  "group": "经典",
+  "base": "assets/pets/huanxin_base.png",
+  "evolved": "assets/pets/huanxin_evolved.png",
+  "pages": [
+   "37715"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1348055222656_.jpg"
+  ],
+  "baseSource": {
+   "page": "37715",
+   "index": 0,
+   "sourceImage": "00_1348055222656_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1348055222656_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    58,
+    62,
+    123,
+    130
+   ],
+   "contentSizePx": [
+    65,
+    68
+   ]
+  },
+  "evolvedSource": {
+   "page": "37715",
+   "index": 0,
+   "sourceImage": "00_1348055222656_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1348055222656_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    153,
+    45,
+    237,
+    130
+   ],
+   "contentSizePx": [
+    84,
+    85
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "wuyuetian": {
+  "id": "wuyuetian",
+  "baseName": "武艺",
+  "evolvedName": "武月天",
+  "group": "经典",
+  "base": "assets/pets/wuyuetian_base.png",
+  "evolved": "assets/pets/wuyuetian_evolved.png",
+  "pages": [
+   "36561"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1347453984749_.jpg"
+  ],
+  "baseSource": {
+   "page": "36561",
+   "index": 0,
+   "sourceImage": "00_1347453984749_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1347453984749_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    60,
+    72,
+    122,
+    130
+   ],
+   "contentSizePx": [
+    62,
+    58
+   ]
+  },
+  "evolvedSource": {
+   "page": "36561",
+   "index": 0,
+   "sourceImage": "00_1347453984749_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1347453984749_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    156,
+    48,
+    243,
+    130
+   ],
+   "contentSizePx": [
+    87,
+    82
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "xingmiao": {
+  "id": "xingmiao",
+  "baseName": "喵喵",
+  "evolvedName": "星喵",
+  "group": "经典",
+  "base": "assets/pets/xingmiao_base.png",
+  "evolved": "assets/pets/xingmiao_evolved.png",
+  "pages": [
+   "41036"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1349956185876_.jpg"
+  ],
+  "baseSource": {
+   "page": "41036",
+   "index": 0,
+   "sourceImage": "00_1349956185876_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1349956185876_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    70,
+    82,
+    113,
+    130
+   ],
+   "contentSizePx": [
+    43,
+    48
+   ]
+  },
+  "evolvedSource": {
+   "page": "41036",
+   "index": 0,
+   "sourceImage": "00_1349956185876_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1349956185876_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    258,
+    53,
+    336,
+    130
+   ],
+   "contentSizePx": [
+    78,
+    77
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "hadisi": {
+  "id": "hadisi",
+  "baseName": "哈比",
+  "evolvedName": "哈迪斯",
+  "group": "经典",
+  "base": "assets/pets/hadisi_base.png",
+  "evolved": "assets/pets/hadisi_evolved.png",
+  "pages": [
+   "41037"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1350565353464_.jpg"
+  ],
+  "baseSource": {
+   "page": "41037",
+   "index": 0,
+   "sourceImage": "00_1350565353464_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1350565353464_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    61,
+    54,
+    124,
+    130
+   ],
+   "contentSizePx": [
+    63,
+    76
+   ]
+  },
+  "evolvedSource": {
+   "page": "41037",
+   "index": 0,
+   "sourceImage": "00_1350565353464_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1350565353464_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    163,
+    53,
+    225,
+    130
+   ],
+   "contentSizePx": [
+    62,
+    77
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "guiwang": {
+  "id": "guiwang",
+  "baseName": "小鬼头",
+  "evolvedName": "万圣鬼王",
+  "group": "经典",
+  "base": "assets/pets/guiwang_base.png",
+  "evolved": "assets/pets/guiwang_evolved.png",
+  "pages": [
+   "45271"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1351783562180_.jpg"
+  ],
+  "baseSource": {
+   "page": "45271",
+   "index": 0,
+   "sourceImage": "00_1351783562180_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1351783562180_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    63,
+    68,
+    118,
+    130
+   ],
+   "contentSizePx": [
+    55,
+    62
+   ]
+  },
+  "evolvedSource": {
+   "page": "45271",
+   "index": 0,
+   "sourceImage": "00_1351783562180_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1351783562180_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    257,
+    47,
+    328,
+    130
+   ],
+   "contentSizePx": [
+    71,
+    83
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "nangua": {
+  "id": "nangua",
+  "baseName": "南瓜小鬼",
+  "evolvedName": "南瓜魔",
+  "group": "经典",
+  "base": "assets/pets/nangua_base.png",
+  "evolved": "assets/pets/nangua_evolved.png",
+  "pages": [
+   "45272"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1351783869877_.jpg"
+  ],
+  "baseSource": {
+   "page": "45272",
+   "index": 0,
+   "sourceImage": "00_1351783869877_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1351783869877_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    69,
+    64,
+    115,
+    126
+   ],
+   "contentSizePx": [
+    46,
+    62
+   ]
+  },
+  "evolvedSource": {
+   "page": "45272",
+   "index": 0,
+   "sourceImage": "00_1351783869877_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1351783869877_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    258,
+    47,
+    343,
+    130
+   ],
+   "contentSizePx": [
+    85,
+    83
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "jifeng": {
+  "id": "jifeng",
+  "baseName": "疾风弓手",
+  "evolvedName": "疾风神射手",
+  "group": "经典",
+  "base": "assets/pets/jifeng_base.png",
+  "evolved": "assets/pets/jifeng_evolved.png",
+  "pages": [
+   "93689"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1372244437685_.jpg"
+  ],
+  "baseSource": {
+   "page": "93689",
+   "index": 0,
+   "sourceImage": "00_1372244437685_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372244437685_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    99,
+    119,
+    234,
+    221
+   ],
+   "contentSizePx": [
+    135,
+    102
+   ]
+  },
+  "evolvedSource": {
+   "page": "93689",
+   "index": 0,
+   "sourceImage": "00_1372244437685_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372244437685_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    324,
+    90,
+    521,
+    254
+   ],
+   "contentSizePx": [
+    197,
+    164
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】base/evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，恢复白色羽翼/头冠。",
+  "facing": "right"
+ },
+ "dahuangfeng": {
+  "id": "dahuangfeng",
+  "baseName": "豆叮蜂",
+  "evolvedName": "大黄蜂",
+  "group": "经典",
+  "base": "assets/pets/dahuangfeng_base.png",
+  "evolved": "assets/pets/dahuangfeng_evolved.png",
+  "pages": [
+   "93690"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1372244622205_.jpg"
+  ],
+  "baseSource": {
+   "page": "93690",
+   "index": 0,
+   "sourceImage": "00_1372244622205_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372244622205_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    79,
+    96,
+    176,
+    207
+   ],
+   "contentSizePx": [
+    97,
+    111
+   ]
+  },
+  "evolvedSource": {
+   "page": "93690",
+   "index": 0,
+   "sourceImage": "00_1372244622205_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372244622205_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    393,
+    109,
+    510,
+    220
+   ],
+   "contentSizePx": [
+    117,
+    111
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】base/evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，恢复白色翅膀。",
+  "facing": "right"
+ },
+ "yaoshi": {
+  "id": "yaoshi",
+  "baseName": "钥匙小蝌蚪",
+  "evolvedName": "钥匙蛙",
+  "group": "经典",
+  "base": "assets/pets/yaoshi_base.png",
+  "evolved": "assets/pets/yaoshi_evolved.png",
+  "pages": [
+   "93687"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1372243896976_.jpg"
+  ],
+  "baseSource": {
+   "page": "93687",
+   "index": 0,
+   "sourceImage": "00_1372243896976_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372243896976_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    107,
+    124,
+    230,
+    217
+   ],
+   "contentSizePx": [
+    123,
+    93
+   ]
+  },
+  "evolvedSource": {
+   "page": "93687",
+   "index": 0,
+   "sourceImage": "00_1372243896976_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372243896976_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    335,
+    82,
+    511,
+    244
+   ],
+   "contentSizePx": [
+    176,
+    162
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "delula": {
+  "id": "delula",
+  "baseName": "德鲁拉",
+  "evolvedName": "烈焰德鲁拉",
+  "group": "经典",
+  "base": "assets/pets/delula_base.png",
+  "evolved": "assets/pets/delula_evolved.png",
+  "pages": [
+   "95172"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1372918497015_.jpg"
+  ],
+  "baseSource": {
+   "page": "95172",
+   "index": 0,
+   "sourceImage": "00_1372918497015_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372918497015_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    107,
+    92,
+    211,
+    217
+   ],
+   "contentSizePx": [
+    104,
+    125
+   ]
+  },
+  "evolvedSource": {
+   "page": "95172",
+   "index": 0,
+   "sourceImage": "00_1372918497015_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1372918497015_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    337,
+    80,
+    499,
+    242
+   ],
+   "contentSizePx": [
+    162,
+    162
+   ]
+  },
+  "note": "evolved 横幅顶部“烈焰德鲁拉”金橙色标题字与身体相邻，使用金底色泛洪一并去除；base 未受文字影响。",
+  "facing": "right"
+ },
+ "lanyu": {
+  "id": "lanyu",
+  "baseName": "小蓝鹰",
+  "evolvedName": "蓝羽神鹰",
+  "group": "经典",
+  "base": "assets/pets/lanyu_base.png",
+  "evolved": "assets/pets/lanyu_evolved.png",
+  "pages": [
+   "86816"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1369290460494_.jpg"
+  ],
+  "baseSource": {
+   "page": "86816",
+   "index": 0,
+   "sourceImage": "00_1369290460494_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1369290460494_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    129,
+    96,
+    214,
+    218
+   ],
+   "contentSizePx": [
+    85,
+    122
+   ]
+  },
+  "evolvedSource": {
+   "page": "86816",
+   "index": 0,
+   "sourceImage": "00_1369290460494_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1369290460494_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    330,
+    64,
+    504,
+    244
+   ],
+   "contentSizePx": [
+    174,
+    180
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，恢复白色双翼与白身。",
+  "facing": "right"
+ },
+ "bingfeng": {
+  "id": "bingfeng",
+  "baseName": "冰甲",
+  "evolvedName": "冰封盾",
+  "group": "经典",
+  "base": "assets/pets/bingfeng_base.png",
+  "evolved": "assets/pets/bingfeng_evolved.png",
+  "pages": [
+   "86814"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1369225614459_.jpg"
+  ],
+  "baseSource": {
+   "page": "86814",
+   "index": 0,
+   "sourceImage": "00_1369225614459_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1369225614459_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    117,
+    86,
+    219,
+    221
+   ],
+   "contentSizePx": [
+    102,
+    135
+   ]
+  },
+  "evolvedSource": {
+   "page": "86814",
+   "index": 0,
+   "sourceImage": "00_1369225614459_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1369225614459_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    361,
+    80,
+    482,
+    217
+   ],
+   "contentSizePx": [
+    121,
+    137
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】base/evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，补齐白色冰甲/部件。",
+  "facing": "right"
+ },
+ "shizhong": {
+  "id": "shizhong",
+  "baseName": "发条企鹅",
+  "evolvedName": "时钟企鹅",
+  "group": "经典",
+  "base": "assets/pets/shizhong_base.png",
+  "evolved": "assets/pets/shizhong_evolved.png",
+  "pages": [
+   "85169"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1368712297053_.jpg"
+  ],
+  "baseSource": {
+   "page": "85169",
+   "index": 0,
+   "sourceImage": "00_1368712297053_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1368712297053_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    137,
+    93,
+    213,
+    216
+   ],
+   "contentSizePx": [
+    76,
+    123
+   ]
+  },
+  "evolvedSource": {
+   "page": "85169",
+   "index": 0,
+   "sourceImage": "00_1368712297053_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1368712297053_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    346,
+    78,
+    502,
+    222
+   ],
+   "contentSizePx": [
+    156,
+    144
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，补齐白色部件。",
+  "facing": "right"
+ },
+ "kasilong": {
+  "id": "kasilong",
+  "baseName": "卡卡龙",
+  "evolvedName": "卡斯龙",
+  "group": "经典",
+  "base": "assets/pets/kasilong_base.png",
+  "evolved": "assets/pets/kasilong_evolved.png",
+  "pages": [
+   "83829"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1368091519095_.jpg"
+  ],
+  "baseSource": {
+   "page": "83829",
+   "index": 0,
+   "sourceImage": "00_1368091519095_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1368091519095_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    108,
+    116,
+    203,
+    199
+   ],
+   "contentSizePx": [
+    95,
+    83
+   ]
+  },
+  "evolvedSource": {
+   "page": "83829",
+   "index": 0,
+   "sourceImage": "00_1368091519095_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1368091519095_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    344,
+    78,
+    493,
+    233
+   ],
+   "contentSizePx": [
+    149,
+    155
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】base 改用保留纯白的泛洪 + 1px 腐蚀清理，恢复白色羽冠。",
+  "facing": "right"
+ },
+ "kapu": {
+  "id": "kapu",
+  "baseName": "卡拉",
+  "evolvedName": "卡普",
+  "group": "经典",
+  "base": "assets/pets/kapu_base.png",
+  "evolved": "assets/pets/kapu_evolved.png",
+  "pages": [
+   "55996"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1356611099588_.jpg"
+  ],
+  "baseSource": {
+   "page": "55996",
+   "index": 0,
+   "sourceImage": "00_1356611099588_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1356611099588_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    114,
+    110,
+    218,
+    214
+   ],
+   "contentSizePx": [
+    104,
+    104
+   ]
+  },
+  "evolvedSource": {
+   "page": "55996",
+   "index": 0,
+   "sourceImage": "00_1356611099588_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1356611099588_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    327,
+    85,
+    481,
+    209
+   ],
+   "contentSizePx": [
+    154,
+    124
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，补齐白色部件。",
+  "facing": "right"
+ },
+ "busixing": {
+  "id": "busixing",
+  "baseName": "小不",
+  "evolvedName": "星·不死星",
+  "group": "经典",
+  "base": "assets/pets/busixing_base.png",
+  "evolved": "assets/pets/busixing_evolved.png",
+  "pages": [
+   "62019"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1359035536603_.jpg"
+  ],
+  "baseSource": {
+   "page": "62019",
+   "index": 0,
+   "sourceImage": "00_1359035536603_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1359035536603_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    99,
+    117,
+    175,
+    208
+   ],
+   "contentSizePx": [
+    76,
+    91
+   ]
+  },
+  "evolvedSource": {
+   "page": "62019",
+   "index": 0,
+   "sourceImage": "00_1359035536603_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1359035536603_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    393,
+    81,
+    519,
+    215
+   ],
+   "contentSizePx": [
+    126,
+    134
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】base/evolved 改用保留纯白的泛洪 + 1px 腐蚀清理，恢复白色飞翼/部件。",
+  "facing": "right"
+ },
+ "lanlong": {
+  "id": "lanlong",
+  "baseName": "小蓝龙",
+  "evolvedName": "星·蓝龙",
+  "group": "经典",
+  "base": "assets/pets/lanlong_base.png",
+  "evolved": "assets/pets/lanlong_evolved.png",
+  "pages": [
+   "62027"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1359036336406_.jpg"
+  ],
+  "baseSource": {
+   "page": "62027",
+   "index": 0,
+   "sourceImage": "00_1359036336406_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1359036336406_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    88,
+    114,
+    168,
+    212
+   ],
+   "contentSizePx": [
+    80,
+    98
+   ]
+  },
+  "evolvedSource": {
+   "page": "62027",
+   "index": 0,
+   "sourceImage": "00_1359036336406_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1359036336406_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    353,
+    70,
+    543,
+    212
+   ],
+   "contentSizePx": [
+    190,
+    142
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "shiwang": {
+  "id": "shiwang",
+  "baseName": "小飞狮",
+  "evolvedName": "光明狮王",
+  "group": "经典",
+  "base": "assets/pets/shiwang_base.png",
+  "evolved": "assets/pets/shiwang_evolved.png",
+  "pages": [
+   "65212"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1360078162461_.jpg"
+  ],
+  "baseSource": {
+   "page": "65212",
+   "index": 0,
+   "sourceImage": "00_1360078162461_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1360078162461_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    94,
+    133,
+    173,
+    214
+   ],
+   "contentSizePx": [
+    79,
+    81
+   ]
+  },
+  "evolvedSource": {
+   "page": "65212",
+   "index": 0,
+   "sourceImage": "00_1360078162461_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1360078162461_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    374,
+    55,
+    510,
+    228
+   ],
+   "contentSizePx": [
+    136,
+    173
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。 【白色部件修正】旧阈值吃掉了白色翅膀与白身，evolved 已改用保留纯白的泛洪 + 1px 腐蚀清理恢复，并裁掉压在右翼顶部的「光明狮王」标题字（y≤67, x 418–500）；base 也恢复了白色小翼。",
+  "facing": "right"
+ },
+ "chinian": {
+  "id": "chinian",
+  "baseName": "小火兽",
+  "evolvedName": "赤年兽",
+  "group": "经典",
+  "base": "assets/pets/chinian_base.png",
+  "evolved": "assets/pets/chinian_evolved.png",
+  "pages": [
+   "65211"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1360077881110_.jpg"
+  ],
+  "baseSource": {
+   "page": "65211",
+   "index": 0,
+   "sourceImage": "00_1360077881110_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1360077881110_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    87,
+    117,
+    177,
+    211
+   ],
+   "contentSizePx": [
+    90,
+    94
+   ]
+  },
+  "evolvedSource": {
+   "page": "65211",
+   "index": 0,
+   "sourceImage": "00_1360077881110_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1360077881110_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    357,
+    89,
+    520,
+    215
+   ],
+   "contentSizePx": [
+    163,
+    126
+   ]
+  },
+  "note": "黄底合成横幅（3 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "caishen": {
+  "id": "caishen",
+  "baseName": "财神小宝",
+  "evolvedName": "财神小爷",
+  "group": "经典",
+  "base": "assets/pets/caishen_base.png",
+  "evolved": "assets/pets/caishen_evolved.png",
+  "pages": [
+   "65207"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1360077049935_.jpg"
+  ],
+  "baseSource": {
+   "page": "65207",
+   "index": 0,
+   "sourceImage": "00_1360077049935_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1360077049935_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    116,
+    106,
+    218,
+    212
+   ],
+   "contentSizePx": [
+    102,
+    106
+   ]
+  },
+  "evolvedSource": {
+   "page": "65207",
+   "index": 0,
+   "sourceImage": "00_1360077049935_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1360077049935_.jpg",
+   "layout": "黄底合成横幅",
+   "bboxPx": [
+    346,
+    75,
+    490,
+    235
+   ],
+   "contentSizePx": [
+    144,
+    160
+   ]
+  },
+  "note": "黄底合成横幅（2 格）取最左格=base、最右格=evolved，泛洪去除黄底/光环/标签后取最大连通域。",
+  "facing": "right"
+ },
+ "xiaoba": {
+  "id": "xiaoba",
+  "baseName": "八卟",
+  "evolvedName": "小八",
+  "group": "经典",
+  "base": "assets/pets/xiaoba_base.png",
+  "evolved": "assets/pets/xiaoba_evolved.png",
+  "pages": [
+   "22825"
+  ],
+  "sourceUrls": [
+   "http://aoqi.100bt.com/jingling/1337225566455_.JPG",
+   "http://aoqi.100bt.com/jingling/1337225577899_.JPG"
+  ],
+  "baseSource": {
+   "page": "22825",
+   "index": 0,
+   "sourceImage": "00_1337225566455_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337225566455_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    3,
+    5,
+    136,
+    149
+   ],
+   "contentSizePx": [
+    133,
+    144
+   ]
+  },
+  "evolvedSource": {
+   "page": "22825",
+   "index": 2,
+   "sourceImage": "02_1337225577899_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337225577899_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    32,
+    0,
+    221,
+    173
+   ],
+   "contentSizePx": [
+    189,
+    173
+   ]
+  },
+  "note": "早期 2012 页 22825 的图不在 old/web 目录，而是 aoqi.100bt.com/jingling/*.JPG 直链：3 张白底 JPEG 依次为初/中/终，取第 1、3 张（149×154、227×188）。",
+  "facing": "right"
+ },
+ "dangdang": {
+  "id": "dangdang",
+  "baseName": "当宝",
+  "evolvedName": "当当",
+  "group": "经典",
+  "base": "assets/pets/dangdang_base.png",
+  "evolved": "assets/pets/dangdang_evolved.png",
+  "pages": [
+   "22820"
+  ],
+  "sourceUrls": [
+   "http://aoqi.100bt.com/jingling/1337223485976_.JPG",
+   "http://aoqi.100bt.com/jingling/1337223470217_.JPG"
+  ],
+  "baseSource": {
+   "page": "22820",
+   "index": 0,
+   "sourceImage": "00_1337223485976_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337223485976_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    2,
+    29,
+    110,
+    162
+   ],
+   "contentSizePx": [
+    108,
+    133
+   ]
+  },
+  "evolvedSource": {
+   "page": "22820",
+   "index": 2,
+   "sourceImage": "02_1337223470217_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337223470217_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    3,
+    0,
+    196,
+    180
+   ],
+   "contentSizePx": [
+    193,
+    180
+   ]
+  },
+  "note": "早期 2012 页 22820：3 张白底 JPEG 依次为 当宝/小当/当当，取第 1、3 张（119×168、211×184）。",
+  "facing": "right"
+ },
+ "xiaoshi": {
+  "id": "xiaoshi",
+  "baseName": "实宝宝",
+  "evolvedName": "飞天小实",
+  "group": "经典",
+  "base": "assets/pets/xiaoshi_base.png",
+  "evolved": "assets/pets/xiaoshi_evolved.png",
+  "pages": [
+   "22817"
+  ],
+  "sourceUrls": [
+   "http://aoqi.100bt.com/jingling/1337222724738_.JPG",
+   "http://aoqi.100bt.com/jingling/1337222758078_.JPG"
+  ],
+  "baseSource": {
+   "page": "22817",
+   "index": 0,
+   "sourceImage": "00_1337222724738_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337222724738_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    13,
+    34,
+    97,
+    153
+   ],
+   "contentSizePx": [
+    84,
+    119
+   ]
+  },
+  "evolvedSource": {
+   "page": "22817",
+   "index": 2,
+   "sourceImage": "02_1337222758078_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337222758078_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    34,
+    13,
+    163,
+    247
+   ],
+   "contentSizePx": [
+    129,
+    234
+   ]
+  },
+  "note": "早期 2012 页 22817：3 张白底 JPEG 依次为 实宝宝/中/飞天小实，取第 1、3 张（114×176、184×254）。",
+  "facing": "right"
+ },
+ "baoshiniao": {
+  "id": "baoshiniao",
+  "baseName": "仔仔鸟",
+  "evolvedName": "宝石鸟",
+  "group": "经典",
+  "base": "assets/pets/baoshiniao_base.png",
+  "evolved": "assets/pets/baoshiniao_evolved.png",
+  "pages": [
+   "22819"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1338184771603_.png",
+   "http://img2.a0bi.com/upload/old/web/1338184786317_.png"
+  ],
+  "baseSource": {
+   "page": "22819",
+   "index": 0,
+   "sourceImage": "00_1338184771603_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1338184771603_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    11,
+    10,
+    83,
+    91
+   ],
+   "contentSizePx": [
+    72,
+    81
+   ]
+  },
+  "evolvedSource": {
+   "page": "22819",
+   "index": 2,
+   "sourceImage": "02_1338184786317_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1338184786317_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    21,
+    1,
+    72,
+    98
+   ],
+   "contentSizePx": [
+    51,
+    97
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "huolima": {
+  "id": "huolima",
+  "baseName": "小马驹",
+  "evolvedName": "火力马",
+  "group": "经典",
+  "base": "assets/pets/huolima_base.png",
+  "evolved": "assets/pets/huolima_evolved.png",
+  "pages": [
+   "22818"
+  ],
+  "sourceUrls": [
+   "http://aoqi.100bt.com/jingling/1337223016917_.JPG",
+   "http://aoqi.100bt.com/jingling/1337223035509_.JPG"
+  ],
+  "baseSource": {
+   "page": "22818",
+   "index": 0,
+   "sourceImage": "00_1337223016917_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337223016917_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    3,
+    0,
+    129,
+    145
+   ],
+   "contentSizePx": [
+    126,
+    145
+   ]
+  },
+  "evolvedSource": {
+   "page": "22818",
+   "index": 2,
+   "sourceImage": "02_1337223035509_.JPG",
+   "sourceUrl": "http://aoqi.100bt.com/jingling/1337223035509_.JPG",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    12,
+    5,
+    237,
+    213
+   ],
+   "contentSizePx": [
+    225,
+    208
+   ]
+  },
+  "note": "早期 2012 页 22818：3 张白底 JPEG 依次为 小马驹/中/火力马，取第 1、3 张（140×150、243×219）。；已水平翻转，使默认朝向统一朝右。",
+  "flippedForms": [
+   "base",
+   "evolved"
+  ],
+  "flipped": true,
+  "facing": "right"
+ },
+ "jibingniao": {
+  "id": "jibingniao",
+  "baseName": "小冰鸟",
+  "evolvedName": "极冰鸟",
+  "group": "经典",
+  "base": "assets/pets/jibingniao_base.png",
+  "evolved": "assets/pets/jibingniao_evolved.png",
+  "pages": [
+   "22831"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337226531588_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1337226543981_.jpg"
+  ],
+  "baseSource": {
+   "page": "22831",
+   "index": 0,
+   "sourceImage": "00_1337226531588_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337226531588_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    11,
+    10,
+    129,
+    152
+   ],
+   "contentSizePx": [
+    118,
+    142
+   ]
+  },
+  "evolvedSource": {
+   "page": "22831",
+   "index": 2,
+   "sourceImage": "02_1337226543981_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337226543981_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    14,
+    0,
+    208,
+    187
+   ],
+   "contentSizePx": [
+    194,
+    187
+   ]
+  },
+  "note": "早期 2012 页 22831：3 张白底 JPEG 依次为 小冰鸟/中/极冰鸟，取第 1、3 张（143×158、224×187）。；已水平翻转，使默认朝向统一朝右。",
+  "flippedForms": [
+   "evolved"
+  ],
+  "flipped": true,
+  "facing": "right"
+ },
+ "tandan": {
+  "id": "tandan",
+  "baseName": "弹仔",
+  "evolvedName": "弹弹",
+  "group": "经典",
+  "base": "assets/pets/tandan_base.png",
+  "evolved": "assets/pets/tandan_evolved.png",
+  "pages": [
+   "22822"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1338176716810_.png",
+   "http://img2.a0bi.com/upload/old/web/1338176731249_.png"
+  ],
+  "baseSource": {
+   "page": "22822",
+   "index": 0,
+   "sourceImage": "00_1338176716810_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1338176716810_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    19,
+    16,
+    73,
+    91
+   ],
+   "contentSizePx": [
+    54,
+    75
+   ]
+  },
+  "evolvedSource": {
+   "page": "22822",
+   "index": 2,
+   "sourceImage": "02_1338176731249_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1338176731249_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    17,
+    4,
+    94,
+    100
+   ],
+   "contentSizePx": [
+    77,
+    96
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "cizhuixie": {
+  "id": "cizhuixie",
+  "baseName": "小沙蝎",
+  "evolvedName": "刺锥蝎",
+  "group": "经典",
+  "base": "assets/pets/cizhuixie_base.png",
+  "evolved": "assets/pets/cizhuixie_evolved.png",
+  "pages": [
+   "22826"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337225800682_.jpg",
+   "http://img2.a0bi.com/upload/old/web/1337225819836_.jpg"
+  ],
+  "baseSource": {
+   "page": "22826",
+   "index": 0,
+   "sourceImage": "00_1337225800682_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337225800682_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    13,
+    6,
+    129,
+    109
+   ],
+   "contentSizePx": [
+    116,
+    103
+   ]
+  },
+  "evolvedSource": {
+   "page": "22826",
+   "index": 2,
+   "sourceImage": "02_1337225819836_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337225819836_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    16,
+    17,
+    226,
+    236
+   ],
+   "contentSizePx": [
+    210,
+    219
+   ]
+  },
+  "note": "早期 2012 页 22826：3 张白底 JPEG 依次为 小沙蝎/中/刺锥蝎，取第 1、3 张（150×124、247×243）。",
+  "facing": "right"
+ },
+ "guluniu": {
+  "id": "guluniu",
+  "baseName": "咕咕牛",
+  "evolvedName": "咕噜牦牛",
+  "group": "经典",
+  "base": "assets/pets/guluniu_base.png",
+  "evolved": "assets/pets/guluniu_evolved.png",
+  "pages": [
+   "22830"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1338183561988_.png",
+   "http://img3.a0bi.com/upload/old/web/1338183582233_.png"
+  ],
+  "baseSource": {
+   "page": "22830",
+   "index": 0,
+   "sourceImage": "00_1338183561988_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1338183561988_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    6,
+    14,
+    90,
+    97
+   ],
+   "contentSizePx": [
+    84,
+    83
+   ]
+  },
+  "evolvedSource": {
+   "page": "22830",
+   "index": 2,
+   "sourceImage": "02_1338183582233_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1338183582233_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    2,
+    14,
+    92,
+    86
+   ],
+   "contentSizePx": [
+    90,
+    72
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "mianduoli": {
+  "id": "mianduoli",
+  "baseName": "莉莉",
+  "evolvedName": "绵多莉",
+  "group": "经典",
+  "base": "assets/pets/mianduoli_base.png",
+  "evolved": "assets/pets/mianduoli_evolved.png",
+  "pages": [
+   "23906"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1337651962986_.png",
+   "http://img2.a0bi.com/upload/old/web/1337651977001_.png"
+  ],
+  "baseSource": {
+   "page": "23906",
+   "index": 0,
+   "sourceImage": "00_1337651962986_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337651962986_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    7,
+    13,
+    88,
+    93
+   ],
+   "contentSizePx": [
+    81,
+    80
+   ]
+  },
+  "evolvedSource": {
+   "page": "23906",
+   "index": 2,
+   "sourceImage": "02_1337651977001_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337651977001_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    2,
+    11,
+    92,
+    92
+   ],
+   "contentSizePx": [
+    90,
+    81
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "fenyangyang": {
+  "id": "fenyangyang",
+  "baseName": "粉嘟嘟",
+  "evolvedName": "粉洋洋",
+  "group": "经典",
+  "base": "assets/pets/fenyangyang_base.png",
+  "evolved": "assets/pets/fenyangyang_evolved.png",
+  "pages": [
+   "23917"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337653606867_.png",
+   "http://img2.a0bi.com/upload/old/web/1337653622421_.png"
+  ],
+  "baseSource": {
+   "page": "23917",
+   "index": 0,
+   "sourceImage": "00_1337653606867_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337653606867_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    6,
+    8,
+    89,
+    92
+   ],
+   "contentSizePx": [
+    83,
+    84
+   ]
+  },
+  "evolvedSource": {
+   "page": "23917",
+   "index": 2,
+   "sourceImage": "02_1337653622421_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337653622421_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    3,
+    5,
+    91,
+    98
+   ],
+   "contentSizePx": [
+    88,
+    93
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "kayagongzhu": {
+  "id": "kayagongzhu",
+  "baseName": "丽雅",
+  "evolvedName": "卡雅公主",
+  "group": "经典",
+  "base": "assets/pets/kayagongzhu_base.png",
+  "evolved": "assets/pets/kayagongzhu_evolved.png",
+  "pages": [
+   "23942"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1337664537598_.png",
+   "http://img3.a0bi.com/upload/old/web/1337664551397_.png"
+  ],
+  "baseSource": {
+   "page": "23942",
+   "index": 0,
+   "sourceImage": "00_1337664537598_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337664537598_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    6,
+    16,
+    77,
+    91
+   ],
+   "contentSizePx": [
+    71,
+    75
+   ]
+  },
+  "evolvedSource": {
+   "page": "23942",
+   "index": 2,
+   "sourceImage": "02_1337664551397_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337664551397_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    5,
+    0,
+    81,
+    98
+   ],
+   "contentSizePx": [
+    76,
+    98
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "jiachong": {
+  "id": "jiachong",
+  "baseName": "虫跳跳",
+  "evolvedName": "甲虫力士",
+  "group": "经典",
+  "base": "assets/pets/jiachong_base.png",
+  "evolved": "assets/pets/jiachong_evolved.png",
+  "pages": [
+   "23944"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337831865818_.png",
+   "http://img3.a0bi.com/upload/old/web/1337664490207_.png"
+  ],
+  "baseSource": {
+   "page": "23944",
+   "index": 0,
+   "sourceImage": "00_1337831865818_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337831865818_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    11,
+    8,
+    81,
+    96
+   ],
+   "contentSizePx": [
+    70,
+    88
+   ]
+  },
+  "evolvedSource": {
+   "page": "23944",
+   "index": 2,
+   "sourceImage": "02_1337664490207_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337664490207_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    2,
+    7,
+    92,
+    92
+   ],
+   "contentSizePx": [
+    90,
+    85
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "liren": {
+  "id": "liren",
+  "baseName": "幼齿螳螂",
+  "evolvedName": "利刃螳螂",
+  "group": "经典",
+  "base": "assets/pets/liren_base.png",
+  "evolved": "assets/pets/liren_evolved.png",
+  "pages": [
+   "23945"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337664443532_.png",
+   "http://img2.a0bi.com/upload/old/web/1337664456957_.png"
+  ],
+  "baseSource": {
+   "page": "23945",
+   "index": 0,
+   "sourceImage": "00_1337664443532_.png",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337664443532_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    11,
+    5,
+    73,
+    95
+   ],
+   "contentSizePx": [
+    62,
+    90
+   ]
+  },
+  "evolvedSource": {
+   "page": "23945",
+   "index": 2,
+   "sourceImage": "02_1337664456957_.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337664456957_.png",
+   "layout": "独立透明小图",
+   "bboxPx": [
+    3,
+    2,
+    87,
+    96
+   ],
+   "contentSizePx": [
+    84,
+    94
+   ]
+  },
+  "note": "独立透明 PNG（94×100，按 初/中/终 顺序取第 1、3 张），alpha 直接作蒙版，Lanczos 放大。",
+  "facing": "right"
+ },
+ "xinglanlan": {
+  "id": "xinglanlan",
+  "baseName": "小陨石",
+  "evolvedName": "星蓝蓝",
+  "group": "经典",
+  "base": "assets/pets/xinglanlan_base.png",
+  "evolved": "assets/pets/xinglanlan_evolved.png",
+  "pages": [
+   "24356"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1337827186191_.jpg",
+   "http://img2.a0bi.com/upload/old/web/1337827201416_.jpg"
+  ],
+  "baseSource": {
+   "page": "24356",
+   "index": 0,
+   "sourceImage": "00_1337827186191_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337827186191_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    2,
+    5,
+    92,
+    96
+   ],
+   "contentSizePx": [
+    90,
+    91
+   ]
+  },
+  "evolvedSource": {
+   "page": "24356",
+   "index": 2,
+   "sourceImage": "02_1337827201416_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337827201416_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    2,
+    3,
+    90,
+    96
+   ],
+   "contentSizePx": [
+    88,
+    93
+   ]
+  },
+  "note": "239 页系的 94×100 JPEG（白底带地面阴影）：三张依次 小陨石/中/星蓝蓝，取第 1、3 张（90×91、88×93）；白色泛洪抠图。",
+  "facing": "right"
+ },
+ "kabuqinuo": {
+  "id": "kabuqinuo",
+  "baseName": "卡奇",
+  "evolvedName": "卡布奇诺",
+  "group": "经典",
+  "base": "assets/pets/kabuqinuo_base.png",
+  "evolved": "assets/pets/kabuqinuo_evolved.png",
+  "pages": [
+   "24357"
+  ],
+  "sourceUrls": [
+   "http://img2.a0bi.com/upload/old/web/1337827256536_.jpg",
+   "http://img3.a0bi.com/upload/old/web/1337827270162_.jpg"
+  ],
+  "baseSource": {
+   "page": "24357",
+   "index": 0,
+   "sourceImage": "00_1337827256536_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1337827256536_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    2,
+    7,
+    90,
+    75
+   ],
+   "contentSizePx": [
+    88,
+    68
+   ]
+  },
+  "evolvedSource": {
+   "page": "24357",
+   "index": 2,
+   "sourceImage": "02_1337827270162_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1337827270162_.jpg",
+   "layout": "独立白底小图",
+   "bboxPx": [
+    2,
+    8,
+    91,
+    96
+   ],
+   "contentSizePx": [
+    89,
+    88
+   ]
+  },
+  "note": "24357 的 94×100 JPEG（白底）：三张依次 卡奇/中/卡布奇诺，取第 1、3 张；白色泛洪抠图。",
+  "facing": "right"
+ },
+ "mumu": {
+  "id": "mumu",
+  "baseName": "沐儿",
+  "evolvedName": "沐沐",
+  "group": "经典",
+  "base": "assets/pets/mumu_base.png",
+  "evolved": "assets/pets/mumu_evolved.png",
+  "pages": [
+   "24972"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1339040186904_.jpg"
+  ],
+  "baseSource": {
+   "page": "24972",
+   "index": 0,
+   "sourceImage": "00_1339040186904_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1339040186904_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    41,
+    46,
+    105,
+    108
+   ],
+   "contentSizePx": [
+    64,
+    62
+   ]
+  },
+  "evolvedSource": {
+   "page": "24972",
+   "index": 0,
+   "sourceImage": "00_1339040186904_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1339040186904_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    235,
+    27,
+    316,
+    108
+   ],
+   "contentSizePx": [
+    81,
+    81
+   ]
+  },
+  "note": "353×148 蓝框白底 3 格；三只猫的底部被原图黑边黄字“沐儿/小沐/沐沐”遮挡较多，已统一裁到标签上沿（y=108），腿部缺失比其他 framed 更明显（降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ },
+ "huahudie": {
+  "id": "huahudie",
+  "baseName": "青青虫",
+  "evolvedName": "花蝴蝶",
+  "group": "经典",
+  "base": "assets/pets/huahudie_base.png",
+  "evolved": "assets/pets/huahudie_evolved.png",
+  "pages": [
+   "26180"
+  ],
+  "sourceUrls": [
+   "http://img3.a0bi.com/upload/old/web/1340879817921_.jpg"
+  ],
+  "baseSource": {
+   "page": "26180",
+   "index": 0,
+   "sourceImage": "00_1340879817921_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1340879817921_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    59,
+    64,
+    123,
+    130
+   ],
+   "contentSizePx": [
+    64,
+    66
+   ]
+  },
+  "evolvedSource": {
+   "page": "26180",
+   "index": 0,
+   "sourceImage": "00_1340879817921_.jpg",
+   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1340879817921_.jpg",
+   "layout": "蓝框白底合成图",
+   "bboxPx": [
+    258,
+    48,
+    335,
+    130
+   ],
+   "contentSizePx": [
+    77,
+    82
+   ]
+  },
+  "note": "蓝框白底 3/2 格合成图：裁掉蓝框、底部名称字与右下 100bt logo，取最左格=base、最右格=evolved；底部被原图标签文字遮住，统一裁到标签上沿（脚/阴影少量截断，属降级）。 [降级：底部标签遮挡处按标签上沿截断]",
+  "facing": "right"
+ }
+}

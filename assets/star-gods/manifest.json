@@ -1,0 +1,163 @@
+{
+  "source": "http://aoqi.100bt.com/xingshenpeizhi.html",
+  "spriteSheet": "http://resource.a0bi.com/marketnew/aoqi/dest/scss/spritedest/xingshen.png?057de9ac1d",
+  "iconSize": [
+    40,
+    40
+  ],
+  "icons": {
+    "longlife": {
+      "name": "长生诀",
+      "sprite": "csj",
+      "x": 90,
+      "y": 45,
+      "width": 40,
+      "height": 40,
+      "file": "longlife.png"
+    },
+    "glow": {
+      "name": "荧光闪烁",
+      "sprite": "ygss",
+      "x": 315,
+      "y": 0,
+      "width": 40,
+      "height": 40,
+      "file": "glow.png"
+    },
+    "hundred": {
+      "name": "百发百中",
+      "sprite": "bfbz",
+      "x": 45,
+      "y": 0,
+      "width": 40,
+      "height": 40,
+      "file": "hundred.png"
+    },
+    "body": {
+      "name": "霸体",
+      "sprite": "bt",
+      "x": 0,
+      "y": 45,
+      "width": 40,
+      "height": 40,
+      "file": "body.png"
+    },
+    "lucky": {
+      "name": "幸运到爆",
+      "sprite": "xydb",
+      "x": 225,
+      "y": 270,
+      "width": 40,
+      "height": 40,
+      "file": "lucky.png"
+    },
+    "warsaint": {
+      "name": "战圣",
+      "sprite": "zhansheng",
+      "x": 315,
+      "y": 225,
+      "width": 40,
+      "height": 40,
+      "file": "warsaint.png"
+    },
+    "magicemp": {
+      "name": "魔皇",
+      "sprite": "mohuang",
+      "x": 180,
+      "y": 90,
+      "width": 40,
+      "height": 40,
+      "file": "magicemp.png"
+    },
+    "starmoon": {
+      "name": "星月辉煌",
+      "sprite": "xyhh",
+      "x": 270,
+      "y": 270,
+      "width": 40,
+      "height": 40,
+      "file": "starmoon.png"
+    },
+    "aura": {
+      "name": "霸气",
+      "sprite": "bq",
+      "x": 225,
+      "y": 180,
+      "width": 40,
+      "height": 40,
+      "file": "aura.png"
+    },
+    "immortalshield": {
+      "name": "不朽神盾",
+      "sprite": "bxsd",
+      "x": 45,
+      "y": 45,
+      "width": 40,
+      "height": 40,
+      "file": "immortalshield.png"
+    },
+    "taboo": {
+      "name": "禁忌领域",
+      "sprite": "jjly",
+      "x": 45,
+      "y": 135,
+      "width": 40,
+      "height": 40,
+      "file": "taboo.png"
+    },
+    "invincible": {
+      "name": "无敌防御",
+      "sprite": "wdfy",
+      "x": 270,
+      "y": 180,
+      "width": 40,
+      "height": 40,
+      "file": "invincible.png"
+    },
+    "unyielding": {
+      "name": "刚武不屈",
+      "sprite": "gwbq",
+      "x": 135,
+      "y": 0,
+      "width": 40,
+      "height": 40,
+      "file": "unyielding.png"
+    },
+    "worldbreaker": {
+      "name": "破尽天下",
+      "sprite": "pjtx",
+      "x": 225,
+      "y": 0,
+      "width": 40,
+      "height": 40,
+      "file": "worldbreaker.png"
+    },
+    "essence-small": {
+      "name": "小星元",
+      "sprite": "xxy",
+      "x": 135,
+      "y": 270,
+      "width": 40,
+      "height": 40,
+      "file": "essence-small.png"
+    },
+    "essence-big": {
+      "name": "大星元",
+      "sprite": "dxy",
+      "x": 45,
+      "y": 90,
+      "width": 40,
+      "height": 40,
+      "file": "essence-big.png"
+    },
+    "essence-invincible": {
+      "name": "无敌星元",
+      "sprite": "wdxy",
+      "x": 270,
+      "y": 225,
+      "width": 40,
+      "height": 40,
+      "file": "essence-invincible.png"
+    }
+  }
+}

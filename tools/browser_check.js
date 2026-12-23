@@ -1,0 +1,826 @@
+/*
+ * 用 Edge/Chrome 的 DevTools 协议走一遍主要流程，并保存截图。
+ * 前置：
+ *   1. 本地静态服务：python -m http.server 8765 --bind 127.0.0.1
+ *   2. Edge 用 --remote-debugging-port=9333 启动
+ * 用法：
+ *   node tools/browser_check.js
+ */
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const CDP_PORT = process.env.CDP_PORT || '9333';
+const PAGE_URL = process.env.PAGE_URL || 'http://127.0.0.1:8765/';
+const SHOT_DIR = process.env.SHOT_DIR ? path.resolve(process.env.SHOT_DIR) : path.resolve(__dirname, '..', 'screenshots');
+fs.mkdirSync(SHOT_DIR, { recursive: true });
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function main() {
+  const list = await (await fetch('http://127.0.0.1:' + CDP_PORT + '/json/list')).json();
+  const target = list.find(t => t.type === 'page' && t.url.startsWith(PAGE_URL.replace(/\/$/, '')));
+  if (!target) throw new Error('找不到游戏页面目标，请确认 Edge 已打开 ' + PAGE_URL);
+
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true });
+    ws.addEventListener('error', reject, { once: true });
+  });
+
+  let nextId = 1;
+  const pending = new Map();
+  const errors = [];
+  ws.addEventListener('message', ev => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(JSON.stringify(msg.error)));
+      else resolve(msg.result);
+    } else if (msg.method === 'Runtime.exceptionThrown') {
+      errors.push('exception: ' + (msg.params.exceptionDetails.exception && msg.params.exceptionDetails.exception.description || msg.params.exceptionDetails.text));
+    } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
+      errors.push('console.error: ' + msg.params.args.map(a => a.value || a.description || '').join(' '));
+    } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
+      errors.push('log.error: ' + msg.params.entry.text);
+    }
+  });
+
+  function send(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params: params || {} }));
+    });
+  }
+
+  async function evaluate(expression, awaitPromise) {
+    const res = await send('Runtime.evaluate', {
+      expression, returnByValue: true, awaitPromise: awaitPromise !== false
+    });
+    if (res.exceptionDetails) {
+      const d = res.exceptionDetails;
+      throw new Error('evaluate failed: ' + (d.exception && d.exception.description || d.text));
+    }
+    return res.result ? res.result.value : undefined;
+  }
+
+  async function waitFor(selector, timeout) {
+    const end = Date.now() + (timeout || 8000);
+    while (Date.now() < end) {
+      if (await evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')')) return true;
+      await sleep(70);
+    }
+    throw new Error('等待元素超时: ' + selector);
+  }
+
+  async function waitGone(selector, timeout) {
+    const end = Date.now() + (timeout || 5000);
+    while (Date.now() < end) {
+      if (!await evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')')) return true;
+      await sleep(60);
+    }
+    throw new Error('元素没有消失: ' + selector);
+  }
+
+  async function click(selector) {
+    const result = await evaluate('(()=>{const el=document.querySelector(' + JSON.stringify(selector) + ');if(!el)return {ok:false,why:"missing"};if(el.disabled)return {ok:false,why:"disabled"};el.click();return {ok:true};})()');
+    if (!result.ok) throw new Error('点击失败 ' + selector + ' (' + result.why + ')');
+  }
+
+  async function screenshot(name) {
+    // 清掉测试快速点击造成的 toast，让截图干净；实际游戏里 toast 会自然消失。
+    await evaluate('(()=>{const r=document.querySelector("#toast-root");if(r)r.innerHTML="";})()');
+    const shot = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    const file = path.join(SHOT_DIR, name);
+    fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
+    console.log('screenshot ' + name);
+  }
+
+  async function reload() {
+    await send('Page.navigate', { url: PAGE_URL });
+    await waitFor('#screen-start');
+    await sleep(500);
+  }
+
+  function save() {
+    return evaluate('JSON.parse(localStorage.getItem("weiguang_xunling_save_v1"))');
+  }
+
+  async function dismissGrowth() {
+    const present = await evaluate('!!document.querySelector("#growth-root .growth-overlay")');
+    if (present) {
+      await waitFor('.growth-popup-card');
+      await sleep(120);
+      await click('[data-action="close-growth-popup"]');
+      await waitGone('#growth-root .growth-overlay');
+      await sleep(100);
+    }
+    return present;
+  }
+
+  async function waitBattleResult(timeout) {
+    const end = Date.now() + (timeout || 12000);
+    while (Date.now() < end) {
+      if (await evaluate('!!document.querySelector("#battle-result")')) return;
+      await sleep(90);
+    }
+    throw new Error('战斗没有在限定时间内进入结算');
+  }
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Log.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  // 刻意模拟“系统开启减少动态效果”：游戏里的战斗、超杀切入、成长弹窗动画仍必须播放，
+  // 不能再被全局 CSS 压成 0 秒（这正是之前看不到超杀横幅的原因）。
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+
+  // 干净的本地存档
+  await evaluate('localStorage.clear()');
+  await reload();
+
+  console.log('start screen loaded');
+  await screenshot('01-start.png');
+  await click('[data-action="show-starter"]');
+  await waitFor('.starter-card');
+  await sleep(150);
+  await screenshot('02-starter.png');
+
+  await click('[data-action="pick-starter"][data-pet="kula"]');
+  await waitFor('.stage-card');
+  await sleep(300);
+  await screenshot('03-adventure.png');
+
+  const game0 = await save();
+  if (game0.starterId !== 'kula' || !game0.pets.kula) throw new Error('新游戏没有创建成功');
+  console.log('new game ok, coins=' + game0.coins);
+  // 顶栏只显示金币；所有药水收进“背包”弹窗。
+  const topResources = await evaluate('Array.from(document.querySelectorAll("#topbar .resource-pill")).map(x=>x.textContent.trim())');
+  if (topResources.length !== 1 || !topResources[0].includes('金币')) throw new Error('顶栏仍显示金币以外的资源: ' + JSON.stringify(topResources));
+  await click('[data-action="open-backpack"]');
+  await waitFor('.backpack-grid');
+  await sleep(120);
+  const bagText = await evaluate('document.querySelector(".backpack-grid").textContent');
+  if (!bagText.includes('学习力药水') || !bagText.includes('万众瞩目药') || !bagText.includes('王者无敌药')) throw new Error('背包没有显示全部药水: ' + bagText);
+  const bagCards = await evaluate('document.querySelectorAll(".backpack-grid .bag-card").length');
+  if (bagCards !== 3) throw new Error('背包药水数量不是 3 种: ' + bagCards);
+  await screenshot('26-backpack.png');
+  await click('[data-action="close-modal"]');
+  await waitGone('.backpack-grid');
+  await sleep(80);
+
+  // 进入第一关的战前准备：确认敌方九宫格布阵、推荐战力 + 速度一栏、
+  // 无下拉框/旧阵型框、无已去掉的说明文案，并显示稀有掉落入口。
+  await click('.stage-card[data-stage="1"]');
+  await waitFor('.prep-grid');
+  await sleep(200);
+  const prepInfo = await evaluate(`(()=>{
+    const modal = document.querySelector('.prep-modal');
+    return {
+      cells: document.querySelectorAll('.prep-enemy-box .enemy-board-cell.occupied').length,
+      canvas: !!document.querySelector('.prep-enemy-box .enemy-board-canvas'),
+      vitals: (document.querySelector('.prep-vitals') || {}).innerText || '',
+      rare: (document.querySelector('.prep-rare') || {}).innerText || '',
+      essences: (document.querySelector('.prep-essence-row') || {}).innerText || '',
+      guarantee: (document.querySelector('.prep-guarantee') || {}).innerText || '',
+      text: modal ? modal.innerText : '',
+      hasPowerCompare: !!document.querySelector('.power-compare'),
+      hasSelect: !!document.querySelector('.prep-modal select'),
+      hasPills: !!document.querySelector('.prep-modal .formation-pills'),
+      tabs: document.querySelectorAll('.prep-modal .formation-tab').length,
+      teamPower: (document.querySelector('.prep-team-power') || {}).innerText || '',
+      teamPowerValue: (document.querySelector('.prep-team-power b') || {}).textContent || '',
+      trayMiniButtons: document.querySelectorAll('.prep-modal .tray-mini-btn').length,
+      rareRows: document.querySelectorAll('.prep-rare .rare-drop').length,
+      enemyCols: Array.from(document.querySelectorAll('.prep-enemy-box .board-col-label')).map(e => e.textContent),
+      enemySlotOrder: Array.from(document.querySelectorAll('.prep-enemy-box .enemy-board-cell[data-enemy-slot]')).map(e => e.dataset.enemySlot).join(','),
+      sameCellSize: (()=>{
+        const a = document.querySelector('.prep-deploy .board-cell');
+        const b = document.querySelector('.prep-enemy-box .enemy-board-cell');
+        if (!a || !b) return false;
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return Math.abs(ra.width - rb.width) < 1 && Math.abs(ra.height - rb.height) < 1;
+      })(),
+      sameBoardBox: (()=>{
+        const a = document.querySelector('.prep-deploy .board-grid');
+        const b = document.querySelector('.prep-enemy-box .enemy-board-grid');
+        if (!a || !b) return false;
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return Math.abs(ra.width - rb.width) < 1 && Math.abs(ra.height - rb.height) < 1 && Math.abs(ra.top - rb.top) < 1;
+      })()
+    };
+  })()`);
+  if (prepInfo.cells !== 1 || !prepInfo.canvas) throw new Error('战前没有显示敌方布阵');
+  const expectedPower = await evaluate('(()=>{const s=JSON.parse(localStorage.getItem("weiguang_xunling_save_v1"));const A=window.AQ;return {recommended:A.recommendedPowerFor(A.STAGE_BY_ID[1]),team:A.lineupPower(s)};})()');
+  if (prepInfo.hasPowerCompare || prepInfo.text.includes('我方阵容战力') || prepInfo.text.includes('敌方阵容战力') || prepInfo.text.includes('战力占优') || prepInfo.text.includes('战力吃紧')) {
+    throw new Error('战前仍显示双方阵容战力对比: ' + prepInfo.text);
+  }
+  if (!prepInfo.vitals.includes('推荐战力') || !prepInfo.vitals.includes(expectedPower.recommended.toLocaleString('en-US'))) {
+    throw new Error('战前没有显示推荐战力: ' + prepInfo.vitals);
+  }
+  if (!prepInfo.vitals.includes('我方全员速度') || !prepInfo.vitals.includes('敌方全员速度') || !prepInfo.vitals.includes('我方先手')) {
+    throw new Error('推荐战力与双方全员速度没有放在同一栏: ' + prepInfo.vitals);
+  }
+  if (prepInfo.hasSelect || prepInfo.hasPills || prepInfo.tabs !== 7) {
+    throw new Error('战前仍有下拉框/旧阵型框，或阵型页签数量不对: ' + JSON.stringify(prepInfo));
+  }
+  for (const banned of [
+    '单形体首领：整支队伍合力击破它。',
+    '首领带随从：小怪与首领同场，需要一并应对。',
+    '同套九宫格，悬停可看战力。',
+    '点击精灵培养 · 拖到格子上阵 · 格间拖动互换',
+    '拖拽布阵，格间互换；点击精灵培养，× 撤下。',
+    '点击精灵可培养'
+  ]) {
+    if (prepInfo.text.includes(banned)) throw new Error('战前仍显示已去掉的说明: ' + banned);
+  }
+  if (!prepInfo.rare.includes('稀有掉落')) throw new Error('战前没有显示稀有掉落: ' + prepInfo.rare);
+  // 第四轮反馈：我方阵容标题后战力（实时）、紧凑候补卡片、敌军同尺寸镜像九宫格、普通关 3 种低概率稀有掉落。
+  if (!prepInfo.teamPower.includes('战力') || !prepInfo.teamPower.includes(expectedPower.team.toLocaleString('en-US'))) {
+    throw new Error('我方阵容标题后没有显示实时阵容战力: ' + prepInfo.teamPower);
+  }
+  if (prepInfo.trayMiniButtons !== 0) throw new Error('可用精灵卡片仍带有上阵/撤下小按钮: ' + prepInfo.trayMiniButtons);
+  if (prepInfo.rareRows !== 3 || prepInfo.rare.includes('稀有伙伴') || prepInfo.rare.includes('王者无敌药')) {
+    throw new Error('普通关稀有掉落应只有星神、万众瞩目药、学习力药水三种: ' + prepInfo.rare);
+  }
+  for (const want of ['紫色星神', '万众瞩目药', '学习力药水', '16%', '1%']) {
+    if (!prepInfo.rare.includes(want)) throw new Error('普通关稀有掉落缺少条目或概率: ' + want + ' / ' + prepInfo.rare);
+  }
+  if (!prepInfo.guarantee.includes('首通必掉') || !prepInfo.guarantee.includes('随机星神')) throw new Error('普通关首通没有显示随机星神必掉说明: ' + prepInfo.guarantee);
+  if (!prepInfo.essences.includes('星元掉落') || !prepInfo.essences.includes('小星元') || !prepInfo.essences.includes('×2')) {
+    throw new Error('普通关首通战前没有显示星元奖励: ' + prepInfo.essences);
+  }
+  if (prepInfo.enemyCols.join(',') !== '前排,中排,后排') throw new Error('敌方九宫格没有按战斗中的左右镜像列顺序展示: ' + JSON.stringify(prepInfo.enemyCols));
+  if (prepInfo.enemySlotOrder !== '1,4,7,2,5,8,3,6,9') throw new Error('敌方九宫格没有按战斗中的对称顺序布局: ' + prepInfo.enemySlotOrder);
+  if (!prepInfo.sameCellSize) throw new Error('敌方布阵格子尺寸与我方阵容不一致');
+  if (!prepInfo.sameBoardBox) throw new Error('敌方布阵九宫格与我方阵容大小或顶部位置不一致');
+  await screenshot('04-prep.png');
+  // 真实拖拽事件：把候补区的小酷拖到 4 号空格。
+  const dragInfo = await evaluate('(()=>{const tray=document.querySelector(".tray-pet[data-drag-pet=\'kula\']");const cell=document.querySelector(".board-cell.usable.empty[data-drop-slot=\'4\']");if(!tray||!cell)return {ok:false,why:"missing"};const dt=new DataTransfer();tray.dispatchEvent(new DragEvent("dragstart",{bubbles:true,cancelable:true,dataTransfer:dt}));cell.dispatchEvent(new DragEvent("dragover",{bubbles:true,cancelable:true,dataTransfer:dt}));cell.dispatchEvent(new DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer:dt}));tray.dispatchEvent(new DragEvent("dragend",{bubbles:true,dataTransfer:dt}));return {ok:true,placements:JSON.parse(localStorage.getItem("weiguang_xunling_save_v1")).lineup.placements};})()');
+  if (!dragInfo.ok || dragInfo.placements['4'] !== 'kula') throw new Error('拖拽布阵没有生效: ' + JSON.stringify(dragInfo));
+  await sleep(130);
+
+  // 换一个阵型看看重排
+  await click('[data-action="formation"][data-formation="crit"]');
+  await sleep(150);
+  const line1 = await evaluate('JSON.parse(localStorage.getItem("weiguang_xunling_save_v1")).lineup');
+  if (line1.formation !== 'crit') throw new Error('换阵失败');
+  // 阵容战力随上阵/下场实时变化：清空 → 0；自动上阵后恢复为实际阵容战力。
+  await click('[data-action="clear-lineup"]');
+  await sleep(120);
+  const clearedPower = await evaluate('document.querySelector(".prep-team-power b").textContent.trim()');
+  if (clearedPower !== '0') throw new Error('清空上阵后我方阵容战力没有归零: ' + clearedPower);
+  await click('[data-action="auto-fill"]');
+  await sleep(150);
+  const refilled = await evaluate('(()=>{const s=JSON.parse(localStorage.getItem("weiguang_xunling_save_v1"));return {shown:document.querySelector(".prep-team-power b").textContent.trim(), actual:AQ.lineupPower(s).toLocaleString("en-US"), count:AQ.lineupMembers(s).length};})()');
+  if (refilled.count < 1 || refilled.shown !== refilled.actual) throw new Error('自动上阵后我方阵容战力没有实时更新: ' + JSON.stringify(refilled));
+  // 战前准备：内容不滚动就能全部看到，开始按钮始终在弹窗底部。
+  const prepFit = await evaluate('(()=>{const s=document.querySelector(".prep-scroll");const b=document.querySelector(".prep-actions [data-action=\'start-battle\']");const r=b?b.getBoundingClientRect():null;return {scrollH:s?s.scrollHeight:0,clientH:s?s.clientHeight:0,btnBottom:r?r.bottom:0,innerH:innerHeight};})()');
+  if (!prepFit.scrollH || prepFit.scrollH > prepFit.clientH + 2) throw new Error('战前准备仍需滚动才能看到全部内容: ' + JSON.stringify(prepFit));
+  if (!prepFit.btnBottom || prepFit.btnBottom > prepFit.innerH) throw new Error('战前开始按钮不在首屏: ' + JSON.stringify(prepFit));
+  // 点击已上阵精灵应直接进入培养（精灵详情），关闭后回到同一战前准备。
+  await click('.prep-grid .board-cell.occupied[data-action="open-pet"]');
+  await waitFor('.pet-modal-top');
+  await sleep(160);
+  if (!await evaluate('document.querySelector(".pet-big-name").textContent.includes("小酷")')) throw new Error('战前点击精灵没有打开培养详情');
+  const petSkillUi = await evaluate('({text:document.querySelector(".portrait-skill-list").innerText,origin:document.querySelectorAll(".portrait-skill-list .skill-origin").length})');
+  if (petSkillUi.origin !== 0 || petSkillUi.text.includes('原版特效') || /\b(?:patk|matk|satk|pdef|mdef|sdef|physicalImmune)\b/.test(petSkillUi.text)) throw new Error('精灵详情仍显示原版特效或内部属性键: ' + JSON.stringify(petSkillUi));
+  await click('[data-action="close-modal"]');
+  await waitFor('.prep-scroll');
+  await sleep(130);
+  if (!await evaluate('!!document.querySelector(".prep-actions [data-action=\'start-battle\']")')) throw new Error('从培养返回后战前准备消失');
+
+  // 打第一关：抓一张技能切入/超杀演出截图，再加速到结果。
+  // 固定种子让“截图里恰好出现超杀切入”成为可重复的检查，而不是碰运气。
+  await evaluate('window.__AQ_FORCE_SEED = 1; window.__meleeSawMove = false; clearInterval(window.__meleeTimer); window.__meleeTimer = setInterval(()=>{const el=document.querySelector(".unit.is-melee-moving"); if(el && getComputedStyle(el).transform !== "none") window.__meleeSawMove = true;}, 20);');
+  await click('[data-action="start-battle"]');
+  await waitFor('.battle-screen');
+  const sideOrder = await evaluate('Array.from(document.querySelectorAll("#battle-arena .battle-field")).map(x=>x.className)');
+  if (!sideOrder[0].includes('player-field') || !sideOrder[1].includes('enemy-field')) throw new Error('战斗中我方不在左、敌方不在右: ' + JSON.stringify(sideOrder));
+  // 开场演出：大标题、VS、斜切光效；演出结束后才开始第一招。
+  await waitFor('#battle-intro', 1800);
+  const introText = await evaluate('document.querySelector("#battle-intro").textContent');
+  if (!introText.includes('我方战力') || !introText.includes('敌方战力') || introText.includes('出战')) throw new Error('战斗开场没有显示战力信息或仍显示上阵数量: ' + introText);
+  await sleep(260);
+  await screenshot('24-battle-intro.png');
+  await waitGone('#battle-intro', 5000);
+  const legendText = await evaluate('(document.querySelector(".battle-legend")||{}).textContent||""');
+  if (!legendText.includes('克制') || !legendText.includes('抵抗') || !legendText.includes('减半')) throw new Error('战斗没有显示伤害类型/克制图例: ' + legendText);
+  // 战斗九宫格与宠物按 1.5× 放大：94×108 格 → 141×162，68px 立绘 → 102px。
+  const battleScaleView = await evaluate(`(()=>{const grid=document.querySelector('.player-field .battle-grid');const cell=document.querySelector('.player-field .battle-cell');const enemyCell=document.querySelector('.enemy-field .battle-cell');const unit=document.querySelector('.player-field .unit');const sprite=document.querySelector('.player-field .unit-sprite');const canvas=document.querySelector('.player-field .battle-canvas');const w=e=>parseFloat(getComputedStyle(e).width);const h=e=>parseFloat(getComputedStyle(e).height);return {scale:getComputedStyle(document.querySelector('.battle-screen')).getPropertyValue('--battle-scale').trim(),gridW:grid.getBoundingClientRect().width,cellW:w(cell),cellH:h(cell),enemyCellW:w(enemyCell),unitW:w(unit),spriteW:w(sprite),canvasW:w(canvas)};})()`);
+  if (battleScaleView.scale !== '1.5' || Math.abs(battleScaleView.cellW - 141) > 0.6 || Math.abs(battleScaleView.cellH - 162) > 0.6 || Math.abs(battleScaleView.enemyCellW - 141) > 0.6) throw new Error('战斗九宫格没有按 1.5× 放大: ' + JSON.stringify(battleScaleView));
+  if (Math.abs(battleScaleView.unitW - 132) > 0.6 || Math.abs(battleScaleView.spriteW - 105) > 0.6 || Math.abs(battleScaleView.canvasW - 102) > 0.6) throw new Error('战斗宠物没有随九宫格按 1.5× 放大: ' + JSON.stringify(battleScaleView));
+  const fxEnd = Date.now() + 7000;
+  let sawCutin = false;
+  while (Date.now() < fxEnd) {
+    if (await evaluate('!!document.querySelector(".fx-skill-cutin")')) { sawCutin = true; break; }
+    if (await evaluate('!!document.querySelector("#battle-result")')) break;
+    await sleep(35);
+  }
+  if (sawCutin) {
+    await sleep(220);
+    const cutinView = await evaluate(`(()=>{const c=document.querySelector('.fx-skill-cutin');if(!c)return null;const cv=c.querySelector('.cutin-canvas');const txt=c.querySelector('.cutin-text');return {cls:c.className,scale:cv?getComputedStyle(cv).scale:null,textScale:txt?getComputedStyle(txt).scale:null};})()`);
+    if (!cutinView) throw new Error('超杀切入立绘在截图前就消失了');
+    const enemyCutin = /\bcutin-enemy\b/.test(cutinView.cls);
+    if (enemyCutin && String(cutinView.scale).split(/\s+/)[0] !== '-1') throw new Error('敌方超杀切入立绘没有水平镜像: ' + JSON.stringify(cutinView));
+    if (!enemyCutin && cutinView.scale !== 'none') throw new Error('我方超杀切入立绘不应翻转: ' + JSON.stringify(cutinView));
+    if (cutinView.textScale !== 'none') throw new Error('超杀切入文字被错误镜像: ' + JSON.stringify(cutinView));
+    const cutinClear = await evaluate(`(()=>{const c=document.querySelector('.fx-skill-cutin');if(!c)return null;const band=c.querySelector('.cutin-band')||c;const br=band.getBoundingClientRect();const units=Array.from(document.querySelectorAll('.battle-arena .unit'));const top=Math.min(...units.map(u=>u.getBoundingClientRect().top));return {bandTop:br.top,bandBottom:br.bottom,minUnitTop:top,innerH:innerHeight};})()`);
+    if (!cutinClear) throw new Error('超杀切入横幅在读取时消失');
+    if (cutinClear.bandTop < -0.5 || cutinClear.bandBottom > cutinClear.minUnitTop + 0.5) throw new Error('超杀切入横幅挡住了宠物: ' + JSON.stringify(cutinClear));
+    await screenshot('05-battle-cutin.png');
+  } else {
+    await screenshot('05-battle-cutin.png');
+  }
+  // 本局不一定由敌方放超杀：用同一套切入结构做无副作用的样式探针，固定验证敌方立绘镜像。
+  const enemyCutinProbe = await evaluate(`(()=>{const host=document.querySelector('.battle-screen')||document.body;const c=document.createElement('div');c.className='fx-skill-cutin cutin-enemy';c.style.animation='none';c.innerHTML='<div class="cutin-portrait"><span class="cutin-ring"></span><canvas class="pet-canvas cutin-canvas" width="256" height="256"></canvas></div><div class="cutin-text"><small>超 杀</small><b>探针</b><span>敌方</span></div>';host.appendChild(c);const cv=c.querySelector('.cutin-canvas');const txt=c.querySelector('.cutin-text');const out={scale:getComputedStyle(cv).scale,textScale:getComputedStyle(txt).scale};c.remove();return out;})()`);
+  if (String(enemyCutinProbe.scale).split(/\s+/)[0] !== '-1') throw new Error('敌方超杀切入立绘没有水平镜像: ' + JSON.stringify(enemyCutinProbe));
+  if (enemyCutinProbe.textScale !== 'none') throw new Error('敌方超杀切入文字被错误镜像: ' + JSON.stringify(enemyCutinProbe));
+  await click('[data-action="battle-speed"][data-speed="2"]');
+  let sawOutro = false;
+  const outroEnd = Date.now() + 12000;
+  while (Date.now() < outroEnd) {
+    if (await evaluate('!!document.querySelector("#battle-outro")')) { sawOutro = true; break; }
+    if (await evaluate('!!document.querySelector("#battle-result")')) break;
+    await sleep(45);
+  }
+  if (sawOutro) {
+    await sleep(90);
+    await screenshot('25-battle-outro.png');
+  }
+  await waitBattleResult(12000);
+  if (!await evaluate('(()=>{clearInterval(window.__meleeTimer); return !!window.__meleeSawMove;})()')) throw new Error('近战攻击没有出现真正的位移');
+  await sleep(100);
+  if (await evaluate('!!document.querySelector("#growth-root .growth-overlay")')) {
+    await waitFor('.growth-popup-card');
+    await sleep(180);
+    await screenshot('06-levelup.png');
+    await dismissGrowth();
+  }
+  await screenshot('07-result.png');
+  const stage1 = (await save()).cleared;
+  if (!stage1.includes(1)) throw new Error('胜利后没有记录第 1 关');
+  const stage1Save = await save();
+  if (!stage1Save.starEssence || stage1Save.starEssence.small !== 2) throw new Error('第 1 关首通没有获得星元: ' + JSON.stringify(stage1Save.starEssence));
+  if (!Array.isArray(stage1Save.starGods) || stage1Save.starGods.length < 1) throw new Error('第 1 关首通没有必定掉落随机星神: ' + JSON.stringify(stage1Save.starGods));
+  console.log('battle and reward ok, sawCutin=' + sawCutin + ', sawOutro=' + sawOutro);
+
+  await click('[data-action="battle-continue"]');
+  await waitFor('.stage-card');
+  await sleep(250);
+  await screenshot('08-adventure-after-win.png');
+
+  // 精灵详情：新天赋、星神槽、学习力药水
+  await click('.tab-btn[data-tab="spirits"]');
+  await sleep(160);
+  const cardTotal = await evaluate('document.querySelectorAll(".roster-grid .pet-card").length');
+  if (cardTotal !== 80) throw new Error('精灵图鉴没有展示全部 80 只: ' + cardTotal);
+  await click('[data-action="pet-filter"][data-filter="owned"]');
+  await sleep(110);
+  if (await evaluate('document.querySelectorAll(".roster-grid .pet-card").length') !== 1) throw new Error('已拥有筛选不正确');
+  await click('[data-action="pet-filter"][data-filter="all"]');
+  await sleep(110);
+  await click('.pet-card.owned[data-pet="kula"]');
+  await waitFor('.pet-modal-top');
+  await sleep(160);
+  await screenshot('09-spirit-detail.png');
+  const growthUi = await evaluate('({rows:document.querySelectorAll(".growth-unified .growth-row").length,bars:document.querySelectorAll(".growth-unified .gr-bar").length,learnBars:document.querySelectorAll(".growth-unified .learn-bar").length,evolveInPortrait:!!document.querySelector(".pet-portrait-top .pet-evolve-inline"),evolveDisabled:document.querySelector(".pet-evolve-inline")?.disabled===true,oldEvoStrip:!!document.querySelector(".evo-strip"),orbs:document.querySelectorAll(".sg-orbs-list .sg-orb").length,portraitSkills:document.querySelectorAll(".portrait-skill-list .skill-item").length})');
+  if (growthUi.rows !== 8 || growthUi.bars !== 8 || growthUi.learnBars !== 0 || !growthUi.evolveInPortrait || !growthUi.evolveDisabled || growthUi.oldEvoStrip || growthUi.orbs !== 3 || growthUi.portraitSkills !== 3) throw new Error('合并培养面板/置灰进化按钮/左侧星神槽检查失败: ' + JSON.stringify(growthUi));
+  // 星神选择弹窗的右上角 × 应返回精灵详情，而不是关闭整个弹窗；不再重复放“返回精灵”按钮。
+  await click('[data-action="open-star-picker"][data-pet="kula"][data-slot="0"]');
+  await sleep(120);
+  if (!await evaluate('document.querySelector("#modal-root .modal-head h2").textContent.includes("装备星神")')) throw new Error('点击空星神槽没有打开装备星神弹窗');
+  if (await evaluate('document.querySelector("#modal-root").textContent.includes("返回精灵")')) throw new Error('星神选择弹窗仍有重复的返回精灵按钮');
+  await click('#modal-root .modal-close');
+  await waitFor('.pet-modal-top');
+  await sleep(120);
+  if (!await evaluate('document.querySelector(".pet-big-name").textContent.includes("小酷")')) throw new Error('星神选择弹窗的关闭按钮没有返回精灵详情');
+  const beforeGrowth = await save();
+  if (beforeGrowth.pets.kula.learningCap !== 0) throw new Error('新宠学习力初始不应拉满');
+  if (beforeGrowth.pets.kula.star !== undefined || beforeGrowth.pets.kula.skillLevel !== undefined) throw new Error('旧升星/技能字段仍存在');
+  if (await evaluate('!!document.querySelector("[data-op=\'upgrade-star\'], [data-op=\'upgrade-skill\']")')) throw new Error('旧升星/技能升级按钮仍出现');
+  // 初始学习力为 0：用两瓶学习力药水把上限抬到 60，再推荐分配。
+  await click('[data-action="use-learning-potion"][data-pet="kula"]');
+  await sleep(130);
+  await click('[data-action="use-learning-potion"][data-pet="kula"]');
+  await sleep(130);
+  const afterPotion = (await save()).pets.kula;
+  if (afterPotion.learningCap !== 60) throw new Error('学习力药水没有提升上限: ' + afterPotion.learningCap);
+  if (afterPotion.learning && Object.values(afterPotion.learning).some(v => v > 60)) throw new Error('学习力超出当前上限');
+  await click('[data-action="pet-action"][data-op="apply-plan"]');
+  await sleep(130);
+  const planned = (await save()).pets.kula;
+  const plannedTotal = Object.values(planned.learning).reduce((a, b) => a + b, 0);
+  if (plannedTotal !== 60) throw new Error('推荐分配没有按学习力上限分配: ' + plannedTotal);
+  await evaluate('document.querySelector("#modal-root .modal-scroll").scrollTop=0');
+  await sleep(120);
+  await screenshot('10-talent-panel.png');
+  const talentBefore = await save();
+  await click('[data-action="pet-action"][data-op="roll-talent"]');
+  await waitFor('.growth-popup-card.growth-talent');
+  await sleep(150);
+  const talentPopup = await evaluate('(()=>{const p=document.querySelector(".growth-popup-card.growth-talent");if(!p)return null;return {text:p.textContent,scrollH:p.scrollHeight,clientH:p.clientHeight,scrollW:p.scrollWidth,clientW:p.clientWidth,scoreLines:p.querySelectorAll(".growth-scoreline").length};})()');
+  if (!talentPopup) throw new Error('天赋改造弹窗没有出现');
+  for (const banned of ['阶段：', '有升有降', '天赋改造会同时', '并非每项都会上升', '保底触发']) {
+    if (talentPopup.text.includes(banned)) throw new Error('天赋改造弹窗仍有多余文字: ' + banned);
+  }
+  if (talentPopup.scoreLines !== 2) throw new Error('阶段/战力没有和分数一样金色显示: ' + talentPopup.scoreLines);
+  if (talentPopup.scrollH > talentPopup.clientH + 1 || talentPopup.scrollW > talentPopup.clientW + 1) throw new Error('天赋改造弹窗出现滚动条: ' + JSON.stringify(talentPopup));
+  await screenshot('10-talent-popup.png');
+  await dismissGrowth();
+  const talentAfter = (await save()).pets.kula;
+  const talentAfterCoins = (await save()).coins;
+  if (talentAfter.talentPity === undefined || !talentAfter.talents) throw new Error('天赋改造没有写入八项天赋');
+  if (talentAfterCoins !== talentBefore.coins - 150) throw new Error('天赋改造金币不是固定 150: ' + (talentBefore.coins - talentAfterCoins));
+
+  // 编队、商店、存档菜单
+  await click('[data-action="close-modal"]');
+  await sleep(110);
+  await click('.tab-btn[data-tab="formation"]');
+  await sleep(160);
+  await screenshot('11-formation.png');
+  await click('.tab-btn[data-tab="shop"]');
+  await waitFor('.subtab-row');
+  await sleep(160);
+  await screenshot('12-shop-materials.png');
+  await click('[data-action="shop-tab"][data-shop-tab="pets"]');
+  await waitFor('.shop-contract-grid');
+  await sleep(160);
+  const contractCount = await evaluate('document.querySelectorAll(".shop-contract-grid .shop-card").length');
+  if (contractCount < 20) throw new Error('伙伴契约数量过少: ' + contractCount);
+  await screenshot('13-shop-pets.png');
+
+  // 伙伴契约：点击精灵卡（不是只能点“签约”）打开技能/属性预览，并同等级对照初始与进化形态。
+  const contractBefore = await save();
+  const contractFacts = await evaluate(`(()=>{const A=window.AQ;const base=A.skillOf('baobao',false);const evo=A.skillOf('baobao',true);return {base:base.name,evolved:evo.name,baseSkills:[base.normalName,base.superName,base.passiveName],evolvedSkills:[evo.normalName,evo.superName,evo.passiveName]};})()`);
+  await click('.shop-card.shop-pet[data-pet="baobao"] .shop-art');
+  await waitFor('.contract-preview');
+  await sleep(260);
+  const contractPreview = await evaluate(`(()=>{const cards=Array.from(document.querySelectorAll('.contract-form-card'));return {title:document.querySelector('#modal-root h2').textContent,cards:cards.length,names:cards.map(c=>c.querySelector('.contract-form-info h3').textContent),texts:cards.map(c=>c.innerText),stats:cards.map(c=>Array.from(c.querySelectorAll('.contract-stat-tile b')).map(x=>Number(x.textContent.replace(/,/g,'')))),tiles:cards.map(c=>c.querySelectorAll('.contract-stat-tile').length),skills:cards.map(c=>c.querySelectorAll('.skill-list .skill-item').length),head:document.querySelector('.contract-compare-head').textContent,note:document.querySelector('.contract-preview-note').textContent};})()`);
+  if (contractPreview.cards !== 2 || contractPreview.names[0] !== contractFacts.base || contractPreview.names[1] !== contractFacts.evolved) throw new Error('契约预览没有同时展示初始与进化形态: ' + JSON.stringify(contractPreview));
+  if (!contractPreview.title.includes(contractFacts.base) && !contractPreview.title.includes(contractFacts.evolved)) throw new Error('契约预览标题没有精灵名: ' + contractPreview.title);
+  if (contractPreview.tiles.length !== 2 || contractPreview.tiles.some(n => n !== 8) || contractPreview.skills.some(n => n !== 3)) throw new Error('契约预览的属性或技能栏不完整: ' + JSON.stringify(contractPreview));
+  if (!contractFacts.baseSkills.every(n => contractPreview.texts[0].includes(n)) || !contractFacts.evolvedSkills.every(n => contractPreview.texts[1].includes(n))) throw new Error('契约预览没有显示两种形态各自的技能: ' + JSON.stringify(contractFacts));
+  if (!contractPreview.stats[1].every((n, i) => n > contractPreview.stats[0][i])) throw new Error('进化形态预览面板没有高于初始形态: ' + JSON.stringify(contractPreview.stats));
+  if (!contractPreview.head.includes('同等级对照') || !contractPreview.note.includes('等级上限') || !contractPreview.texts[1].includes('变化')) throw new Error('契约预览缺少同等级对照说明或进化变化标识: ' + JSON.stringify({head:contractPreview.head,note:contractPreview.note}));
+  const contractFullText = await evaluate('document.querySelector(".contract-preview").innerText');
+  if (contractFullText.includes('原版特效') || /\b(?:patk|matk|satk|pdef|mdef|sdef|physicalImmune)\b/.test(contractFullText)) throw new Error('契约预览仍显示原版特效或内部属性键');
+  const previewDrawn = await evaluate(`(()=>{return Array.from(document.querySelectorAll('.contract-form-canvas')).every(c=>{const d=c.getContext('2d').getImageData(0,0,256,256).data;for(let i=3;i<d.length;i+=4)if(d[i])return true;return false;});})()`);
+  if (!previewDrawn) throw new Error('契约预览立绘没有绘制');
+  if (JSON.stringify(await save()) !== JSON.stringify(contractBefore)) throw new Error('打开契约预览不应改变存档');
+  await screenshot('29-contract-preview.png');
+  await click('.contract-preview-actions [data-action="close-modal"]');
+  await waitGone('.contract-preview');
+  await sleep(100);
+
+  // 同时检查含多属性增益的技能描述：内部键 pdef/mdef/sdef 必须翻成中文。
+  await click('.shop-card.shop-pet[data-pet="lianjin"] .shop-art');
+  await waitFor('.contract-preview');
+  await sleep(120);
+  const lianjinPreviewText = await evaluate('document.querySelector(".contract-preview").innerText');
+  if (!lianjinPreviewText.includes('物防、魔防、超防') || /\b(?:patk|matk|satk|pdef|mdef|sdef|physicalImmune)\b/.test(lianjinPreviewText) || lianjinPreviewText.includes('原版特效')) throw new Error('多属性技能描述没有全部换成中文或仍显示原版特效');
+  await click('.contract-preview-actions [data-action="close-modal"]');
+  await waitGone('.contract-preview');
+  await sleep(80);
+
+  // 单形态精灵（如麒麟）只有一张形态卡，不应伪造“进化后”。
+  const singleContractId = await evaluate(`(()=>{const A=window.AQ;const s=JSON.parse(localStorage.getItem('weiguang_xunling_save_v1'));const found=A.SHOP_ITEMS.find(i=>i.kind==='pet'&&!s.pets[i.petId]&&A.PETS[i.petId].noEvolution);return found?found.petId:null;})()`);
+  if (singleContractId) {
+    await click('.shop-card.shop-pet[data-pet="' + singleContractId + '"] .shop-art');
+    await waitFor('.contract-preview');
+    await sleep(140);
+    const singlePreview = await evaluate(`({cards:document.querySelectorAll('.contract-form-card').length,text:document.querySelector('.contract-preview').innerText,skills:document.querySelectorAll('.contract-form-card .skill-list .skill-item').length})`);
+    if (singlePreview.cards !== 1 || singlePreview.skills !== 3 || !singlePreview.text.includes('已是最终形态')) throw new Error('单形态契约预览处理不对: ' + JSON.stringify(singlePreview));
+    await screenshot('29-contract-preview-single.png');
+    await click('.contract-preview-actions [data-action="close-modal"]');
+    await waitGone('.contract-preview');
+    await sleep(80);
+  }
+
+  await click('[data-action="open-menu"]');
+  await waitFor('#save-json');
+  await sleep(140);
+  await screenshot('14-menu.png');
+  const saveText = await evaluate('document.querySelector("#save-json").value.length');
+  if (!saveText || saveText < 100) throw new Error('存档文本为空');
+  await click('[data-action="close-modal"]');
+  await sleep(100);
+
+  // 刷新后继续旅程
+  await reload();
+  if (!await evaluate('!!document.querySelector(\'[data-action="continue"]\')')) throw new Error('刷新后没有“继续旅程”');
+  await click('[data-action="continue"]');
+  await waitFor('.stage-card');
+  const persistedPet = (await save()).pets.kula;
+  if (!persistedPet.talents || persistedPet.learningCap !== 60) throw new Error('刷新后存档没有恢复新天赋/学习力');
+  await sleep(200);
+  await screenshot('15-continued.png');
+  console.log('reload persistence ok');
+
+  // 重打第 1 关：验证战斗日志开关、跳过演出和“再战一次”。
+  await click('.stage-card[data-stage="1"]');
+  await waitFor('.prep-grid');
+  await sleep(100);
+  await click('[data-action="start-battle"]');
+  await waitFor('.battle-screen');
+  await sleep(160);
+  await click('[data-action="battle-log-toggle"]');
+  await sleep(100);
+  if (!await evaluate('!document.querySelector("#battle-log-panel").classList.contains("hidden")')) throw new Error('战斗日志没有打开');
+  await click('[data-action="battle-skip"]');
+  await waitBattleResult(5000);
+  if (await evaluate('!!document.querySelector("#growth-root .growth-overlay")')) {
+    await waitFor('.growth-popup-card');
+    await sleep(100);
+    await dismissGrowth();
+  }
+  await screenshot('16-skip-result.png');
+  await click('[data-action="battle-retry"]');
+  await waitGone('#battle-result', 4000);
+  await waitFor('.battle-screen');
+  await sleep(160);
+  await click('[data-action="battle-skip"]');
+  await waitBattleResult(5000);
+  if (await evaluate('!!document.querySelector("#growth-root .growth-overlay")')) {
+    await waitFor('.growth-popup-card');
+    await sleep(100);
+    await dismissGrowth();
+  }
+  await click('[data-action="battle-continue"]');
+  await waitFor('.stage-card');
+  await sleep(160);
+  console.log('skip, log and retry ok');
+
+  // 准备一份有金币、等级和药水的存档，走新成长线：
+  // 商店学习力药水 → 契约 → 星神馆抽卡 → 星神升级 → 精灵装备星神 → 天赋药 → 免费进化。
+  await evaluate('(()=>{const k="weiguang_xunling_save_v1";const s=JSON.parse(localStorage.getItem(k));s.coins=50000;s.pets.kula.level=20;s.pets.kula.exp=0;s.learningPotion=5;s.peerlessPotion=1;s.kingPotion=1;localStorage.setItem(k,JSON.stringify(s));})()');
+  await reload();
+  await click('[data-action="continue"]');
+  await waitFor('.stage-card');
+  await click('.tab-btn[data-tab="shop"]');
+  await waitFor('.subtab-row');
+  await sleep(140);
+  await screenshot('12-shop-materials.png');
+  const potionBefore = (await save()).learningPotion;
+  await click('[data-action="buy"][data-key="learning"]');
+  await sleep(160);
+  if ((await save()).learningPotion !== potionBefore + 1) throw new Error('购买学习力药水没有生效');
+  await click('[data-action="shop-tab"][data-shop-tab="pets"]');
+  await waitFor('.shop-contract-grid');
+  await sleep(140);
+  await screenshot('13-shop-pets.png');
+  const ownedBefore = Object.keys((await save()).pets).length;
+  await click('.shop-contract-grid [data-action="buy"]:not([disabled])');
+  await waitFor('.growth-popup-card.growth-levelup');
+  await sleep(120);
+  await dismissGrowth();
+  const ownedAfter = Object.keys((await save()).pets).length;
+  if (ownedAfter !== ownedBefore + 1) throw new Error('商店伙伴契约购买没有生效');
+
+  // 星神馆：猎取 → 结果弹窗 → 已获列表 → 星神图鉴，再进入培养界面用星元升级。
+  await click('.tab-btn[data-tab="stargods"]');
+  await waitFor('.stargod-draw-panel');
+  await sleep(160);
+  if (!await evaluate('Array.from(document.querySelectorAll(".sg-essence-card")).some(x=>x.dataset.essence==="small")')) throw new Error('星神馆没有展示已获得的星元');
+  const removedHallUi = await evaluate('({headStat:!!document.querySelector(".sg-head-tools .head-stat"),drawRate:!!document.querySelector(".sg-draw-side small"),ownedSummary:!!document.querySelector(".sg-owned-head p")})');
+  if (removedHallUi.headStat || removedHallUi.drawRate || removedHallUi.ownedSummary) throw new Error('星神馆仍显示已获数量或抽取概率: ' + JSON.stringify(removedHallUi));
+  await screenshot('20-stargod-hall.png');
+  const sgBefore = await save();
+  await click('[data-action="draw-star-god"][data-count="1"]');
+  await waitFor('.sg-draw-hero');
+  await sleep(140);
+  const sgAfter = await save();
+  const drawnCopy = sgAfter.starGods.find(c => !sgBefore.starGods.some(b => b.uid === c.uid));
+  if (!drawnCopy) throw new Error('星神馆抽卡没有获得星神');
+  const drawCost = await evaluate('window.AQ.STAR_GOD_DRAW_COST');
+  if (sgAfter.coins !== sgBefore.coins - drawCost) throw new Error('星神馆抽卡没有扣 500 金币: ' + sgAfter.coins);
+  const drawPopup = await evaluate('(()=>{const h=document.querySelector(".sg-draw-hero");const i=h&&h.querySelector("img");return {title:document.querySelector("#modal-root h2").textContent,text:h?h.innerText:"",iconOk:!!i&&i.complete&&i.naturalWidth>0};})()');
+  if (!drawPopup.title.includes('获得星神') || !drawPopup.text.includes('Lv.') || !drawPopup.iconOk) throw new Error('星神猎取弹窗不完整: ' + JSON.stringify(drawPopup));
+  await screenshot('21-stargod-draw.png');
+  await click('.sg-draw-result-foot [data-action="close-modal"]');
+  await waitGone('.sg-draw-hero');
+  await waitFor('.sg-owned-panel');
+  await sleep(120);
+  const godId = drawnCopy.id;
+  const copyUid = drawnCopy.uid;
+  const hallList = await evaluate('(()=>{const u=' + JSON.stringify(copyUid) + ';const card=Array.from(document.querySelectorAll(".sg-inventory-card")).find(x=>x.dataset.uid===u);const icon=card&&card.querySelector(".sg-inventory-icon");return {god:!!card,ownedCards:document.querySelectorAll(".sg-inventory-card").length,allCopies:' + sgAfter.starGods.length + ',essence:Array.from(document.querySelectorAll(".sg-essence-card")).some(x=>x.dataset.essence==="small"),name:card?card.querySelector(".sg-inventory-name").textContent:"",level:card?card.querySelector(".sg-inventory-level").textContent:"",effect:card?card.querySelector(".sg-inventory-effect").textContent:"",title:card?card.title:"",structure:card?["sg-inventory-icon-wrap","sg-inventory-name","sg-inventory-level","sg-inventory-effect"].every(c=>!!card.querySelector("."+c)):false,forbidden:card?[".sg-quality",".sg-exp",".sg-god-effects",".stargod-meta"].some(s=>!!card.querySelector(s)):true,iconOk:!!icon&&icon.complete&&icon.naturalWidth>0};})()');
+  if (!hallList.god || hallList.ownedCards !== hallList.allCopies || !hallList.essence || !hallList.structure || hallList.forbidden || !hallList.iconOk) throw new Error('星神馆没有展示紧凑的独立星神卡与星元: ' + JSON.stringify(hallList));
+  if (!/[\u4e00-\u9fa5]+\s*\+[\d,]+%?/.test(hallList.effect) || !hallList.title.includes('满级效果：') || !hallList.title.includes('星神经验：')) throw new Error('星神卡缺少效果或悬停的满级效果/星神经验: ' + JSON.stringify(hallList));
+  await screenshot('22-stargod-owned.png');
+  await click('[data-action="open-star-codex"]');
+  await waitFor('.sg-codex-grid');
+  await sleep(140);
+  const codex = await evaluate('({count:document.querySelectorAll(".sg-codex-card").length,title:document.querySelector("#modal-root h2").textContent,icons:Array.from(document.querySelectorAll(".sg-codex-card img")).filter(i=>i.complete&&i.naturalWidth>0).length,effectLines:document.querySelectorAll(".sg-codex-card .sg-god-effects > span").length})');
+  if (codex.count !== 14 || codex.icons !== 14 || codex.effectLines !== 42 || !codex.title.includes('星神图鉴')) throw new Error('星神图鉴没有弹出全部星神、图标及三档效果: ' + JSON.stringify(codex));
+  await screenshot('23-stargod-codex.png');
+  await click('[data-action="close-modal"]');
+  await waitGone('.sg-codex-grid');
+
+  // 十连也要弹窗展示全部 10 份结果。
+  await evaluate('(()=>{const k="weiguang_xunling_save_v1";const s=JSON.parse(localStorage.getItem(k));s.coins=50000;localStorage.setItem(k,JSON.stringify(s));})()');
+  await reload();
+  await click('[data-action="continue"]');
+  await waitFor('.stage-card');
+  await click('.tab-btn[data-tab="stargods"]');
+  await waitFor('.stargod-draw-panel');
+  await sleep(120);
+  await click('[data-action="draw-star-god"][data-count="10"]');
+  await waitFor('.sg-draw-result-grid');
+  await sleep(160);
+  const tenDraw = await evaluate('({cards:document.querySelectorAll(".sg-draw-result-card").length,icons:Array.from(document.querySelectorAll(".sg-draw-result-card img")).filter(i=>i.complete&&i.naturalWidth>0).length})');
+  if (tenDraw.cards !== 10 || tenDraw.icons !== 10) throw new Error('十连猎取弹窗没有展示全部星神: ' + JSON.stringify(tenDraw));
+  await screenshot('27-stargod-ten-draw.png');
+  await click('.sg-draw-result-foot [data-action="close-modal"]');
+  await waitGone('.sg-draw-result-grid');
+
+  // 播种 5 份同名独立星神：检查一行 5 个、重复副本、紧凑卡片与悬停信息。
+  await evaluate('(()=>{const k="weiguang_xunling_save_v1";const s=JSON.parse(localStorage.getItem(k));const A=window.AQ;s.coins=50000;s.starEssence={small:6,big:1,invincible:1};s.starGods=[];A.addStarGod(s,' + JSON.stringify(godId) + ',5);s.starGods[0].exp=400;s.starGods[1].level=3;s.starGods[2].level=2;localStorage.setItem(k,JSON.stringify(s));})()');
+  const seeded = await save();
+  const seededCopyUid = seeded.starGods[0].uid;
+  await reload();
+  await click('[data-action="continue"]');
+  await waitFor('.stage-card');
+  await click('.tab-btn[data-tab="stargods"]');
+  await waitFor('.sg-owned-panel');
+  await sleep(130);
+  const inventoryUi = await evaluate('(()=>{const cards=Array.from(document.querySelectorAll(".sg-inventory-card"));const grid=document.querySelector(".sg-owned-gods");return {cards:cards.length,unique:new Set(cards.map(c=>c.dataset.uid)).size,allSame:cards.every(c=>c.dataset.god===' + JSON.stringify(godId) + '),fiveColumns:grid?getComputedStyle(grid).gridTemplateColumns.split(" ").length===5:false,titles:cards.map(c=>c.title),structureOk:cards.every(c=>["sg-inventory-icon-wrap","sg-inventory-name","sg-inventory-level","sg-inventory-effect"].every(k=>!!c.querySelector("."+k))&&![".sg-quality",".sg-exp",".sg-god-effects",".stargod-meta"].some(k=>!!c.querySelector(k))),equipped:cards.filter(c=>c.querySelector(".sg-equipped-flag")).length};})()');
+  if (inventoryUi.cards !== 5 || inventoryUi.unique !== 5 || !inventoryUi.allSame || !inventoryUi.fiveColumns || !inventoryUi.structureOk || inventoryUi.equipped !== 0) throw new Error('星神背包排版或紧凑卡片不符合要求: ' + JSON.stringify(inventoryUi));
+  if (!inventoryUi.titles.every(t => t.includes('满级效果：') && t.includes('星神经验：')) || !inventoryUi.titles.some(t => t.includes('400 / 500')) || !inventoryUi.titles.some(t => t.includes('已满级'))) throw new Error('星神悬停信息缺少满级效果或星神经验: ' + JSON.stringify(inventoryUi.titles));
+  await screenshot('22-stargod-owned.png');
+  await click('.tab-btn[data-tab="spirits"]');
+  await sleep(140);
+  await click('.pet-card.owned[data-pet="kula"]');
+  await waitFor('.pet-modal-top');
+  await sleep(150);
+  await evaluate('document.querySelector("#modal-root .modal-scroll").scrollTop=0');
+  await sleep(100);
+  await click('[data-action="open-star-picker"][data-pet="kula"][data-slot="0"]');
+  await waitFor('.sg-picker-grid');
+  await sleep(100);
+  if (!await evaluate('document.querySelector("#modal-root h2").textContent.includes("装备星神")')) throw new Error('空槽位没有打开装备星神弹窗');
+  const pickerUi = await evaluate('(()=>{const cs=Array.from(document.querySelectorAll(".sg-picker-card"));return {count:cs.length,uids:cs.map(x=>x.dataset.uid),effectCounts:cs.map(x=>x.querySelectorAll(".sg-god-effects > span").length),text:cs[0]?cs[0].innerText:""};})()');
+  if (pickerUi.count !== 5 || new Set(pickerUi.uids).size !== 5 || !pickerUi.uids.includes(seededCopyUid) || pickerUi.effectCounts.some(n => n !== 3) || !['星神效果','升级效果','满级效果'].every(x => pickerUi.text.includes(x))) throw new Error('装备星神弹窗没有列出全部未装备副本或效果说明不全: ' + JSON.stringify(pickerUi));
+  await screenshot('28-stargod-pick.png');
+  await click('.sg-picker-card[data-uid="' + seededCopyUid + '"]');
+  await waitFor('.pet-modal-top');
+  await sleep(140);
+  const equippedPet = (await save()).pets.kula;
+  if (!equippedPet.starGods[0] || equippedPet.starGods[0].uid !== seededCopyUid || equippedPet.starGods[0].id !== godId || equippedPet.starGods[0].level !== 1) throw new Error('星神没有正确装备到槽位: ' + JSON.stringify(equippedPet.starGods));
+  const orbUi = await evaluate('({icons:Array.from(document.querySelectorAll(".sg-orb.is-equipped img")).filter(i=>i.complete&&i.naturalWidth>0).length,actions:Array.from(document.querySelectorAll(".sg-orb-actions .sg-orb-btn")).map(b=>b.dataset.action)})');
+  if (orbUi.icons !== 1 || !orbUi.actions.includes('open-star-picker') || !orbUi.actions.includes('open-star-upgrade')) throw new Error('装备星神后没有显示图标及更换/升级按钮: ' + JSON.stringify(orbUi));
+
+  // 升级弹窗列出全部三种星元；小星元补满 400→500 经验，升到 Lv.2。
+  const smallBefore = (await save()).starEssence.small;
+  await click('.sg-orb-actions [data-action="open-star-upgrade"]');
+  await waitFor('.sg-upgrade-summary');
+  await sleep(120);
+  const upgradeUi = await evaluate('({title:document.querySelector("#modal-root h2").textContent,essences:Array.from(document.querySelectorAll(".sg-essence-option")).map(b=>b.dataset.essence),text:document.querySelector(".sg-essence-grid").innerText,icons:Array.from(document.querySelectorAll(".sg-essence-option img")).filter(i=>i.complete&&i.naturalWidth>0).length,effectLines:Array.from(document.querySelectorAll(".sg-upgrade-summary + .sg-god-effects > span")).map(x=>x.innerText)})');
+  if (!upgradeUi.title.includes('升级星神') || upgradeUi.essences.join(',') !== 'small,big,invincible' || upgradeUi.icons !== 3) throw new Error('升级弹窗没有列出全部星元或图标: ' + JSON.stringify(upgradeUi));
+  if (upgradeUi.effectLines.length !== 3 || !upgradeUi.effectLines[0].includes('星神效果') || !upgradeUi.effectLines[1].includes('升级效果') || !upgradeUi.effectLines[2].includes('满级效果')) throw new Error('升级星神弹窗没有显示三档效果: ' + JSON.stringify(upgradeUi.effectLines));
+  for (const want of ['小星元', '大星元', '无敌星元', '100', '500', '3,840']) {
+    if (!upgradeUi.text.includes(want)) throw new Error('升级弹窗缺少星元信息: ' + want);
+  }
+  await screenshot('24-stargod-upgrade.png');
+  await click('.sg-essence-option[data-essence="small"]');
+  await sleep(200);
+  const upgradedState = await save();
+  const upgradedGod = upgradedState.starGods.find(c => c.uid === seededCopyUid);
+  const siblingLevels = upgradedState.starGods.filter(c => c.uid !== seededCopyUid).map(c => c.level).sort((a, b) => a - b).join(',');
+  if (!upgradedGod || upgradedGod.level !== 2 || upgradedGod.exp !== 0 || upgradedState.starGods.length !== 5 || siblingLevels !== '1,1,2,3' || upgradedState.starEssence.small !== smallBefore - 1) throw new Error('星元升级结果或独立等级不对: ' + JSON.stringify(upgradedGod) + ' / siblings=' + siblingLevels + ' / ' + JSON.stringify(upgradedState.starEssence));
+  if (!await evaluate('document.querySelector(".sg-upgrade-summary h3").textContent.includes("Lv.2")')) throw new Error('升级后弹窗没有刷新到 Lv.2');
+  await screenshot('25-stargod-upgraded.png');
+  await click('#modal-root .modal-close');
+  await waitFor('.pet-modal-top');
+  await sleep(130);
+  if (!await evaluate('document.querySelector(".sg-orb.is-equipped small").textContent.includes("Lv.2")')) throw new Error('升级后星神槽没有刷新到 Lv.2');
+  await evaluate('document.querySelector("#modal-root .modal-scroll").scrollTop=0');
+  await sleep(100);
+  await screenshot('26-stargod-equipped.png');
+
+  // 更换弹窗只列出当前未装备的星神。
+  await click('.sg-orb-actions [data-action="open-star-picker"]');
+  await waitFor('.sg-picker-grid');
+  await sleep(100);
+  const replaceCheck = await evaluate('(()=>{const s=JSON.parse(localStorage.getItem("weiguang_xunling_save_v1"));const A=window.AQ;const shown=Array.from(document.querySelectorAll(".sg-picker-card")).map(x=>x.dataset.uid);const expected=s.starGods.filter(c=>!A.starGodEquippedInfo(s,c.uid)).map(c=>c.uid);const title=document.querySelector("#modal-root h2").textContent;return {shown,expected,title,text:document.querySelector("#modal-root").innerText,effectCounts:Array.from(document.querySelectorAll(".sg-picker-card")).map(x=>x.querySelectorAll(".sg-god-effects > span").length)};})()');
+  if (!replaceCheck.title.includes('更换星神') || JSON.stringify(replaceCheck.shown.slice().sort()) !== JSON.stringify(replaceCheck.expected.slice().sort()) || !replaceCheck.text.includes('只显示未装备的星神') || replaceCheck.effectCounts.some(n=>n!==3)) throw new Error('更换弹窗没有列出全部未装备副本或效果说明不全: ' + JSON.stringify(replaceCheck));
+  await click('#modal-root .modal-close');
+  await waitFor('.pet-modal-top');
+  await sleep(130);
+
+  // 连续改造五次：金币固定 150/次，合计 750；弹窗没有多余说明或滚动条。
+  const fiveBefore = await save();
+  await click('[data-action="pet-action"][data-op="roll-talent-five"]');
+  await waitFor('.growth-popup-card.growth-talent');
+  await sleep(150);
+  const fivePopup = await evaluate('(()=>{const p=document.querySelector(".growth-popup-card.growth-talent");if(!p)return null;return {text:p.textContent,scrollH:p.scrollHeight,clientH:p.clientHeight,scrollW:p.scrollWidth,clientW:p.clientWidth};})()');
+  if (!fivePopup || !fivePopup.text.includes('改造五次')) throw new Error('改造五次按钮没有打开对应弹窗');
+  if (fivePopup.text.includes('阶段：') || fivePopup.text.includes('有升有降')) throw new Error('五次改造弹窗仍有多余文字');
+  if (fivePopup.scrollH > fivePopup.clientH + 1 || fivePopup.scrollW > fivePopup.clientW + 1) throw new Error('五次改造弹窗出现滚动条: ' + JSON.stringify(fivePopup));
+  await screenshot('11-talent-five.png');
+  await dismissGrowth();
+  const fiveAfter = await save();
+  if (fiveBefore.coins - fiveAfter.coins !== 750) throw new Error('五次改造没有扣固定 750 金币: ' + (fiveBefore.coins - fiveAfter.coins));
+
+  // 天赋药：万众瞩目药、王者无敌药直接改阶段。
+  await click('[data-action="pet-action"][data-op="use-talent-peerless"]');
+  await waitFor('.growth-popup-card.growth-talent');
+  await sleep(120);
+  await dismissGrowth();
+  if (await evaluate('window.AQ.talentTierName(JSON.parse(localStorage.getItem("weiguang_xunling_save_v1")).pets.kula)') !== '万众瞩目') throw new Error('万众瞩目药没有把天赋提升到万众瞩目');
+  await click('[data-action="pet-action"][data-op="use-talent-king"]');
+  await waitFor('.growth-popup-card.growth-talent');
+  await sleep(120);
+  await dismissGrowth();
+  if (await evaluate('window.AQ.talentTierName(JSON.parse(localStorage.getItem("weiguang_xunling_save_v1")).pets.kula)') !== '王者无敌') throw new Error('王者无敌药没有把天赋提升到王者无敌');
+
+  // 免费进化：只满足等级即可，不扣金币。
+  const evoCoinsBefore = (await save()).coins;
+  await click('[data-action="pet-action"][data-op="evolve"]');
+  await waitFor('.growth-popup-card.growth-evolve');
+  await sleep(160);
+  await screenshot('17-evolution.png');
+  await dismissGrowth();
+  const evoState = (await save()).pets.kula;
+  if (!evoState.evolved) throw new Error('进化按钮没有生效');
+  if ((await save()).coins !== evoCoinsBefore) throw new Error('免费进化不应扣金币');
+  if (!await evaluate('document.querySelector(".pet-big-name").textContent.includes("酷拉兽")')) throw new Error('进化后详情页名字没有更新');
+  await click('[data-action="close-modal"]');
+  await sleep(110);
+  await click('.tab-btn[data-tab="stargods"]');
+  await waitFor('.sg-owned-panel');
+  await sleep(130);
+  const equippedCard = await evaluate('(()=>{const s=JSON.parse(localStorage.getItem("weiguang_xunling_save_v1"));const u=s.pets.kula.starGods[0]&&s.pets.kula.starGods[0].uid;const card=Array.from(document.querySelectorAll(".sg-inventory-card")).find(c=>c.dataset.uid===u);return {slotUid:u,found:!!card,flag:card?((card.querySelector(".sg-equipped-flag")||{}).textContent||""):"",isEquipped:!!card&&card.classList.contains("is-equipped"),flagInIcon:!!(card&&card.querySelector(".sg-inventory-icon-wrap .sg-equipped-flag")),equippedCount:document.querySelectorAll(".sg-inventory-card.is-equipped").length,uids:Array.from(document.querySelectorAll(".sg-inventory-card")).map(c=>c.dataset.uid)};})()');
+  if (!equippedCard.found || !equippedCard.flag.includes('已装备') || !equippedCard.isEquipped || !equippedCard.flagInIcon || equippedCard.equippedCount !== 1) throw new Error('星神背包没有在已装备星神的图标上显示标识: ' + JSON.stringify(equippedCard));
+  await screenshot('30-stargod-equipped-hall.png');
+  console.log('new growth, star god hall, elixirs, free evolution and shop UI ok');
+
+  // 首领关 UI：解锁第 4 关（第一章 Boss），检查首领标记、战前横幅、战斗内 BOSS 单位。
+  await evaluate('(()=>{const k="weiguang_xunling_save_v1";const s=JSON.parse(localStorage.getItem(k));s.cleared=[1,2,3];localStorage.setItem(k,JSON.stringify(s));})()');
+  await reload();
+  await click('[data-action="continue"]');
+  await waitFor('.stage-card');
+  const bossCardChip = await evaluate('!!document.querySelector(".stage-card[data-stage=\'4\'] .stage-boss-chip")');
+  if (!bossCardChip) throw new Error('关卡列表没有首领标记');
+  await click('.stage-card[data-stage="4"]');
+  await waitFor('.prep-grid');
+  await sleep(160);
+  if (!await evaluate('!!document.querySelector(".prep-boss") && !!document.querySelector(".enemy-board-cell.is-boss")')) throw new Error('战前准备没有首领横幅或首领标记');
+  const bossPrep = await evaluate(`(()=>{
+    return {
+      rare: (document.querySelector('.prep-rare') || {}).innerText || '',
+      essences: (document.querySelector('.prep-essence-row') || {}).innerText || '',
+      guarantee: (document.querySelector('.prep-guarantee') || {}).innerText || '',
+      vitals: (document.querySelector('.prep-vitals') || {}).innerText || '',
+      boss: (document.querySelector('.prep-boss') || {}).innerText || '',
+      text: (document.querySelector('.prep-modal') || {}).innerText || ''
+    };
+  })()`);
+  for (const want of ['稀有掉落', '紫色星神', '50%', '稀有伙伴', '万众瞩目药', '王者无敌药', '4%', '学习力药水', '20%']) {
+    if (!bossPrep.rare.includes(want)) throw new Error('首领战前没有显示稀有掉落奖励条目: ' + want + ' / ' + bossPrep.rare);
+  }
+  if (!bossPrep.guarantee.includes('首通必掉') || !bossPrep.guarantee.includes('随机星神')) throw new Error('首领关首通没有显示随机星神必掉说明: ' + bossPrep.guarantee);
+  for (const want of ['星元掉落', '小星元', '大星元']) {
+    if (!bossPrep.essences.includes(want)) throw new Error('首领战前没有显示星元奖励: ' + want + ' / ' + bossPrep.essences);
+  }
+  if (!bossPrep.vitals.includes('推荐战力')) throw new Error('首领战前没有显示推荐战力: ' + bossPrep.vitals);
+  if (!bossPrep.boss.includes('荒原巨兽·撒古特') || /单形体首领|整支队伍合力击破它|首领带随从/.test(bossPrep.text)) {
+    throw new Error('首领横幅内容不对: ' + bossPrep.boss);
+  }
+  await screenshot('18-boss-prep.png');
+  await click('[data-action="start-battle"]');
+  await waitFor('.battle-screen');
+  await waitGone('#battle-intro', 4000);
+  await sleep(180);
+  const bossBattle = await evaluate('({boss:!!document.querySelector(".unit.is-boss"),ribbon:!!document.querySelector(".boss-ribbon"),playerFirst:document.querySelector("#battle-arena .battle-field").classList.contains("player-field")})');
+  if (!bossBattle.boss || !bossBattle.ribbon || !bossBattle.playerFirst) throw new Error('Boss 战斗 UI 不完整: ' + JSON.stringify(bossBattle));
+  await screenshot('19-boss-battle.png');
+  await click('[data-action="battle-skip"]');
+  await waitBattleResult(6000);
+  if (await evaluate('!!document.querySelector("#growth-root .growth-overlay")')) {
+    await waitFor('.growth-popup-card');
+    await sleep(100);
+    await dismissGrowth();
+  }
+  await click('[data-action="battle-continue"]');
+  await waitFor('.stage-card');
+  await sleep(150);
+  console.log('boss stage UI ok');
+
+  if (errors.length) {
+    console.error('BROWSER ERRORS:');
+    errors.slice(0, 20).forEach(e => console.error(' - ' + e));
+    throw new Error('浏览器控制台出现错误');
+  }
+  console.log('ALL BROWSER CHECKS PASSED');
+  ws.close();
+}
+
+main().catch(err => {
+  console.error(err.stack || err);
+  process.exit(1);
+});

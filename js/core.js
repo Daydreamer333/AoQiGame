@@ -1,0 +1,2813 @@
+/*
+ * 微光驯灵录 - 规则内核
+ * 无依赖；浏览器里挂到 window.AQ，Node 里可以 require。
+ *
+ * 规则口径见 RULES.md。这里只负责数据、战斗和养成计算，不碰 DOM。
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.AQ = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // 基础常量
+  // ---------------------------------------------------------------------------
+
+  const VERSION = 1;
+  const SAVE_KEY = 'weiguang_xunling_save_v1';
+  const STAT_KEYS = ['hp', 'patk', 'matk', 'pdef', 'mdef', 'satk', 'sdef', 'spd'];
+  const LEARN_KEYS = ['hp', 'patk', 'matk', 'pdef', 'mdef', 'satk', 'sdef'];
+  const STAT_LABEL = {
+    hp: '生命', patk: '物攻', matk: '魔攻', pdef: '物防',
+    mdef: '魔防', satk: '超攻', sdef: '超防', spd: '速度'
+  };
+  const ELEMENT_LABEL = { fire: '火', water: '水', grass: '草', light: '光', dark: '暗' };
+  const ROLE_LABEL = { attacker: '输出', tank: '肉盾', support: '辅助', control: '控制' };
+  const ATK_LABEL = { patk: '物攻', matk: '魔攻' };
+  const ELEMENT_BEATS = {
+    fire: ['grass'],
+    grass: ['water'],
+    water: ['fire'],
+    light: ['dark'],
+    dark: ['light']
+  };
+  const ELEMENT_COLOR = {
+    fire: '#ff814b', water: '#4bb8ff', grass: '#77d66b',
+    light: '#ffd76a', dark: '#b28cff'
+  };
+  // 经典精灵的原系别用于技能弹道/命中特效配色；五属性仍决定克制关系。
+  const VFX_COLOR = {
+    fire: '#ff7a45', water: '#4bb8ff', grass: '#7ed957', light: '#ffd76a', dark: '#b28cff',
+    lightning: '#ffe066', wind: '#8fe3c2', ice: '#9fe8ff', earth: '#d6a35c', martial: '#ff9b6a',
+    metal: '#b9c7d6', food: '#ffb35c', dragon: '#ffcf5a', normal: '#e8e1c8', psychic: '#d18cff'
+  };
+
+  const MAX_LEVEL_BASE = 20;
+  const MAX_LEVEL_EVOLVED = 40;
+  const MAX_STAR = 5;
+  const MAX_SKILL = 5;
+  const MAX_TALENT = 100;
+  const MAX_LEARNING_TOTAL = 510;
+  const MAX_LEARNING_STAT = 255;
+  const EVOLVE_LEVEL = 12;
+  const EVOLVE_COST = { coins: 300, starDust: 2 };
+  const MAX_BATTLE_STEPS = 600;
+  const BOSS_SUPER_MULT = 2.5;
+  const BOSS_NO_DAMAGE_SUPER_MULT = 2.2;
+
+  const STAR_COST = {
+    2: { coins: 100, starDust: 2 },
+    3: { coins: 220, starDust: 3 },
+    4: { coins: 380, starDust: 5 },
+    5: { coins: 600, starDust: 8 }
+  };
+  const SKILL_COST = {
+    2: { coins: 80, skillBook: 1 },
+    3: { coins: 140, skillBook: 2 },
+    4: { coins: 220, skillBook: 3 },
+    5: { coins: 320, skillBook: 4 }
+  };
+
+  // ---------------------------------------------------------------------------
+  // 阵型：可用格来自 2013-09 的阵型解析；效果数值是 Demo 数据
+  // ---------------------------------------------------------------------------
+
+  const FORMATION_ORDER = ['block', 'pdef', 'mage', 'phys', 'super', 'crit', 'dodge'];
+  const FORMATIONS = {
+    block: {
+      key: 'block', name: '格挡阵', slots: [2, 4, 5, 6, 8],
+      effectText: '格挡率 +10%', bonus: { block: 0.10 }
+    },
+    pdef: {
+      key: 'pdef', name: '物防阵', slots: [1, 3, 4, 6, 8],
+      effectText: '物防 +10%', bonus: { pdefPct: 0.10 }
+    },
+    mage: {
+      key: 'mage', name: '魔攻阵', slots: [1, 4, 5, 6, 9],
+      effectText: '魔攻 +10%', bonus: { matkPct: 0.10 }
+    },
+    phys: {
+      key: 'phys', name: '物攻阵', slots: [1, 4, 5, 8, 9],
+      effectText: '物攻 +10%', bonus: { patkPct: 0.10 }
+    },
+    super: {
+      key: 'super', name: '超攻阵', slots: [1, 2, 3, 5, 8],
+      effectText: '超攻 +10%', bonus: { satkPct: 0.10 }
+    },
+    crit: {
+      key: 'crit', name: '暴击阵', slots: [2, 3, 4, 6, 7],
+      effectText: '暴击率 +10%', bonus: { crit: 0.10 }
+    },
+    dodge: {
+      key: 'dodge', name: '闪避阵', slots: [2, 4, 6, 7, 9],
+      effectText: '闪避率 +10%', bonus: { dodge: 0.10 }
+    }
+  };
+
+  // 九宫格在界面里的显示顺序（和早期截图一致）
+  const GRID_ROWS = [[7, 4, 1], [8, 5, 2], [9, 6, 3]];
+  const LANE_LABEL = ['上路', '中路', '下路'];
+
+  const RARITY_ORDER = ['common', 'rare', 'epic'];
+  const RARITY_INFO = {
+    common: { label: '常见', statMult: 1.00, color: '#9cb2c4' },
+    rare: { label: '稀有', statMult: 1.05, color: '#62d6e8' },
+    epic: { label: '史诗', statMult: 1.10, color: '#f4c964' }
+  };
+
+  // ---------------------------------------------------------------------------
+  // 天赋阶段、星神与学习力/天赋药水
+  // ---------------------------------------------------------------------------
+
+  const TALENT_TIERS = [
+    { key: 'trash', name: '一无是处', min: 0 },
+    { key: 'common', name: '十分常见', min: 20 },
+    { key: 'uncommon', name: '百里挑一', min: 40 },
+    { key: 'rare', name: '千载难逢', min: 55 },
+    { key: 'peerless', name: '万众瞩目', min: 70 },
+    { key: 'king', name: '王者无敌', min: 88 }
+  ];
+  const TALENT_TIER_MID = [10, 30, 47, 62, 78, 94];
+  // 天赋改造每次金币一致；低阶段提升更大，高阶段更难。
+  const TALENT_REROLL_COST = 150;
+  const TALENT_REROLL_COSTS = [TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST];
+  const TALENT_PITY_LIMIT = 5;
+  const LEARNING_POTION_GAIN = 30;
+  const PEERLESS_TALENT_FLOOR = 72;
+  const KING_TALENT_FLOOR = 100;
+
+  // 每只宠物 3 个星神槽：初始 1 个，Lv.15 / Lv.25 解锁剩下两个。
+  const STAR_GOD_SLOT_LEVELS = [1, 15, 25];
+  const STAR_GOD_DRAW_COST = 500;
+  const STAR_GOD_TEN_DRAW_COST = 4500;
+  // 星元数值采用奥奇传说页游星神配置：小星元 100、大星元 500、无敌星元 3840。
+  const STAR_ESSENCES = [
+    { id: 'small', name: '小星元', exp: 100, desc: '使用后增加 100 点星神经验。' },
+    { id: 'big', name: '大星元', exp: 500, desc: '使用后增加 500 点星神经验。' },
+    { id: 'invincible', name: '无敌星元', exp: 3840, desc: '使用后增加 3,840 点星神经验。' }
+  ];
+  const STAR_ESSENCE_BY_ID = {};
+  STAR_ESSENCES.forEach(e => { STAR_ESSENCE_BY_ID[e.id] = e; });
+  // 星神从 Lv.1 升到下一级所需经验按当前等级线性增长：500 / 1000 / 1500…
+  const STAR_GOD_EXP_STEP = 500;
+
+  // 1:1 采用 2014-03《奥奇传说紫色星神大全》截图中的 14 种紫色星神。
+  // 统一最高 3 级；Lv.3 达到原版满级效果，Lv.1 / Lv.2 按满级值线性分配（整数四舍五入）。
+  const STAR_GODS = [
+    { id: 'longlife', name: '长生诀', effect: 'hp', maxBonus: 2000, maxLevel: 3, desc: 'Lv.3 满级：生命 +2,000。' },
+    { id: 'glow', name: '荧光闪烁', effect: 'dodge', maxBonus: 0.12, maxLevel: 3, desc: 'Lv.3 满级：闪避率 +12%。' },
+    { id: 'hundred', name: '百发百中', effect: 'hit', maxBonus: 0.24, maxLevel: 3, desc: 'Lv.3 满级：命中率 +24%。' },
+    { id: 'body', name: '霸体', effect: 'block', maxBonus: 0.18, maxLevel: 3, desc: 'Lv.3 满级：格挡率 +18%。' },
+    { id: 'lucky', name: '幸运到爆', effect: 'crit', maxBonus: 0.18, maxLevel: 3, desc: 'Lv.3 满级：暴击率 +18%。' },
+    { id: 'warsaint', name: '战圣', effect: 'patk', maxBonus: 1050, maxLevel: 3, desc: 'Lv.3 满级：物攻 +1,050。' },
+    { id: 'magicemp', name: '魔皇', effect: 'matk', maxBonus: 1050, maxLevel: 3, desc: 'Lv.3 满级：魔攻 +1,050。' },
+    { id: 'starmoon', name: '星月辉煌', effect: 'satk', maxBonus: 1050, maxLevel: 3, desc: 'Lv.3 满级：超攻 +1,050。' },
+    { id: 'aura', name: '霸气', effect: 'startRage', maxBonus: 40, maxLevel: 3, desc: 'Lv.3 满级：起始气势 +40。' },
+    { id: 'immortalshield', name: '不朽神盾', effect: 'pdef', maxBonus: 950, maxLevel: 3, desc: 'Lv.3 满级：物防 +950。' },
+    { id: 'taboo', name: '禁忌领域', effect: 'mdef', maxBonus: 950, maxLevel: 3, desc: 'Lv.3 满级：魔防 +950。' },
+    { id: 'invincible', name: '无敌防御', effect: 'sdef', maxBonus: 950, maxLevel: 3, desc: 'Lv.3 满级：超防 +950。' },
+    { id: 'unyielding', name: '刚武不屈', effect: 'critResist', maxBonus: 0.30, maxLevel: 3, desc: 'Lv.3 满级：防暴率 +30%。' },
+    { id: 'worldbreaker', name: '破尽天下', effect: 'breakChance', maxBonus: 0.30, maxLevel: 3, desc: 'Lv.3 满级：破击率 +30%。' }
+  ];
+  const STAR_GOD_BY_ID = {};
+  STAR_GODS.forEach(g => { STAR_GOD_BY_ID[g.id] = g; });
+
+  function starGodValueAt(god, level) {
+    if (!god) return 0;
+    const lv = clamp(Math.floor(Number(level) || 1), 1, god.maxLevel);
+    const raw = god.maxBonus * lv / god.maxLevel;
+    return god.maxBonus < 1 ? Math.round(raw * 10000) / 10000 : Math.round(raw);
+  }
+
+  function emptyStarEssence() {
+    const out = {};
+    STAR_ESSENCES.forEach(e => { out[e.id] = 0; });
+    return out;
+  }
+
+  function ensureStarEssenceState(state) {
+    if (!state.starEssence || typeof state.starEssence !== 'object') state.starEssence = {};
+    STAR_ESSENCES.forEach(e => {
+      state.starEssence[e.id] = Math.max(0, Math.floor(Number(state.starEssence[e.id]) || 0));
+    });
+    return state.starEssence;
+  }
+
+  function addStarEssence(state, essenceId, count) {
+    if (!STAR_ESSENCE_BY_ID[essenceId]) return false;
+    ensureStarEssenceState(state);
+    const n = Math.floor(Number(count) || 0);
+    if (n <= 0) return false;
+    state.starEssence[essenceId] += n;
+    return true;
+  }
+
+  function starEssenceOwned(state, essenceId) {
+    return Math.max(0, Math.floor(Number(state && state.starEssence && state.starEssence[essenceId]) || 0));
+  }
+
+  function starGodExpNeeded(level) {
+    return STAR_GOD_EXP_STEP * Math.max(1, Math.floor(Number(level) || 1));
+  }
+
+  function starGodBonuses(equipped) {
+    const flat = {};
+    STAT_KEYS.forEach(k => { flat[k] = 0; });
+    const out = {
+      flat,
+      hitChance: 0, dodgeChance: 0, blockChance: 0, critChance: 0,
+      critResist: 0, breakChance: 0, startRage: 0
+    };
+    (equipped || []).forEach(item => {
+      if (!item || !item.id) return;
+      const god = STAR_GOD_BY_ID[item.id];
+      if (!god) return;
+      const value = starGodValueAt(god, item.level);
+      if (Object.prototype.hasOwnProperty.call(flat, god.effect)) flat[god.effect] += value;
+      else if (god.effect === 'hit') out.hitChance += value;
+      else if (god.effect === 'dodge') out.dodgeChance += value;
+      else if (god.effect === 'block') out.blockChance += value;
+      else if (god.effect === 'crit') out.critChance += value;
+      else if (god.effect === 'critResist') out.critResist += value;
+      else if (god.effect === 'breakChance') out.breakChance += value;
+      else if (god.effect === 'startRage') out.startRage += value;
+    });
+    return out;
+  }
+
+  function starGodPowerBonus(equipped) {
+    const b = starGodBonuses(equipped);
+    return Math.round(
+      (b.hitChance + b.dodgeChance + b.blockChance + b.critChance + b.critResist + b.breakChance) * 10000 +
+      b.startRage * 15
+    );
+  }
+
+  function talentScore(petState) {
+    if (!petState || !petState.talents) return 0;
+    const sum = STAT_KEYS.reduce((s, k) => s + (Number(petState.talents[k]) || 0), 0);
+    return Math.round(sum / STAT_KEYS.length);
+  }
+
+  function talentTierIndexForScore(score) {
+    let idx = 0;
+    TALENT_TIERS.forEach((t, i) => { if (score >= t.min) idx = i; });
+    return idx;
+  }
+
+  function talentTierIndex(petState) {
+    return talentTierIndexForScore(talentScore(petState));
+  }
+
+  function talentTierName(petState) {
+    return TALENT_TIERS[talentTierIndex(petState)].name;
+  }
+
+  function initialTalents(petId, source, rarity) {
+    let tierIndex;
+    if (source === 'starter') tierIndex = 2;        // 百里挑一
+    else if (source === 'boss') tierIndex = 3;      // 千载难逢
+    else if (source === 'shop') tierIndex = rarity === 'epic' ? 3 : (rarity === 'rare' ? 2 : 1);
+    else tierIndex = 1;                             // 小怪掉落：十分常见
+    const mid = TALENT_TIER_MID[tierIndex];
+    const offsets = [-7, -5, -3, -1, 1, 3, 5, 7];
+    const rng = mulberry32(hashSeed('talent-' + petId + '-' + tierIndex));
+    for (let i = offsets.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [offsets[i], offsets[j]] = [offsets[j], offsets[i]];
+    }
+    const talents = {};
+    STAT_KEYS.forEach((k, i) => { talents[k] = clamp(mid + offsets[i], 0, 100); });
+    return talents;
+  }
+
+  function rarityOf(petId) {
+    return (PETS[petId] && PETS[petId].rarity) || 'common';
+  }
+
+  // ---------------------------------------------------------------------------
+  // 经典名册：80 条奥奇传说早期精灵线（154 个形态）
+  // 形态名、技能名与特效原文来自 100bt 早期图鉴页（见 js/classic_data.js 与 README/RULES）。
+  // 数值、五属性映射与技能动作由本作规则适配；形态立绘位于 assets/pets/。
+  // ---------------------------------------------------------------------------
+
+  const CLASSIC = (typeof module === 'object' && module.exports && typeof require === 'function')
+    ? require('./classic_data.js')
+    : ((typeof globalThis !== 'undefined' ? globalThis : window).AQ_CLASSIC || null);
+  if (!CLASSIC || !Array.isArray(CLASSIC.roster)) throw new Error('缺少 js/classic_data.js：请确认它在 core.js 之前加载。');
+
+  const PETS = {};
+  const PET_ORDER = [];
+  const STARTERS = (CLASSIC.starters || ['kula', 'baobao', 'lanlan']).slice();
+  const EXTRA_PET_IDS = [];
+  const EXTRA_STAGE_UNLOCK_ORDER = [
+    'huolima', 'lanbodi', 'miqilin', 'lingfeng', 'jifeng', 'lanyu',
+    'luobotu', 'xiongmao', 'huahudie', 'mumu', 'huwang', 'xingge',
+    'akalis', 'shenglong', 'shiwang', 'busixing', 'lanlong', 'chinian',
+    'qinglong', 'zhuque', 'baihu', 'qilin', 'xuanwu', 'dishi'
+  ];
+  const EXTRA_SHOP_IDS = [];
+  const STAGE_PET_UNLOCKS = {
+    2: { petId: 'taige', level: 4 },
+    4: { petId: 'sagu', level: 6 },
+    6: { petId: 'dangdang', level: 8 },
+    8: { petId: 'xingchen', level: 10 },
+    10: { petId: 'xiaoyou', level: 13 },
+    12: { petId: 'faerma', level: 16 }
+  };
+
+  (function buildClassicRoster() {
+    CLASSIC.roster.forEach(spec => {
+      const forms = spec.forms.map(f => Object.assign({}, f));
+      const p = {
+        id: spec.id,
+        group: spec.group || '经典',
+        name: spec.name,
+        evolvedName: spec.evolvedName || spec.name,
+        noEvolution: !!spec.noEvolution || forms.length < 2,
+        element: spec.element,
+        originElement: spec.originElement,
+        role: spec.role,
+        atkType: spec.atkType,
+        rarity: spec.rarity || 'common',
+        motion: spec.motion || 'melee',
+        vfx: spec.vfx || 'normal',
+        flavor: spec.flavor || '',
+        look: spec.look,
+        base: spec.base,
+        growth: spec.growth,
+        learningPlan: spec.learningPlan,
+        forms,
+        chain: spec.chain || [],
+        originEffects: spec.originEffects || null,
+        art: spec.art || '',
+        artEvolved: spec.artEvolved || '',
+        sources: spec.sources || [],
+        shopPrice: spec.shopPrice || 500,
+        // 兼容旧调用点：默认取初始形态
+        normalName: forms[0].normalName,
+        superName: forms[0].superName,
+        passiveName: forms[0].passiveName,
+        normalDesc: forms[0].normalDesc,
+        superDesc: forms[0].superDesc,
+        passiveDesc: forms[0].passiveDesc,
+        normalOp: forms[0].normalOp,
+        superOp: forms[0].superOp,
+        passiveOp: forms[0].passiveOp
+      };
+      if (PETS[p.id]) throw new Error('重复的精灵 id: ' + p.id);
+      PETS[p.id] = p;
+      PET_ORDER.push(p.id);
+      if (!STARTERS.includes(p.id)) EXTRA_PET_IDS.push(p.id);
+    });
+    if (PET_ORDER.length !== 80) throw new Error('经典名册数量应为 80 条精灵线，当前 ' + PET_ORDER.length);
+    STARTERS.forEach(id => { if (!PETS[id]) throw new Error('初始伙伴不存在: ' + id); });
+    EXTRA_STAGE_UNLOCK_ORDER.forEach(id => { if (!PETS[id]) throw new Error('首通伙伴不存在: ' + id); });
+    PET_ORDER.forEach(id => {
+      if (!STARTERS.includes(id) && !EXTRA_STAGE_UNLOCK_ORDER.includes(id) && !Object.values(STAGE_PET_UNLOCKS).some(u => u.petId === id)) {
+        EXTRA_SHOP_IDS.push(id);
+      }
+    });
+  })();
+
+  // ---------------------------------------------------------------------------
+  // 关卡：沿用原 36 关骨架，敌方换成 80 条经典精灵线；数值是 Demo 平衡数据
+  // ---------------------------------------------------------------------------
+
+  const STAGES = [
+    {
+      id: 1, chapter: 1, chapterName: '初火原野', name: '青芽草坡', recommended: 1,
+      formation: 'block',
+      enemies: [{ petId: 'ember', slot: 5, level: 1, scale: 0.72 }]
+    },
+    {
+      id: 2, chapter: 1, chapterName: '初火原野', name: '溪谷双影', recommended: 3,
+      formation: 'block',
+      enemies: [
+        { petId: 'cinder', slot: 2, level: 2, scale: 0.82 },
+        { petId: 'bubble', slot: 5, level: 2, scale: 0.82 }
+      ]
+    },
+    {
+      id: 3, chapter: 1, chapterName: '初火原野', name: '岩台哨兵', recommended: 5,
+      formation: 'phys',
+      enemies: [
+        { petId: 'cinder', slot: 4, level: 3, scale: 0.9 },
+        { petId: 'ember', slot: 5, level: 3, scale: 0.9 },
+        { petId: 'bubble', slot: 8, level: 2, scale: 0.9 }
+      ]
+    },
+    {
+      id: 4, chapter: 1, chapterName: '初火原野', name: '荒原追逐', recommended: 6,
+      formation: 'crit',
+      enemies: [
+        { petId: 'thorn', slot: 2, level: 4, scale: 0.92 },
+        { petId: 'ember', slot: 4, level: 4, scale: 0.92 },
+        { petId: 'bubble', slot: 6, level: 3, scale: 0.92 }
+      ]
+    },
+    {
+      id: 5, chapter: 2, chapterName: '潮风峡湾', name: '潮声回廊', recommended: 7,
+      formation: 'block',
+      enemies: [
+        { petId: 'tideguard', slot: 2, level: 5, scale: 0.94 },
+        { petId: 'bubble', slot: 4, level: 5, scale: 0.94 },
+        { petId: 'sprout', slot: 6, level: 4, scale: 0.94 },
+        { petId: 'cinder', slot: 8, level: 4, scale: 0.94 }
+      ]
+    },
+    {
+      id: 6, chapter: 2, chapterName: '潮风峡湾', name: '风鳍守望', recommended: 9,
+      formation: 'super',
+      enemies: [
+        { petId: 'cinder', slot: 2, level: 6, scale: 0.95 },
+        { petId: 'tideguard', slot: 5, level: 6, scale: 0.95 },
+        { petId: 'bubble', slot: 3, level: 5, scale: 0.95 },
+        { petId: 'thorn', slot: 8, level: 5, scale: 0.95 }
+      ]
+    },
+    {
+      id: 7, chapter: 2, chapterName: '潮风峡湾', name: '流萤苔原', recommended: 10,
+      formation: 'mage',
+      enemies: [
+        { petId: 'sprout', slot: 1, level: 7, scale: 0.97 },
+        { petId: 'dawn', slot: 4, level: 6, scale: 0.97 },
+        { petId: 'thorn', slot: 5, level: 6, scale: 0.97 },
+        { petId: 'bubble', slot: 9, level: 6, scale: 0.97 }
+      ]
+    },
+    {
+      id: 8, chapter: 2, chapterName: '潮风峡湾', name: '晨星高台', recommended: 12,
+      formation: 'crit',
+      enemies: [
+        { petId: 'dawn', slot: 2, level: 7, scale: 0.98 },
+        { petId: 'shade', slot: 3, level: 7, scale: 0.98 },
+        { petId: 'ember', slot: 4, level: 7, scale: 0.98 },
+        { petId: 'cinder', slot: 6, level: 6, scale: 0.98 }
+      ]
+    },
+    {
+      id: 9, chapter: 3, chapterName: '暮影遗迹', name: '暮色石门', recommended: 14,
+      formation: 'block',
+      enemies: [
+        { petId: 'shade', slot: 2, level: 8, scale: 0.97 },
+        { petId: 'mira', slot: 4, level: 8, scale: 0.97 },
+        { petId: 'cinder', slot: 6, level: 8, scale: 0.97 },
+        { petId: 'bubble', slot: 8, level: 7, scale: 0.97 }
+      ]
+    },
+    {
+      id: 10, chapter: 3, chapterName: '暮影遗迹', name: '暗影回廊', recommended: 16,
+      formation: 'dodge',
+      enemies: [
+        { petId: 'shade', slot: 2, level: 10, scale: 0.93 },
+        { petId: 'mira', slot: 4, level: 9, scale: 0.93 },
+        { petId: 'tideguard', slot: 6, level: 9, scale: 0.93 },
+        { petId: 'thorn', slot: 7, level: 9, scale: 0.93 },
+        { petId: 'dawn', slot: 9, level: 8, scale: 0.93 }
+      ]
+    },
+    {
+      id: 11, chapter: 3, chapterName: '暮影遗迹', name: '残月之台', recommended: 18,
+      formation: 'crit',
+      enemies: [
+        { petId: 'mira', slot: 2, level: 11, scale: 0.95 },
+        { petId: 'shade', slot: 3, level: 11, scale: 0.95 },
+        { petId: 'dawn', slot: 4, level: 10, scale: 0.95 },
+        { petId: 'tideguard', slot: 6, level: 10, scale: 0.95 },
+        { petId: 'cinder', slot: 7, level: 10, scale: 0.95 }
+      ]
+    },
+    {
+      id: 12, chapter: 3, chapterName: '暮影遗迹', name: '星火之台', recommended: 20,
+      formation: 'dodge',
+      enemies: [
+        { petId: 'cinder', slot: 2, level: 13, scale: 1.02 },
+        { petId: 'tideguard', slot: 4, level: 13, scale: 1.02 },
+        { petId: 'shade', slot: 6, level: 13, scale: 1.02 },
+        { petId: 'mira', slot: 7, level: 12, scale: 1.02 },
+        { petId: 'dawn', slot: 9, level: 12, scale: 1.02 }
+      ]
+    }
+  ];
+
+  // 第 1–12 关保留原关卡结构，敌方换成经典精灵；第 4 章起从完整名册抽取。
+  const OLD_STAGE_PET_MAP = {
+    ember: 'baobao', bubble: 'lanlan', sprout: 'mumu', cinder: 'sagu', tideguard: 'dangdang',
+    thorn: 'jiachong', dawn: 'xingchen', shade: 'xiuer', mira: 'faerma'
+  };
+  STAGES.forEach(stage => {
+    stage.enemies.forEach(e => { if (OLD_STAGE_PET_MAP[e.petId]) e.petId = OLD_STAGE_PET_MAP[e.petId]; });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 新章节：第 4-7 章，共 24 关。敌方队伍从完整名册中按定位抽取，关卡逐个变强。
+  // ---------------------------------------------------------------------------
+
+  (function buildHighStages() {
+    const chapters = [
+      {
+        id: 4, name: '霜星高原', stageList: [
+          ['霜线边哨', '高原边缘的哨塔亮起微光，寒气里藏着第一道考验。'],
+          ['雪凇林道', '挂满霜凇的林道上，敌人的脚步声被雪放得很轻。'],
+          ['冻风栈桥', '木板在风里轻响，站稳脚跟再往前。'],
+          ['极光冰湖', '湖面倒映着极光，也倒映着即将出手的对手。'],
+          ['白夜祭坛', '这里没有真正的夜，只有被祭坛照亮的雪。'],
+          ['寒星主峰', '霜星高原的最高处，主峰守卫已经列阵。']
+        ]
+      },
+      {
+        id: 5, name: '苍穹回廊', stageList: [
+          ['浮云阶', '石阶悬在云上，抬头只能看见更远的风。'],
+          ['雷鼓云台', '云层深处传来鼓点，像雷霆在催促来者。'],
+          ['风眼回廊', '回廊中央安静得反常，风都绕着这里走。'],
+          ['群星栈道', '脚下是星，身旁也是星，别在光里迷路。'],
+          ['天穹试炼', '试炼没有退路，只有越来越默契的对手。'],
+          ['日轮机库', '旧日的日轮还在转动，机库守卫守在光里。']
+        ]
+      },
+      {
+        id: 6, name: '星海裂隙', stageList: [
+          ['裂隙入口', '天空裂开一道细缝，星屑从缝隙里落下来。'],
+          ['镜星海', '海面像一面镜子，每个倒影都在看着你。'],
+          ['引力环带', '脚步变重了，但前方没有停下来的理由。'],
+          ['陨星断层', '断裂的星岩漂浮着，每一块都写满旧日回声。'],
+          ['幻星长廊', '长廊里的星星忽明忽暗，真假难辨。'],
+          ['星核熔炉', '整片裂隙的热量都汇集在熔炉深处。']
+        ]
+      },
+      {
+        id: 7, name: '终焉星庭', stageList: [
+          ['终焉门廊', '门廊尽头是最后一章，门内的星光不再温柔。'],
+          ['回响星海', '每一场战斗的回响，都在这里重新汇聚。'],
+          ['万灵长阶', '长阶上站着无数熟悉的身影，它们曾与你并肩。'],
+          ['星庭回廊', '星庭的回廊没有尽头，只有不断出现的守卫。'],
+          ['王座前庭', '王座已近在眼前，最后的守卫守在门前。'],
+          ['星陨王座', '所有星光汇聚于此。击败王座守卫，完成这段旅程。']
+        ]
+      }
+    ];
+    const recs = [21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 34, 35, 35, 36, 36, 37, 37, 38, 38, 39, 40];
+    const formationCycle = ['pdef', 'phys', 'mage', 'super', 'crit', 'dodge'];
+    const pool = PET_ORDER.filter(id => !STARTERS.includes(id));
+    const rolePool = {
+      attacker: pool.filter(id => PETS[id].role === 'attacker'),
+      tank: pool.filter(id => PETS[id].role === 'tank'),
+      support: pool.filter(id => PETS[id].role === 'support'),
+      control: pool.filter(id => PETS[id].role === 'control')
+    };
+    function pick(poolArr, start, count) {
+      const out = [];
+      for (let i = 0; i < count; i++) out.push(poolArr[(start + i) % poolArr.length]);
+      return out;
+    }
+    let n = 0;
+    chapters.forEach(ch => {
+      ch.stageList.forEach(([name, blurb], localIndex) => {
+        const id = 13 + n;
+        const rec = recs[n];
+        const formationKey = formationCycle[n % formationCycle.length];
+        const slots = FORMATIONS[formationKey].slots.slice().sort((a, b) => a - b);
+        const attackers = pick(rolePool.attacker, n * 2, 2);
+        const tank = pick(rolePool.tank, n, 1)[0];
+        const support = pick(rolePool.support, n * 2, 1)[0];
+        const control = pick(rolePool.control, n * 2, 1)[0];
+        const team = [tank, attackers[0], attackers[1], support, control];
+        // 新章节敌方的养成度分四档递增。目标战力对齐“正常推关的五人队”，
+        // 再用 scale 做最后的小数级微调，避免某关战力突然翻倍。
+        let enemyStar, enemyTalent;
+        if (id <= 18) { enemyStar = 3; enemyTalent = 35 + (id - 13) * 5; }
+        else if (id <= 24) { enemyStar = 4; enemyTalent = 60 + (id - 19) * 5; }
+        else if (id <= 30) { enemyStar = 5; enemyTalent = 70 + (id - 25) * 5; }
+        else { enemyStar = 5; enemyTalent = 100; }
+        const targetPowers = [12505, 13113, 14051, 14879, 15760, 16681, 17722, 18690, 19741, 21000, 22096, 23258, 24661, 25913, 26976, 28081, 29224, 30395, 31040, 31696, 32350, 33129, 33908, 34116];
+        const enemySkillLevel = id <= 24 ? 2 : (id <= 30 ? 3 : 4);
+        const rawEnemies = team.map((petId, i) => {
+          const p = PETS[petId];
+          return {
+            petId, slot: slots[i], level: rec, star: enemyStar, talent: enemyTalent,
+            evolved: rec > MAX_LEVEL_BASE, skillLevel: enemySkillLevel,
+            learning: p.learningPlan ? { ...p.learningPlan } : emptyLearning()
+          };
+        });
+        let unscaledPower = 0;
+        rawEnemies.forEach(e => {
+          // 升星倍率已经合并进 enemyMember 的 scale；这里按同一个口径计算基准战力。
+          unscaledPower += powerWithFormation(e.petId, enemyMember({ ...e, scale: 1 }), formationKey);
+        });
+        // 难度系数：让后期敌方战力略高于“正常满培养五人队”，需要选阵和适度重复挑战。
+        const scale = unscaledPower > 0 ? (targetPowers[n] * 1.22) / unscaledPower : 1;
+        const enemies = rawEnemies.map(e => ({ ...e, scale: Math.round(scale * 1000) / 1000 }));
+        STAGES.push({
+          id, chapter: ch.id, chapterName: ch.name, name, blurb, recommended: rec,
+          formation: formationKey, enemies
+        });
+        n++;
+      });
+    });
+
+    EXTRA_STAGE_UNLOCK_ORDER.forEach((petId, i) => {
+      const stage = STAGES.find(s => s.id === 13 + i);
+      const level = clamp(stage.recommended - 2, 13, MAX_LEVEL_EVOLVED);
+      STAGE_PET_UNLOCKS[13 + i] = {
+        petId,
+        level,
+        evolved: level > MAX_LEVEL_BASE && !PETS[petId].noEvolution
+      };
+    });
+  })();
+
+  // ---------------------------------------------------------------------------
+  // 章节首领：每章最后一关都是 Boss 关。
+  // 奇数章（1、3、5、7）为单形体 Boss；偶数章（2、4、6）为 Boss + 小怪。
+  // 单形体 Boss 的总战力与原本五只守关队大致持平，再通过实战模拟调平。
+  // ---------------------------------------------------------------------------
+
+  (function applyBossStages() {
+    function makeSoloBoss(stageId, spec) {
+      const stage = STAGES.find(s => s.id === stageId);
+      const oldPower = enemyPowerFor(stage);
+      const boss = {
+        petId: spec.petId, slot: 5, level: spec.level, star: 1,
+        talent: spec.talent, evolved: spec.evolved, skillLevel: spec.skillLevel,
+        attackScale: spec.attackScale == null ? 1 : spec.attackScale,
+        learning: { ...PETS[spec.petId].learningPlan },
+        isBoss: true, bossName: spec.bossName, bossTitle: spec.bossTitle
+      };
+      const unscaled = powerWithFormation(boss.petId, enemyMember(boss), 'block');
+      boss.scale = unscaled > 0 ? Math.round(oldPower * (spec.powerFactor == null ? 1 : spec.powerFactor) / unscaled * 1000) / 1000 : 1;
+      stage.formation = 'block';
+      stage.enemies = [boss];
+      stage.isBossStage = true;
+      stage.bossMode = 'solo';
+    }
+    function markBossAdds(stageId, petId, spec) {
+      const stage = STAGES.find(s => s.id === stageId);
+      let boss = stage.enemies.find(e => e.petId === petId);
+      if (!boss) {
+        // 高章节队伍由名册按定位抽取，若本次没有抽到首领精灵，
+        // 把最后一名随从替换成首领，保证章末关一定出现指定首领。
+        boss = stage.enemies[stage.enemies.length - 1];
+        if (!boss) return;
+        boss.petId = petId;
+        boss.level = spec.level;
+        boss.evolved = !!spec.evolved;
+        boss.skillLevel = spec.skillLevel;
+        boss.learning = { ...PETS[petId].learningPlan };
+        boss.scale = spec.scale;
+      }
+      Object.assign(boss, {
+        level: spec.level, star: spec.star, talent: spec.talent,
+        evolved: spec.evolved == null ? boss.level > MAX_LEVEL_BASE : !!spec.evolved,
+        skillLevel: spec.skillLevel, scale: spec.scale,
+        attackScale: spec.attackScale == null ? 1 : spec.attackScale,
+        isBoss: true, bossName: spec.bossName, bossTitle: spec.bossTitle
+      });
+      boss.learning = { ...PETS[petId].learningPlan };
+      stage.isBossStage = true;
+      stage.bossMode = 'withAdds';
+    }
+
+    // 章末 4 / 8 / 12 在原 12 关骨架上指定。
+    makeSoloBoss(4, { petId: 'sagu', level: 6, star: 2, talent: 20, evolved: false, skillLevel: 2, powerFactor: 1.15, attackScale: 1.5, bossName: '荒原巨兽·撒古特', bossTitle: '第一章首领' });
+    markBossAdds(8, 'xiuer', { level: 9, star: 2, talent: 20, evolved: false, skillLevel: 2, scale: 1.02, attackScale: 1.15, bossName: '晨星守卫·修尔', bossTitle: '第二章首领' });
+    markBossAdds(12, 'faerma', { level: 15, star: 2, talent: 30, evolved: false, skillLevel: 2, scale: 1.06, attackScale: 1.15, bossName: '星火祭司·法尔玛', bossTitle: '第三章首领' });
+
+    // 第 4–7 章的章末。
+    makeSoloBoss(18, { petId: 'dangdang', level: 28, star: 4, talent: 70, evolved: true, skillLevel: 3, powerFactor: 1.1, attackScale: 3.4, bossName: '寒星领主·当当', bossTitle: '第四章首领' });
+    markBossAdds(24, 'guiwang', { level: 34, star: 4, talent: 100, evolved: true, skillLevel: 4, scale: 1.02, attackScale: 1.15, bossName: '日轮机皇·万圣鬼王', bossTitle: '第五章首领' });
+    makeSoloBoss(30, { petId: 'anying', level: 37, star: 5, talent: 100, evolved: true, skillLevel: 4, powerFactor: 1.1, attackScale: 3.1, bossName: '星海暗皇·暗影大帝', bossTitle: '第六章首领' });
+    markBossAdds(36, 'zhuque', { level: 40, star: 5, talent: 100, evolved: true, skillLevel: 4, scale: 1.2, attackScale: 1.15, bossName: '星陨之王·朱雀', bossTitle: '终章首领' });
+  })();
+
+  // 技能升级、升星与旧天赋加点被星神/随机天赋替代后，玩家少了一大块旧乘区。
+  // 第 13–36 关按回归模拟重新下调 45%（Boss 调整之后再统一乘），让三个初始
+  // 伙伴靠正常等级、天赋药、学习力药水与星神都能打完 36 关。
+  STAGES.forEach(stage => {
+    if (stage.id < 13) return;
+    stage.enemies.forEach(e => {
+      e.scale = (e.scale == null ? 1 : e.scale) * 0.55;
+    });
+  });
+
+  const STAGE_BY_ID = {};
+  STAGES.forEach(s => { STAGE_BY_ID[s.id] = s; });
+
+  const STAGE_BLURB = {
+    1: '原野边缘，一只迷路的小爆正在虚张声势。',
+    2: '溪谷里传来两道脚印，撒古和小蓝挡在路中央。',
+    3: '岩台上立着旧日的哨兵，它们不会主动让路。',
+    4: '风里有东西在追着你，转身应战吧。',
+    5: '潮声被走廊放大，水汽让每一步都变得沉重。',
+    6: '风鳍的守望者守在崖口，注意同路结伴的敌人。',
+    7: '流萤停在苔原上，像一场安静的试炼。',
+    8: '高台离星星很近，星辰和修尔第一次并肩出现。',
+    9: '暮色把石门压成一道细缝，暗影从里面涌出来。',
+    10: '回廊里没有回声，只有越来越近的脚步声。',
+    11: '残月照在石台上，这里已经是遗迹深处。',
+    12: '星火台上的守卫守着通往高原的旧路，王座还在更远的星庭深处。'
+  };
+  STAGES.forEach(stage => { if (stage.blurb) STAGE_BLURB[stage.id] = stage.blurb; });
+
+  // 关卡奖励：所有数值为 Demo 自拟
+  function stageRewards(stageId) {
+    const i = Number(stageId);
+    const stage = STAGE_BY_ID && STAGE_BY_ID[i];
+    const isBoss = !!(stage && stage.isBossStage);
+    const essenceTier = Math.floor((i - 1) / 6);
+    const repeatEssence = {
+      small: 1 + essenceTier + (isBoss ? 2 : 0),
+      big: Math.floor(i / 12) + (isBoss ? 1 : 0),
+      invincible: (isBoss && i >= 18) ? 1 + Math.floor(i / 36) : 0
+    };
+    const base = {
+      coins: Math.round(40 + 18 * i + 0.6 * i * i),
+      exp: Math.round(80 + 70 * i + 0.6 * i * i),
+      learningPotion: 1 + Math.floor(i / 8),
+      starEssence: repeatEssence
+    };
+    const firstBonus = {
+      coins: Math.round(base.coins * 0.65),
+      learningPotion: 1 + Math.floor(i / 6),
+      peerlessPotion: 0,
+      kingPotion: 0,
+      starEssence: {
+        small: Math.ceil(repeatEssence.small * 0.5),
+        big: repeatEssence.big > 0 ? Math.max(1, Math.floor(repeatEssence.big * 0.5)) : 0,
+        invincible: repeatEssence.invincible
+      }
+    };
+    if (isBoss) {
+      // 首领首通必掉 1 瓶万众瞩目药；第 30/36 关再各给 1 瓶王者无敌药。
+      firstBonus.peerlessPotion += 1;
+      if (i >= 30) firstBonus.kingPotion += 1;
+    }
+    return {
+      repeat: base,
+      first: {
+        coins: base.coins + firstBonus.coins,
+        exp: base.exp,
+        learningPotion: base.learningPotion + firstBonus.learningPotion,
+        peerlessPotion: firstBonus.peerlessPotion,
+        kingPotion: firstBonus.kingPotion,
+        starEssence: {
+          small: repeatEssence.small + firstBonus.starEssence.small,
+          big: repeatEssence.big + firstBonus.starEssence.big,
+          invincible: repeatEssence.invincible + firstBonus.starEssence.invincible
+        }
+      }
+    };
+  }
+
+  const SHOP_ITEMS = [
+    { key: 'learning', name: '学习力药水', desc: '让一只宠物的学习力上限 +30（最高 510）。', price: 120, kind: 'item', resource: 'learningPotion' }
+  ].concat(STARTERS.map(id => ({
+    key: 'contract-' + id,
+    name: PETS[id].name + '契约',
+    desc: '与另一位初始伙伴签订契约，直接加入队伍。',
+    price: 350,
+    kind: 'pet',
+    petId: id
+  }))).concat(EXTRA_SHOP_IDS.map(id => {
+    const p = PETS[id];
+    return {
+      key: 'contract-' + id,
+      name: p.name + '契约',
+      desc: '在星庭旅途中遇见的伙伴。签下契约后直接加入队伍。',
+      price: p.shopPrice,
+      kind: 'pet',
+      petId: id
+    };
+  }));
+
+  // ---------------------------------------------------------------------------
+  // 确定性随机与基础工具
+  // ---------------------------------------------------------------------------
+
+  function mulberry32(seed) {
+    let a = (Number(seed) || 1) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashSeed(input) {
+    const str = String(input);
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function round(v) { return Math.round(v); }
+  function pct(v) { return Math.round(v * 100) + '%'; }
+  function laneOf(slot) { return (Number(slot) - 1) % 3; }
+  function rowOf(slot) { return Math.floor((Number(slot) - 1) / 3); }
+  function emptyLearning() {
+    const o = {};
+    LEARN_KEYS.forEach(k => { o[k] = 0; });
+    return o;
+  }
+  function learningTotal(learning) {
+    if (!learning) return 0;
+    return LEARN_KEYS.reduce((sum, k) => sum + (Number(learning[k]) || 0), 0);
+  }
+  function elementMultiplier(attacker, defender) {
+    const beats = ELEMENT_BEATS[attacker] || [];
+    if (beats.includes(defender)) return 1.5;
+    const reverse = ELEMENT_BEATS[defender] || [];
+    if (reverse.includes(attacker)) return 0.75;
+    return 1;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 面板计算
+  // ---------------------------------------------------------------------------
+
+  function expNeeded(level) {
+    return 30 + 10 * level + 2 * level * level;
+  }
+  function maxLevelFor(petState) {
+    if (!petState) return MAX_LEVEL_BASE;
+    const def = PETS[petState.petId];
+    return (petState.evolved || (def && def.noEvolution)) ? MAX_LEVEL_EVOLVED : MAX_LEVEL_BASE;
+  }
+  function starMultiplier(star) { return 1 + 0.08 * (clamp(star, 1, MAX_STAR) - 1); }
+  function talentMultiplier(talent) { return 1 + 0.004 * clamp(talent, 0, MAX_TALENT); }
+  function evolutionMultiplier(petId, evolved) {
+    const def = PETS[petId];
+    return (evolved || (def && def.noEvolution)) ? 1.35 : 1;
+  }
+  function skillMultiplier(skillLevel) { return 1 + 0.10 * (clamp(skillLevel, 1, MAX_SKILL) - 1); }
+
+  function computeStats(petId, g) {
+    const def = PETS[petId];
+    if (!def) throw new Error('未知精灵: ' + petId);
+    g = g || {};
+    const level = clamp(Number(g.level) || 1, 1, maxLevelFor({ petId, evolved: !!g.evolved }));
+    const evoMul = evolutionMultiplier(petId, !!g.evolved);
+    const scale = g.scale == null ? 1 : Number(g.scale);
+    const attackScale = g.attackScale == null ? 1 : Math.max(0, Number(g.attackScale) || 0);
+    const starBonuses = starGodBonuses(g.starGods);
+    const out = {};
+    STAT_KEYS.forEach(k => {
+      // 天赋按八项分别生效；旧存档没有 talents 时退回到单值 talent。
+      const talentValue = g.talents ? clamp(Number(g.talents[k]) || 0, 0, 100) : clamp(Number(g.talent) || 0, 0, 100);
+      const raw = (def.base[k] + def.growth[k] * (level - 1)) * (1 + 0.004 * talentValue) * evoMul * scale + (starBonuses.flat[k] || 0);
+      const learn = LEARN_KEYS.includes(k) ? Number(g.learning && g.learning[k]) || 0 : 0;
+      out[k] = Math.max(1, Math.round(raw + learn));
+    });
+    if (attackScale !== 1) {
+      out.patk = Math.max(1, Math.round(out.patk * attackScale));
+      out.matk = Math.max(1, Math.round(out.matk * attackScale));
+      out.satk = Math.max(1, Math.round(out.satk * attackScale));
+    }
+    return out;
+  }
+
+  function powerOfStats(stats) {
+    return Math.round(
+      stats.hp * 0.25 +
+      stats.patk + stats.matk + stats.satk +
+      (stats.pdef + stats.mdef + stats.sdef) * 0.6 +
+      stats.spd * 2
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 技能与战斗内核 v2：通用动作系统
+  // ---------------------------------------------------------------------------
+  // 每个技能由 actions 数组描述，动作类型包括 damage / heal / shield / buff /
+  // debuff / dot / stun / seal / confuse / rage / cleanse。被动由 triggers
+  // (start / turnStart / afterNormal / afterSuper / onDamaged / onDeath) 与 flags
+  // (revive / damageCap / absorb / thorns / immuneNegative / lethalSave) 组成。
+  // 目标选择器：laneFront / laneAll / allEnemies / randomEnemy / lowestHpEnemy /
+  // enemyRow / self / allAllies / laneAllies / lowestHpAllies / randomAlly /
+  // otherAllies / hitTarget。
+  // ---------------------------------------------------------------------------
+
+  function formOf(petId, evolved) {
+    const def = PETS[petId];
+    if (!def) return null;
+    if (!def.forms || !def.forms.length) return null;
+    return def.forms[evolved ? def.forms.length - 1 : 0];
+  }
+
+  function petFormIndex(petState) {
+    if (!petState) return 0;
+    const def = PETS[petState.petId];
+    if (!def || !def.forms || !def.forms.length) return 0;
+    if (petState.evolved) return def.forms.length - 1;
+    return 0;
+  }
+
+  function petDisplayName(petId, evolved) {
+    const f = formOf(petId, evolved);
+    return f ? f.name : (PETS[petId] ? PETS[petId].name : '');
+  }
+
+  function skillDef(petId, evolved) {
+    const f = formOf(petId, evolved);
+    return f ? { normalName: f.normalName, superName: f.superName, passiveName: f.passiveName } : { normalName: '', superName: '', passiveName: '' };
+  }
+
+  function skillOf(petId, evolved) {
+    return formOf(petId, evolved);
+  }
+
+  function petArt(petId, evolved) {
+    const def = PETS[petId];
+    if (!def) return '';
+    return evolved && def.artEvolved ? def.artEvolved : def.art;
+  }
+
+  function passiveOf(unit) {
+    const form = formOf(unit.petId, unit.evolved);
+    return (form && form.passiveOp) || {};
+  }
+
+  function passiveFlags(unit) {
+    const p = passiveOf(unit);
+    return p.flags || {};
+  }
+
+  function makeBattleUnit(side, id, member) {
+    const def = PETS[member.petId];
+    if (!def) throw new Error('未知精灵: ' + member.petId);
+    const evolved = !!member.evolved;
+    const form = formOf(member.petId, evolved) || def.forms[0];
+    const stats = computeStats(member.petId, {
+      level: member.level || 1,
+      talents: member.talents || null,
+      talent: member.talent || 0,
+      evolved,
+      learning: member.learning,
+      scale: member.scale == null ? 1 : member.scale,
+      attackScale: member.attackScale == null ? 1 : member.attackScale,
+      starGods: member.starGods || []
+    });
+    const godBonuses = starGodBonuses(member.starGods || []);
+    const godPower = starGodPowerBonus(member.starGods || []);
+    return {
+      id, side,
+      petId: member.petId,
+      slot: Number(member.slot),
+      lane: laneOf(member.slot),
+      name: member.bossName || form.name,
+      isBoss: !!member.isBoss,
+      level: Number(member.level) || 1,
+      star: Number(member.star) || 1,
+      evolved,
+      // 技能升级已取消：己方永远按技能 1 级结算；敌方保留内部技能等级作为关卡难度。
+      skillLevel: side === 'player' ? 1 : (Number(member.skillLevel) || 1),
+      element: def.element,
+      originElement: def.originElement || '',
+      group: def.group || '',
+      role: def.role,
+      atkType: def.atkType,
+      motion: def.motion || 'melee',
+      vfx: def.vfx || 'normal',
+      ...stats,
+      power: powerOfStats(stats) + godPower,
+      starGodPowerBonus: godPower,
+      maxHp: stats.hp,
+      hp: stats.hp,
+      rage: clamp(50 + (godBonuses.startRage || 0), 0, 100),
+      shield: 0,
+      stun: 0,
+      seal: 0,
+      confuse: 0,
+      alive: true,
+      critChance: 0.05 + godBonuses.critChance,
+      dodgeChance: godBonuses.dodgeChance,
+      blockChance: godBonuses.blockChance,
+      hitChance: godBonuses.hitChance,
+      critResist: godBonuses.critResist,
+      breakChance: godBonuses.breakChance,
+      buffs: [],
+      dots: [],
+      flags: {
+        lethalSaveUsed: false,
+        firstHitUsed: false,
+        reviveUsed: false,
+        onDeathDone: false
+      }
+    };
+  }
+
+  function applyFormationBonus(unit, formation) {
+    const b = formation.bonus || {};
+    if (b.pdefPct) unit.pdef = Math.round(unit.pdef * (1 + b.pdefPct));
+    if (b.matkPct) unit.matk = Math.round(unit.matk * (1 + b.matkPct));
+    if (b.patkPct) unit.patk = Math.round(unit.patk * (1 + b.patkPct));
+    if (b.satkPct) unit.satk = Math.round(unit.satk * (1 + b.satkPct));
+    if (b.crit) unit.critChance = Math.round((unit.critChance + b.crit) * 10000) / 10000;
+    if (b.dodge) unit.dodgeChance = Math.round((unit.dodgeChance + b.dodge) * 10000) / 10000;
+    if (b.block) unit.blockChance = Math.round((unit.blockChance + b.block) * 10000) / 10000;
+  }
+
+  // 带阵型加成计算某个养成状态的面板/战力（不会修改原始宠物状态）
+  function statsWithFormation(petId, petState, formationKey) {
+    const stats = computeStats(petId, petState);
+    const u = {
+      ...stats,
+      critChance: 0.05 + (petState.formationCrit || 0),
+      dodgeChance: 0, blockChance: 0
+    };
+    const f = FORMATIONS[formationKey];
+    if (f) applyFormationBonus(u, f);
+    return u;
+  }
+
+  function powerWithFormation(petId, petState, formationKey) {
+    return powerOfStats(statsWithFormation(petId, petState, formationKey)) + starGodPowerBonus(petState.starGods || []);
+  }
+
+  function validateTeamSetup(sideSetup, sideName) {
+    if (!sideSetup || !FORMATIONS[sideSetup.formation]) throw new Error(sideName + '阵型无效');
+    const f = FORMATIONS[sideSetup.formation];
+    const members = sideSetup.members || [];
+    if (members.length > 5) throw new Error(sideName + '最多 5 只精灵');
+    const slots = new Set();
+    members.forEach(m => {
+      const slot = Number(m.slot);
+      if (!f.slots.includes(slot)) throw new Error(sideName + '精灵位置 ' + m.slot + ' 不在 ' + f.name + ' 的可用格中');
+      if (slots.has(slot)) throw new Error(sideName + '位置 ' + slot + ' 重复');
+      slots.add(slot);
+      if (!PETS[m.petId]) throw new Error('未知精灵: ' + m.petId);
+    });
+  }
+
+  // 返回目标的查找顺序：先同路，再按“下打中、中打上、上打中”的转路规则，最后是剩余一路。
+  function laneSearchOrder(lane) {
+    if (lane === 0) return [0, 1, 2]; // 上 -> 中 -> 下
+    if (lane === 1) return [1, 0, 2]; // 中 -> 上 -> 下
+    return [2, 1, 0];                 // 下 -> 中 -> 上
+  }
+
+  function pickLaneTarget(actor, enemies) {
+    for (const lane of laneSearchOrder(actor.lane)) {
+      const cands = enemies.filter(u => u.alive && u.lane === lane).sort((a, b) => a.slot - b.slot);
+      if (cands.length) return cands[0];
+    }
+    return null;
+  }
+
+  function pickLaneGroup(actor, enemies) {
+    for (const lane of laneSearchOrder(actor.lane)) {
+      const cands = enemies.filter(u => u.alive && u.lane === lane).sort((a, b) => a.slot - b.slot);
+      if (cands.length) return cands;
+    }
+    return [];
+  }
+
+  function pickLowestHpEnemy(enemies) {
+    return enemies.filter(u => u.alive).sort((a, b) => {
+      const ra = a.hp / a.maxHp, rb = b.hp / b.maxHp;
+      if (Math.abs(ra - rb) > 1e-9) return ra - rb;
+      return a.slot - b.slot;
+    })[0] || null;
+  }
+
+  /*
+   * setup = {
+   *   player: { formation: 'block', members: [{petId, slot, level, talent, evolved, learning, skillLevel}] },
+   *   enemy:  { formation: 'block', members: [...] }
+   * }
+   * options.noRandom: 测试用，关闭闪避/格挡/暴击判定与概率触发。
+   */
+  function simulateBattle(setup, seed, options) {
+    options = options || {};
+    validateTeamSetup(setup.player, '我方');
+    validateTeamSetup(setup.enemy, '敌方');
+    const rng = mulberry32(seed == null ? 1 : seed);
+    const noRandom = !!options.noRandom;
+
+    const sides = {
+      player: { formation: FORMATIONS[setup.player.formation], units: [], order: [], ptr: 0, totalSpeed: 0, initialTotalSpeed: 0, totalPower: 0 },
+      enemy: { formation: FORMATIONS[setup.enemy.formation], units: [], order: [], ptr: 0, totalSpeed: 0, initialTotalSpeed: 0, totalPower: 0 }
+    };
+
+    function other(side) { return side === 'player' ? 'enemy' : 'player'; }
+    function living(side) { return sides[side].units.filter(u => u.alive); }
+    function livingCount(side) { return living(side).length; }
+    function unitsOf(side) { return sides[side].units; }
+    function opponents(side) { return unitsOf(other(side)); }
+
+    function chanceOk(chance) {
+      if (chance == null || chance >= 1) return true;
+      if (chance <= 0) return false;
+      if (noRandom) return false;
+      return rng() < chance;
+    }
+
+    // 有效属性：基础面板 + 增益/减益（pct 与 flat 叠加）。
+    function eff(unit, stat) {
+      const base = Number(unit[stat]) || 0;
+      let pct = 0, flat = 0;
+      const buffs = unit.buffs || [];
+      for (let i = 0; i < buffs.length; i++) {
+        const b = buffs[i];
+        if (b.stat === stat || b.stat === 'all') { pct += b.pct || 0; flat += b.flat || 0; }
+      }
+      return base * (1 + pct) + flat;
+    }
+    function buffSum(unit, stat) {
+      let sum = 0;
+      const buffs = unit.buffs || [];
+      for (let i = 0; i < buffs.length; i++) if (buffs[i].stat === stat) sum += (buffs[i].pct || 0);
+      return sum;
+    }
+    function hasBuff(unit, key) {
+      return (unit.buffs || []).some(b => b.key === key || (b.tag && b.tag === key) || b.stat === key || (b.key && b.key.indexOf(':' + key + ':') >= 0));
+    }
+
+    function condOk(cond, actor, target) {
+      if (!cond) return true;
+      if (cond.allyElement && living(actor.side).filter(u => u.element === cond.allyElement).length < (cond.min || 1)) return false;
+      if (cond.allyOrigin && living(actor.side).filter(u => u.originElement === cond.allyOrigin).length < (cond.min || 1)) return false;
+      if (cond.allyTeam && living(actor.side).filter(u => u.group === cond.allyTeam).length < (cond.min || 1)) return false;
+      if (cond.enemyElement && !living(other(actor.side)).some(u => u.element === cond.enemyElement)) return false;
+      if (cond.enemyOrigin && !living(other(actor.side)).some(u => u.originElement === cond.enemyOrigin)) return false;
+      if (cond.enemyTeam && !living(other(actor.side)).some(u => u.group === cond.enemyTeam)) return false;
+      if (cond.selfOnlyAlive && living(actor.side).length !== 1) return false;
+      if (cond.allyCountAtLeast && living(actor.side).length < cond.allyCountAtLeast) return false;
+      if (cond.enemyCountAtLeast && living(other(actor.side)).length < cond.enemyCountAtLeast) return false;
+      if (cond.selfHpBelow != null && actor.hp / actor.maxHp >= cond.selfHpBelow) return false;
+      if (cond.targetHpBelow != null && (!target || target.hp / target.maxHp >= cond.targetHpBelow)) return false;
+      if (cond.hasBuff && !hasBuff(actor, cond.hasBuff)) return false;
+      if (cond.targetHasDot && (!target || !(target.dots || []).length)) return false;
+      if (cond.targetStatus === 'stun' && (!target || target.stun <= 0)) return false;
+      if (cond.targetStatus === 'seal' && (!target || target.seal <= 0)) return false;
+      return true;
+    }
+    function condMult(cond, actor, target) {
+      if (!cond) return 1;
+      if (cond.mult == null) return 1;
+      return condOk(cond, actor, target) ? cond.mult : 1;
+    }
+
+    function snapshotAll() {
+      const out = {};
+      ['player', 'enemy'].forEach(side => {
+        sides[side].units.forEach(u => {
+          out[u.id] = { hp: u.hp, shield: u.shield, rage: u.rage, stun: u.stun, seal: u.seal, confuse: u.confuse, alive: u.alive };
+        });
+      });
+      return out;
+    }
+    function buildStep(actor, kind, skillName, effects) {
+      return { actorId: actor.id, side: actor.side, kind, skillName, effects, updates: snapshotAll() };
+    }
+
+    // ---------------------------------------------------------------------
+    // 目标选择
+    // ---------------------------------------------------------------------
+    const ENEMY_SELECTORS = new Set(['laneFront', 'laneAll', 'allEnemies', 'randomEnemy', 'lowestHpEnemy', 'highestHpEnemy', 'enemyRow']);
+    function shuffled(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function resolveTargets(actor, selector, ctx) {
+      selector = selector || 'laneFront';
+      if (selector === 'hitTarget') {
+        if (ctx && ctx.hitTarget && ctx.hitTarget.alive) return [ctx.hitTarget];
+        // 顶层动作里写 hitTarget 时，按“同路最靠前”的主目标处理。
+        const sideForHit = ctx && ctx.confused ? actor.side : other(actor.side);
+        let listForHit = living(sideForHit);
+        if (ctx && ctx.confused) listForHit = listForHit.filter(u => u.id !== actor.id);
+        const mainTarget = pickLaneTarget(actor, listForHit);
+        return mainTarget ? [mainTarget] : [];
+      }
+      const enemySelector = ENEMY_SELECTORS.has(selector);
+      let enemySide = other(actor.side);
+      if (enemySelector && ctx && ctx.confused) enemySide = actor.side;
+      let enemies = living(enemySide);
+      if (enemySelector && ctx && ctx.confused) enemies = enemies.filter(u => u.id !== actor.id);
+      if (enemySelector && ctx && ctx.confused && !enemies.length) enemies = [actor];
+      const allies = living(actor.side);
+      const count = ctx ? (ctx.count != null ? ctx.count : (ctx.actionCount != null ? ctx.actionCount : null)) : null;
+      switch (selector) {
+        case 'self': return [actor];
+        case 'allEnemies': return enemies;
+        case 'laneFront': { const t = pickLaneTarget(actor, enemies); return t ? [t] : []; }
+        case 'laneAll': return pickLaneGroup(actor, enemies);
+        case 'randomEnemy': {
+          const n = count || (ctx && ctx.actionCount) || 1;
+          return shuffled(enemies).slice(0, n);
+        }
+        case 'lowestHpEnemy': {
+          const sorted = enemies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.slot - b.slot);
+          return sorted.slice(0, count || 1);
+        }
+        case 'highestHpEnemy': {
+          const sorted = enemies.slice().sort((a, b) => b.hp / b.maxHp - a.hp / a.maxHp || a.slot - b.slot);
+          return sorted.slice(0, count || 1);
+        }
+        case 'enemyRow': {
+          const t = pickLaneTarget(actor, enemies);
+          if (!t) return [];
+          const row = rowOf(t.slot);
+          const list = enemies.filter(u => rowOf(u.slot) === row).sort((a, b) => a.slot - b.slot);
+          return list.length ? list : pickLaneGroup(actor, enemies);
+        }
+        case 'allAllies': return allies;
+        case 'laneAllies': return allies.filter(u => u.lane === actor.lane);
+        case 'lowestHpAllies': {
+          const sorted = allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.slot - b.slot);
+          return sorted.slice(0, count || 1);
+        }
+        case 'randomAlly': {
+          const n = count || 1;
+          return shuffled(allies).slice(0, n);
+        }
+        case 'otherAllies': return allies.filter(u => u.id !== actor.id);
+        default: return [];
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // 基础效果：治疗、护盾、气势、增益、持续伤害、控制
+    // ---------------------------------------------------------------------
+    function healUnit(source, target, rawAmount, effects) {
+      if (!target.alive || target.hp <= 0) return 0;
+      let amount = Math.round(rawAmount);
+      const mult = (1 + buffSum(target, 'healTaken')) * (passiveFlags(target).healTakenMult || 1);
+      amount = Math.round(amount * Math.max(0, mult));
+      const before = target.hp;
+      target.hp = Math.min(target.maxHp, target.hp + Math.max(0, amount));
+      const actual = target.hp - before;
+      if (actual > 0) effects.push({ t: 'heal', sourceId: source ? source.id : null, targetId: target.id, amount: actual, hpAfter: target.hp });
+      return actual;
+    }
+
+    function addShield(target, rawAmount, effects) {
+      if (!target.alive) return;
+      const add = Math.max(0, Math.round(rawAmount));
+      if (!add) return;
+      target.shield = Math.min(target.maxHp * 2, target.shield + add);
+      effects.push({ t: 'shield', targetId: target.id, amount: add, shieldAfter: target.shield });
+    }
+
+    function addBuffRaw(target, stat, pct, flat, turns, key, tag, sourceId, effects) {
+      const permanent = turns === 0;
+      if (turns == null) turns = 2;
+      if (passiveFlags(target).immuneNegative && (pct < 0 || flat < 0)) return;
+      if (!permanent) {
+        const same = (target.buffs || []).filter(b => b.key === key);
+        // 由调用方处理 maxStacks；这里只推入。
+      }
+      target.buffs.push({ stat, pct: pct || 0, flat: flat || 0, turns: permanent ? 0 : turns, permanent, key: key || stat, tag: tag || null, sourceId: sourceId || null });
+      if (effects) {
+        effects.push({
+          t: (pct < 0 || flat < 0) ? 'debuff' : 'buff', targetId: target.id, stat, pct: pct || 0, flat: flat || 0,
+          turns: permanent ? 0 : turns, key: tag || key || stat
+        });
+      }
+    }
+
+    function applyBuffAction(actor, target, action, effects) {
+      if (!target.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const stats = Array.isArray(action.stat)
+        ? action.stat
+        : (action.stat === 'all'
+          ? ['patk', 'matk', 'pdef', 'mdef', 'satk', 'sdef', 'spd']
+          : [action.stat || 'patk']);
+      stats.forEach(stat => {
+        const key = action.key || ((action.pct || 0) < 0 || (action.flat || 0) < 0 ? 'down:' : 'up:') + stat + ':' + actor.id;
+        const maxStacks = action.maxStacks || 0;
+        if (maxStacks > 0) {
+          const same = target.buffs.filter(b => b.key === key);
+          while (same.length >= maxStacks) {
+            const oldest = same.shift();
+            const idx = target.buffs.indexOf(oldest);
+            if (idx >= 0) target.buffs.splice(idx, 1);
+          }
+        }
+        addBuffRaw(target, stat, action.pct || 0, action.flat || 0, action.turns == null ? 2 : action.turns, key, action.tag || null, actor.id, effects);
+      });
+    }
+
+    function applyDotAction(actor, target, action, effects) {
+      if (!target.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      if (passiveFlags(target).immuneNegative) return;
+      let dmg;
+      if (action.dmg != null) dmg = action.dmg;
+      else {
+        const statKey = action.stat || 'satk';
+        dmg = eff(actor, statKey) * (action.pctAtk == null ? 0.3 : action.pctAtk) * skillMultiplier(actor.skillLevel);
+      }
+      dmg = Math.max(1, Math.round(dmg));
+      const turns = action.turns == null ? 2 : action.turns;
+      const kind = action.kind || 'poison';
+      // 同一来源同种持续伤害刷新，不叠加层数，避免数值失控。
+      const existing = target.dots.find(d => d.kind === kind && d.sourceId === actor.id);
+      if (existing) { existing.dmg = Math.max(existing.dmg, dmg); existing.turns = Math.max(existing.turns, turns); }
+      else target.dots.push({ kind, dmg, turns, sourceId: actor.id, sourcePetId: actor.petId });
+      effects.push({ t: 'dot', targetId: target.id, kind, amount: dmg, turns });
+    }
+
+    function applyStunAction(actor, target, action, effects) {
+      if (!target.alive || passiveFlags(target).immuneNegative) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const turns = Math.max(1, action.turns || 1);
+      target.stun = Math.max(target.stun, turns);
+      effects.push({ t: 'stun', targetId: target.id, turns: target.stun });
+    }
+    function applySealAction(actor, target, action, effects) {
+      if (!target.alive || passiveFlags(target).immuneNegative) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const turns = Math.max(1, action.turns || 1);
+      target.seal = Math.max(target.seal, turns);
+      effects.push({ t: 'seal', targetId: target.id, turns: target.seal });
+    }
+    function applyConfuseAction(actor, target, action, effects) {
+      if (!target.alive || passiveFlags(target).immuneNegative) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const turns = Math.max(1, action.turns || 1);
+      target.confuse = Math.max(target.confuse, turns);
+      effects.push({ t: 'confuse', targetId: target.id, turns: target.confuse });
+    }
+    function applyRageAction(actor, target, action, effects) {
+      if (!target.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const amount = Math.round(action.amount || 0);
+      const before = target.rage;
+      target.rage = clamp(target.rage + amount, 0, 100);
+      if (amount >= 0) effects.push({ t: 'rage', targetId: target.id, amount, rageAfter: target.rage });
+      else effects.push({ t: 'rageDown', targetId: target.id, amount: -amount, rageAfter: target.rage });
+      return target.rage - before;
+    }
+    function applyCleanseAction(actor, target, action, effects) {
+      if (!target.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      target.dots = [];
+      target.stun = 0; target.seal = 0; target.confuse = 0;
+      target.buffs = target.buffs.filter(b => !((b.pct || 0) < 0 || (b.flat || 0) < 0));
+      effects.push({ t: 'cleanse', targetId: target.id });
+    }
+
+    // ---------------------------------------------------------------------
+    // 伤害结算
+    // ---------------------------------------------------------------------
+    function processDeaths(ctx, effects) {
+      let guard = 0;
+      while (ctx.dead && ctx.dead.length && guard++ < 20) {
+        const dead = ctx.dead.shift();
+        if (dead.flags.onDeathDone) continue;
+        dead.flags.onDeathDone = true;
+        const p = passiveOf(dead);
+        const onDeath = p.onDeath || (p.triggers && p.triggers.onDeath);
+        if (onDeath && onDeath.length) {
+          runActions(dead, onDeath, { ...ctx, noThorns: true, onDeathCtx: true }, effects);
+        }
+      }
+    }
+
+    function applyDamage(source, target, spec, ctx, effects) {
+      spec = spec || {};
+      ctx = ctx || {};
+      const kind = ctx.kind || 'normal';
+      const trueDmg = !!spec.trueDamage || kind === 'reflect' || kind === 'dot';
+      const pf = passiveFlags(target);
+      const elemMult = trueDmg ? 1 : elementMultiplier(source.element, target.element);
+      const elementRelation = elemMult > 1 ? 'advantage' : (elemMult < 1 ? 'resist' : 'neutral');
+      const skillLvScale = skillMultiplier(source.skillLevel);
+
+      // 1) 闪避
+      if (!trueDmg && source.atkType === 'patk' && hasBuff(target, 'physicalImmune')) {
+        effects.push({
+          t: 'damage', sourceId: source.id, targetId: target.id, amount: 0, hpLoss: 0, shieldLoss: 0,
+          dodged: true, immune: true, blocked: false, crit: false, lethalSaved: false, revived: false, kind, element: 'neutral'
+        });
+        return { dodged: true, crit: false, blocked: false, hpLoss: 0, shieldLoss: 0, lethalSaved: false, revived: false, killed: false };
+      }
+      const canDodge = !trueDmg && !spec.cannotDodge && ctx.allowDodge !== false;
+      if (canDodge && !noRandom) {
+        const dodge = Math.max(0, eff(target, 'dodgeChance') - eff(source, 'hitChance'));
+        if (rng() < dodge) {
+          effects.push({
+            t: 'damage', sourceId: source.id, targetId: target.id, amount: 0, hpLoss: 0, shieldLoss: 0,
+            dodged: true, blocked: false, crit: false, lethalSaved: false, revived: false, kind, element: 'neutral'
+          });
+          return { dodged: true, crit: false, blocked: false, hpLoss: 0, shieldLoss: 0, lethalSaved: false, revived: false, killed: false };
+        }
+      }
+
+      // 2) 基础伤害
+      let statKey = spec.stat;
+      if (!statKey) statKey = kind === 'super' ? 'satk' : (source.atkType === 'patk' ? 'patk' : 'matk');
+      if (statKey === 'atk') statKey = source.atkType === 'patk' ? 'patk' : 'matk';
+      const defKey = statKey === 'patk' ? 'pdef' : (statKey === 'matk' ? 'mdef' : 'sdef');
+      const atkVal = Math.max(1, eff(source, statKey));
+      const defVal = Math.max(1, eff(target, defKey));
+      let raw;
+      if (spec.fixed != null) raw = spec.fixed;
+      else {
+        raw = atkVal * (spec.mult == null ? 1 : spec.mult) * skillLvScale - defVal * 0.45 * (1 - (spec.ignoreDef || 0));
+        if (spec.flat) raw += spec.flat;
+      }
+      let dmg = Math.max(1, raw);
+
+      // 3) 伤害乘区
+      if (!trueDmg) {
+        dmg *= elemMult;
+        dmg *= Math.max(0.1, 1 + buffSum(source, 'damage') - buffSum(target, 'damageReduce'));
+        if (spec.bonusIf) dmg *= condMult(spec.bonusIf, source, target);
+        if (spec.bonusVs) {
+          const bs = spec.bonusVs;
+          let ok = false;
+          if (bs.status === 'stun') ok = target.stun > 0;
+          else if (bs.status === 'seal') ok = target.seal > 0;
+          else ok = (target.dots || []).some(d => d.kind === bs.status);
+          if (ok) dmg *= bs.mult || 1;
+        }
+        if (spec.execute && target.hp / target.maxHp < spec.execute.threshold) dmg *= spec.execute.mult || 1;
+        if (kind === 'super' && pf.superTakenMult) dmg *= pf.superTakenMult;
+        if (kind === 'super' && source.isBoss) dmg *= BOSS_SUPER_MULT;
+        if (spec.bonusIfTarget && condOk(spec.bonusIfTarget, source, target)) dmg *= spec.bonusIfTarget.mult || 1;
+      }
+
+      // 4) 吸收伤害并转化为属性
+      let absorbed = 0;
+      if (pf.absorb && !trueDmg) {
+        absorbed = dmg * (pf.absorb.pct || 0);
+        dmg -= absorbed;
+      }
+
+      // 5) 格挡 / 暴击
+      let blocked = false, crit = false;
+      if (!trueDmg && !noRandom) {
+        if (!spec.cannotBlock && rng() < Math.max(0, eff(target, 'blockChance') - eff(source, 'breakChance'))) {
+          blocked = true; dmg *= 0.5;
+        }
+        let critChance = eff(source, 'critChance') + (spec.critBonus || 0) - eff(target, 'critResist');
+        if (spec.guaranteedCrit) critChance = 1;
+        if (rng() < Math.max(0, critChance)) { crit = true; dmg *= 1.5; }
+      }
+
+      let amount = Math.max(1, Math.round(dmg));
+
+      // 6) 首次受伤减伤
+      let firstHitTriggered = false;
+      if (!trueDmg && pf.firstHitMult && !target.flags.firstHitUsed) {
+        amount = Math.max(1, Math.round(amount * pf.firstHitMult));
+        firstHitTriggered = true;
+      }
+
+      // 7) 一击必杀（Boss 免疫）
+      if (spec.instakill && !target.isBoss && !noRandom && rng() < spec.instakill) {
+        amount = target.hp + target.shield;
+        effects.push({ t: 'instakill', targetId: target.id });
+      }
+
+      // 8) 单次受伤上限
+      if (pf.damageCap) amount = Math.min(amount, Math.max(1, Math.round(target.maxHp * pf.damageCap)));
+
+      // 9) 护盾吸收
+      const shieldLoss = Math.min(target.shield, amount);
+      target.shield -= shieldLoss;
+      let hpLoss = amount - shieldLoss;
+
+      // 10) 免死 / 复活
+      let lethalSaved = false, revived = false;
+      if (hpLoss >= target.hp) {
+        if (pf.revive && !target.flags.reviveUsed) {
+          target.flags.reviveUsed = true;
+          target.hp = Math.max(1, Math.round(target.maxHp * (pf.revive.hpPct || 0.3)));
+          target.alive = true;
+          revived = true;
+        } else if (pf.lethalSave && !target.flags.lethalSaveUsed) {
+          target.flags.lethalSaveUsed = true;
+          hpLoss = Math.max(0, target.hp - 1);
+          target.hp = 1;
+          target.alive = true;
+          lethalSaved = true;
+        } else {
+          hpLoss = target.hp;
+          target.hp = 0;
+          target.alive = false;
+        }
+      } else {
+        target.hp -= hpLoss;
+      }
+
+      if (hpLoss > 0 && firstHitTriggered) target.flags.firstHitUsed = true;
+
+      // 被敌方的一次普通攻击/超杀命中后，目标 +25 气势（护盾全吸收也算命中；闪避不算）。
+      if (target.alive && (ctx.kind === 'normal' || ctx.kind === 'super')) {
+        target.rage = clamp(target.rage + 25, 0, 100);
+      }
+
+      effects.push({
+        t: 'damage', sourceId: source.id, targetId: target.id, amount, hpLoss, shieldLoss,
+        dodged: false, blocked, crit, lethalSaved, revived, kind, element: elementRelation
+      });
+      if (lethalSaved) effects.push({ t: 'passive', unitId: target.id, text: '免死：保留 1 点生命' });
+      if (revived) effects.push({ t: 'revive', targetId: target.id, hpAfter: target.hp, hpPct: pf.revive.hpPct || 0.3 });
+
+      // 11) 吸收转化
+      if (absorbed > 0 && target.alive && pf.absorb) {
+        const stat = pf.absorb.stat || 'patk';
+        addBuffRaw(target, stat, 0, Math.round(absorbed), 0, 'absorb:' + stat + ':' + source.id, 'absorb', source.id, effects);
+      }
+
+      // 12) 吸血
+      const ls = (spec.lifesteal || 0) + buffSum(source, 'lifesteal');
+      if (ls > 0 && source.alive && !revived) {
+        healUnit(source, source, amount * ls, effects);
+      }
+
+      // 13) 反伤（真实伤害，不再触发反伤）
+      if (target.alive && source.alive && !ctx.noThorns && !trueDmg) {
+        let tp = 0;
+        if (pf.thorns) tp += crit ? (pf.thorns.critPct || 0) : (pf.thorns.normalPct || 0);
+        tp += buffSum(target, 'thorns');
+        if (tp > 0) {
+          const reflectDmg = Math.max(1, Math.round(amount * tp));
+          applyDamage(target, source, { fixed: reflectDmg, trueDamage: true }, { ...ctx, kind: 'reflect', noThorns: true, allowDodge: false }, effects);
+        }
+      }
+
+      // 14) 死亡登记
+      if (!target.alive) {
+        if (!ctx.dead) ctx.dead = [];
+        ctx.dead.push(target);
+      }
+
+      // 15) 受击被动
+      if (target.alive && !trueDmg && !ctx.onDamagedGuard) {
+        const p = passiveOf(target);
+        const onDamaged = p.onDamaged || (p.triggers && p.triggers.onDamaged);
+        if (onDamaged && onDamaged.length) {
+          runActions(target, onDamaged, { ...ctx, onDamagedGuard: true }, effects);
+        }
+      }
+
+      return { dodged: false, crit, blocked, hpLoss, shieldLoss, lethalSaved, revived, killed: !target.alive, amount };
+    }
+
+    // ---------------------------------------------------------------------
+    // 动作执行
+    // ---------------------------------------------------------------------
+    function runActions(actor, actions, ctx, effects) {
+      if (!actions || !actions.length) return;
+      for (let i = 0; i < actions.length; i++) {
+        const action = actions[i];
+        if (!action) continue;
+        const actionCtx = { ...ctx, actionCount: action.count };
+        switch (action.type) {
+          case 'damage': {
+            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            for (const target of targets) {
+              if (!target.alive) continue;
+              if (action.cond && !condOk(action.cond, actor, target)) continue;
+              if (!chanceOk(action.chance)) continue;
+              const hits = Math.max(1, action.hits || 1);
+              let landed = 0;
+              for (let h = 0; h < hits; h++) {
+                if (!target.alive) break;
+                if (action.cond && !condOk(action.cond, actor, target)) break;
+                const res = applyDamage(actor, target, action, { ...actionCtx, kind: actionCtx.kind || 'normal' }, effects);
+                if (!res.dodged) landed++;
+              }
+              if (landed > 0 && action.onHit && action.onHit.length) {
+                runActions(actor, action.onHit, { ...actionCtx, hitTarget: target, kind: 'effect' }, effects);
+              }
+              if (landed > 0 && action.selfOnHit && action.selfOnHit.length) {
+                runActions(actor, action.selfOnHit, { ...actionCtx, kind: 'effect' }, effects);
+              }
+            }
+            break;
+          }
+          case 'heal': {
+            if (!chanceOk(action.chance)) break;
+            const targets = resolveTargets(actor, action.target || 'lowestHpAllies', actionCtx);
+            targets.forEach(target => {
+              if (!target.alive) return;
+              if (action.cond && !condOk(action.cond, actor, target)) return;
+              const amount = (action.flat || 0) + Math.max(1, eff(actor, action.stat || 'satk')) * (action.satkMult || 0) * skillMultiplier(actor.skillLevel) + target.maxHp * (action.hpPct || 0);
+              healUnit(actor, target, amount, effects);
+            });
+            break;
+          }
+          case 'shield': {
+            if (!chanceOk(action.chance)) break;
+            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            targets.forEach(target => {
+              if (!target.alive) return;
+              if (action.cond && !condOk(action.cond, actor, target)) return;
+              const amount = (action.flat || 0) + target.maxHp * (action.hpPct || 0) + Math.max(1, eff(actor, action.stat || 'satk')) * (action.satkMult || 0) * skillMultiplier(actor.skillLevel);
+              addShield(target, amount, effects);
+            });
+            break;
+          }
+          case 'buff':
+          case 'debuff': {
+            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            targets.forEach(target => applyBuffAction(actor, target, action, effects));
+            break;
+          }
+          case 'dot': {
+            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            targets.forEach(target => applyDotAction(actor, target, action, effects));
+            break;
+          }
+          case 'stun': {
+            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            targets.forEach(target => applyStunAction(actor, target, action, effects));
+            break;
+          }
+          case 'seal': {
+            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            targets.forEach(target => applySealAction(actor, target, action, effects));
+            break;
+          }
+          case 'confuse': {
+            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            targets.forEach(target => applyConfuseAction(actor, target, action, effects));
+            break;
+          }
+          case 'rage': {
+            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            targets.forEach(target => applyRageAction(actor, target, action, effects));
+            break;
+          }
+          case 'cleanse': {
+            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            targets.forEach(target => applyCleanseAction(actor, target, action, effects));
+            break;
+          }
+          default:
+            break;
+        }
+        if (actionCtx.dead && actionCtx.dead.length) processDeaths(actionCtx, effects);
+      }
+    }
+
+    function runPassive(actor, trigger, ctx, effects) {
+      const p = passiveOf(actor);
+      const actions = p[trigger] || (p.triggers && p.triggers[trigger]);
+      if (actions && actions.length) runActions(actor, actions, ctx || {}, effects);
+    }
+
+    // ---------------------------------------------------------------------
+    // 初始化：阵型、面板、开场被动
+    // ---------------------------------------------------------------------
+    ['player', 'enemy'].forEach(side => {
+      const f = sides[side].formation;
+      const members = side === 'player' ? setup.player.members : setup.enemy.members;
+      const units = members.map((m, i) => makeBattleUnit(side, (side === 'player' ? 'p' : 'e') + i, m));
+      units.forEach(u => {
+        if (!f.slots.includes(u.slot)) throw new Error('位置不合法');
+        applyFormationBonus(u, f);
+        u.power = powerOfStats(u) + (u.starGodPowerBonus || 0);
+      });
+      sides[side].units = units;
+      sides[side].order = units.slice().sort((a, b) => a.slot - b.slot);
+      sides[side].initialTotalSpeed = units.reduce((sum, u) => sum + u.spd, 0);
+      sides[side].totalSpeed = sides[side].initialTotalSpeed;
+      sides[side].totalPower = units.reduce((sum, u) => sum + u.power, 0);
+    });
+
+    // 开场被动（加气势、开场护盾、开场增益等）。放在快照之前，界面能直接看到。
+    ['player', 'enemy'].forEach(side => {
+      sides[side].units.forEach(u => {
+        const initEffects = [];
+        runPassive(u, 'start', { noThorns: true }, initEffects);
+      });
+    });
+
+    const initialUnits = [];
+    ['player', 'enemy'].forEach(side => {
+      sides[side].units.forEach(u => initialUnits.push(clone(u)));
+    });
+
+    const firstSide = sides.player.initialTotalSpeed >= sides.enemy.initialTotalSpeed ? 'player' : 'enemy';
+
+    // ---------------------------------------------------------------------
+    // 回合循环
+    // ---------------------------------------------------------------------
+    const steps = [];
+    let ended = false;
+    let winner = null;
+    let endReason = 'wipe';
+    let guard = 0;
+
+    // 一个「回合」= 双方所有存活精灵各按自己的攻击位（阵型队列顺序）行动一次。
+    // 先手方先动，双方按攻击位交替取人；一方人数较少时不会提前回头多动。
+    function buildRoundQueue() {
+      const sidesInOrder = firstSide === 'player' ? [sides.player.order, sides.enemy.order] : [sides.enemy.order, sides.player.order];
+      const queues = sidesInOrder.map(order => order.filter(u => u.alive));
+      const roundQueue = [];
+      const longest = Math.max(queues[0].length, queues[1].length);
+      for (let i = 0; i < longest; i++) {
+        if (queues[0][i]) roundQueue.push(queues[0][i]);
+        if (queues[1][i]) roundQueue.push(queues[1][i]);
+      }
+      return roundQueue;
+    }
+    let roundQueue = [];
+    let roundCursor = 0;
+
+    function tickBuffs(unit) {
+      if (!unit.buffs || !unit.buffs.length) return;
+      unit.buffs.forEach(b => { if (!b.permanent && b.turns > 0) b.turns -= 1; });
+      unit.buffs = unit.buffs.filter(b => b.permanent || b.turns > 0);
+    }
+
+    while (guard++ < MAX_BATTLE_STEPS) {
+      const pAlive = livingCount('player');
+      const eAlive = livingCount('enemy');
+      if (!pAlive || !eAlive) {
+        ended = true;
+        winner = pAlive ? 'player' : (eAlive ? 'enemy' : 'draw');
+        break;
+      }
+
+      // 按本回合的攻击位队列取下一只；队列走完才开始新回合（重建存活队列）。
+      if (roundCursor >= roundQueue.length) {
+        roundQueue = buildRoundQueue();
+        roundCursor = 0;
+      }
+      const actor = roundQueue[roundCursor++];
+      if (!actor) {
+        ended = true;
+        winner = 'draw';
+        break;
+      }
+      if (!actor.alive) continue; // 本回合开始后被击杀的精灵跳过
+      const turnSide = actor.side;
+
+      const enemySide = other(turnSide);
+      const opposing = opponents(turnSide);
+      const team = unitsOf(turnSide);
+      const allies = unitsOf(turnSide).filter(u => u.alive);
+
+      // 0) 持续伤害与回合开始被动
+      const tickEffects = [];
+      if (actor.dots && actor.dots.length) {
+        const dotCtx = { kind: 'dot', allowDodge: false, noThorns: true, dead: [] };
+        const dots = actor.dots.slice();
+        for (const dot of dots) {
+          if (!actor.alive) break;
+          const src = sides.player.units.concat(sides.enemy.units).find(u => u.id === dot.sourceId) || actor;
+          applyDamage(src, actor, { fixed: dot.dmg, trueDamage: true }, { ...dotCtx, kind: 'dot' }, tickEffects);
+          dot.turns -= 1;
+        }
+        actor.dots = actor.dots.filter(d => d.turns > 0);
+        if (dotCtx.dead.length) processDeaths(dotCtx, tickEffects);
+      }
+      if (actor.alive) {
+        runPassive(actor, 'turnStart', { noThorns: true, dead: [] }, tickEffects);
+      }
+      if (tickEffects.length) steps.push(buildStep(actor, 'tick', '持续效果', tickEffects));
+      if (!actor.alive) continue;
+
+      // 1) 眩晕：跳过这一次行动，消耗 1 层
+      if (actor.stun > 0) {
+        actor.stun -= 1;
+        tickBuffs(actor);
+        steps.push(buildStep(actor, 'stunned', '眩晕', [{ t: 'stunSkip', targetId: actor.id }]));
+        continue;
+      }
+
+      const sealed = actor.seal > 0;
+      const isSuper = actor.rage >= 100 && !sealed;
+      if (sealed) actor.seal -= 1;
+      const confused = actor.confuse > 0;
+      if (confused) actor.confuse -= 1;
+
+      const effects = [];
+      const form = formOf(actor.petId, actor.evolved) || PETS[actor.petId].forms[0];
+      const skill = isSuper ? form.superOp : form.normalOp;
+      const skillName = isSuper ? form.superName : form.normalName;
+      const ctx = { kind: isSuper ? 'super' : 'normal', confused, dead: [], noThorns: false };
+      let actions = (skill && skill.actions) ? skill.actions : [{ type: 'damage', target: 'laneFront', mult: 1 }];
+      // Boss 超杀必须有伤害：当当等原本只有护盾/增益的超杀，额外补一段伤害并保留原有效果。
+      if (isSuper && actor.isBoss && !actions.some(a => a.type === 'damage')) {
+        actions = [{ type: 'damage', target: 'laneFront', mult: BOSS_NO_DAMAGE_SUPER_MULT }].concat(actions);
+      }
+
+      runActions(actor, actions, ctx, effects);
+      if (ctx.dead && ctx.dead.length) processDeaths(ctx, effects);
+
+      // 行动后的气势
+      if (actor.alive) {
+        if (isSuper) actor.rage = 0;
+        else actor.rage = clamp(actor.rage + 25, 0, 100);
+        // 普攻/超杀后的被动
+        const afterTrigger = isSuper ? 'afterSuper' : 'afterNormal';
+        const afterCtx = { noThorns: true, dead: [] };
+        runPassive(actor, afterTrigger, afterCtx, effects);
+        if (afterCtx.dead && afterCtx.dead.length) processDeaths(afterCtx, effects);
+      }
+      tickBuffs(actor);
+      steps.push(buildStep(actor, isSuper ? 'super' : 'normal', skillName, effects));
+
+      const pAfter = livingCount('player');
+      const eAfter = livingCount('enemy');
+      if (!pAfter || !eAfter) {
+        ended = true;
+        winner = pAfter ? 'player' : (eAfter ? 'enemy' : 'draw');
+        break;
+      }
+    }
+
+    if (!ended) {
+      const pRatio = living('player').reduce((s, u) => s + u.hp / u.maxHp, 0);
+      const eRatio = living('enemy').reduce((s, u) => s + u.hp / u.maxHp, 0);
+      winner = pRatio > eRatio ? 'player' : (eRatio > pRatio ? 'enemy' : 'draw');
+      endReason = 'timeout';
+    }
+
+    const finalUnits = [];
+    ['player', 'enemy'].forEach(side => {
+      sides[side].units.forEach(u => finalUnits.push({
+        id: u.id, side: u.side, petId: u.petId, slot: u.slot, name: u.name,
+        hp: u.hp, maxHp: u.maxHp, rage: u.rage, shield: u.shield, alive: u.alive
+      }));
+    });
+
+    return {
+      seed: seed == null ? 1 : seed,
+      firstSide,
+      speedTotals: { player: sides.player.initialTotalSpeed, enemy: sides.enemy.initialTotalSpeed },
+      powerTotals: { player: sides.player.totalPower, enemy: sides.enemy.totalPower },
+      initialUnits,
+      steps,
+      actions: steps.length,
+      winner,
+      endReason,
+      finalUnits
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 存档与养成
+  // ---------------------------------------------------------------------------
+
+  function newPetState(petId, level, opts) {
+    const def = PETS[petId];
+    opts = opts || {};
+    const evolved = !!opts.evolved && !def.noEvolution;
+    const source = opts.source || 'normal';
+    const talents = opts.talents
+      ? STAT_KEYS.reduce((o, k) => { o[k] = clamp(Math.round(Number(opts.talents[k]) || 0), 0, 100); return o; }, {})
+      : initialTalents(petId, source, def.rarity);
+    return {
+      petId,
+      level: clamp(Number(level) || 1, 1, maxLevelFor({ petId, evolved })),
+      exp: 0,
+      evolved,
+      talents,
+      talentPity: 0,
+      // 初始不拉满学习力：新宠学习力上限为 0，靠学习力药水逐步提升。
+      learning: emptyLearning(),
+      learningCap: clamp(Number(opts.learningCap) || 0, 0, MAX_LEARNING_TOTAL),
+      starGods: [null, null, null]
+    };
+  }
+
+  function createGame(starterId) {
+    if (!STARTERS.includes(starterId)) throw new Error('初始精灵无效');
+    const state = {
+      version: VERSION,
+      coins: 100,
+      learningPotion: 2,
+      peerlessPotion: 0,
+      kingPotion: 0,
+      starGods: [],
+      starEssence: emptyStarEssence(),
+      pets: {},
+      lineup: { formation: 'block', placements: {} },
+      cleared: [],
+      starterId,
+      createdAt: Date.now()
+    };
+    state.pets[starterId] = newPetState(starterId, 1, { source: 'starter' });
+    // 格挡阵 5 号格可用，居中且容易看见
+    state.lineup.placements['5'] = starterId;
+    return state;
+  }
+
+  function petPower(petId, petState) {
+    return powerOfStats(computeStats(petId, petState)) + starGodPowerBonus(petState.starGods || []);
+  }
+
+  function lineupMembers(state) {
+    const f = FORMATIONS[state.lineup.formation];
+    return Object.keys(state.lineup.placements)
+      .map(Number)
+      .filter(slot => f.slots.includes(slot) && state.pets[state.lineup.placements[slot]])
+      .sort((a, b) => a - b)
+      .map(slot => {
+        const petId = state.lineup.placements[slot];
+        const p = state.pets[petId];
+        return {
+          petId, slot, level: p.level, exp: p.exp, skillLevel: 1,
+          evolved: p.evolved, learning: { ...p.learning }, learningCap: p.learningCap,
+          talents: p.talents ? { ...p.talents } : null, talent: p.talent || 0,
+          starGods: (p.starGods || [null, null, null]).map(g => g ? { ...g } : null)
+        };
+      });
+  }
+
+  function lineupPower(state) {
+    return lineupMembers(state).reduce((sum, m) => sum + powerWithFormation(m.petId, m, state.lineup.formation), 0);
+  }
+
+  function autoFillLineup(state) {
+    const f = FORMATIONS[state.lineup.formation];
+    const owned = Object.keys(state.pets).sort((a, b) => petPower(b, state.pets[b]) - petPower(a, state.pets[a]));
+    const placements = {};
+    f.slots.slice(0, Math.min(5, owned.length)).forEach((slot, i) => {
+      placements[String(slot)] = owned[i];
+    });
+    state.lineup.placements = placements;
+    return state;
+  }
+
+  function setFormation(state, key) {
+    if (!FORMATIONS[key]) throw new Error('阵型无效');
+    const oldSlots = Object.keys(state.lineup.placements)
+      .map(Number).sort((a, b) => a - b);
+    const petsInOrder = oldSlots.map(slot => state.lineup.placements[slot]).filter(Boolean);
+    const newF = FORMATIONS[key];
+    const placements = {};
+    petsInOrder.slice(0, newF.slots.length).forEach((petId, i) => {
+      placements[String(newF.slots[i])] = petId;
+    });
+    state.lineup.formation = key;
+    state.lineup.placements = placements;
+    return state;
+  }
+
+  function placePet(state, slot, petId) {
+    const f = FORMATIONS[state.lineup.formation];
+    slot = Number(slot);
+    if (!f.slots.includes(slot)) return { ok: false, message: '这个格子不在当前阵型可用范围内' };
+    if (!state.pets[petId]) return { ok: false, message: '还没有这只精灵' };
+    for (const s of Object.keys(state.lineup.placements)) {
+      if (state.lineup.placements[s] === petId) delete state.lineup.placements[s];
+    }
+    state.lineup.placements[String(slot)] = petId;
+    return { ok: true };
+  }
+
+  function removePlacement(state, slot) {
+    delete state.lineup.placements[String(slot)];
+    return state;
+  }
+
+  // 拖拽落点：拖到空格就是移动；拖到已有精灵的格子就互换；
+  // 从候补席拖到已有精灵的格子则把原占位者换下。
+  function dropPetOnSlot(state, petId, targetSlot, sourceSlot) {
+    const f = FORMATIONS[state.lineup.formation];
+    targetSlot = Number(targetSlot);
+    if (!f.slots.includes(targetSlot)) return { ok: false, message: '这个格子不在当前阵型可用范围内' };
+    if (!state.pets[petId]) return { ok: false, message: '还没有这只精灵' };
+    const placements = state.lineup.placements;
+    const targetPet = placements[String(targetSlot)] || null;
+    if (targetPet === petId) return { ok: true, action: 'same' };
+    let currentSlot = null;
+    for (const s of Object.keys(placements)) {
+      if (placements[s] === petId) { currentSlot = Number(s); break; }
+    }
+    if (targetPet && currentSlot != null) {
+      placements[String(currentSlot)] = targetPet;
+      placements[String(targetSlot)] = petId;
+      return { ok: true, action: 'swap' };
+    }
+    if (currentSlot != null) delete placements[String(currentSlot)];
+    placements[String(targetSlot)] = petId;
+    return { ok: true, action: targetPet ? 'replace' : 'move' };
+  }
+
+  function firstEmptySlot(state) {
+    const f = FORMATIONS[state.lineup.formation];
+    return f.slots.find(slot => !state.lineup.placements[String(slot)]);
+  }
+
+  function addPet(state, petId, level, opts) {
+    if (!PETS[petId]) throw new Error('未知精灵: ' + petId);
+    if (state.pets[petId]) return false;
+    state.pets[petId] = newPetState(petId, level || 1, opts);
+    const empty = firstEmptySlot(state);
+    if (empty) state.lineup.placements[String(empty)] = petId;
+    return true;
+  }
+
+  function isStageUnlocked(state, stageId) {
+    return stageId === 1 || state.cleared.includes(stageId - 1);
+  }
+
+  function enemyMember(e) {
+    // 升星系统已取消：把旧敌方配置中的星级倍率合并进 scale，玩家不再看到星级。
+    const starFactor = starMultiplier(e.star || 1);
+    return {
+      petId: e.petId, slot: e.slot, level: e.level, star: 1,
+      talent: e.talent || 0, evolved: e.evolved == null ? (e.level > MAX_LEVEL_BASE) : !!e.evolved,
+      learning: e.learning || emptyLearning(), skillLevel: e.skillLevel || 1,
+      scale: (e.scale == null ? 1 : e.scale) * starFactor,
+      attackScale: e.attackScale == null ? 1 : e.attackScale,
+      isBoss: !!e.isBoss, bossName: e.bossName || null
+    };
+  }
+
+  function enemyPowerFor(stage) {
+    if (!stage) return 0;
+    return stage.enemies.reduce((sum, e) => {
+      const m = enemyMember(e);
+      return sum + powerWithFormation(m.petId, m, stage.formation);
+    }, 0);
+  }
+
+  // 战前准备只展示一个“推荐战力”：把敌方阵容战力向上取整到整百，
+  // 既是这条关卡的强度参考，也避免界面再展示我方/敌方两份战力做对比。
+  function recommendedPowerFor(stage) {
+    if (typeof stage === 'number' || typeof stage === 'string') stage = STAGE_BY_ID[Number(stage)];
+    if (!stage) return 0;
+    return Math.ceil(enemyPowerFor(stage) / 100) * 100;
+  }
+
+  function stageBattleSetup(state, stage) {
+    const members = lineupMembers(state);
+    return {
+      player: { formation: state.lineup.formation, members },
+      enemy: {
+        formation: stage.formation,
+        members: stage.enemies.map(enemyMember)
+      }
+    };
+  }
+
+  function addExpToPet(pet, amount) {
+    const beforeLevel = pet.level;
+    pet.exp += Math.max(0, Math.round(amount));
+    while (pet.level < maxLevelFor(pet)) {
+      const need = expNeeded(pet.level);
+      if (pet.exp < need) break;
+      pet.exp -= need;
+      pet.level += 1;
+    }
+    if (pet.level >= maxLevelFor(pet)) pet.exp = 0;
+    return pet.level - beforeLevel;
+  }
+
+  // 首领稀有掉落的概率按章节分段：1–12 关 / 13–24 关 / 25–36 关。
+  // 战前准备直接读取这份数据展示“稀有掉落”，rollRareDrops 也用同一份数据判定。
+  function bossDropChances(stage) {
+    const id = stage && typeof stage === 'object' ? Number(stage.id) : Number(stage);
+    return {
+      starGod: id <= 12 ? 0.50 : (id <= 24 ? 0.70 : 0.90),
+      kingPotion: id <= 12 ? 0.04 : (id <= 24 ? 0.07 : 0.10),
+      peerlessPotion: id <= 12 ? 0.05 : (id <= 24 ? 0.08 : 0.10),
+      learningPotion: id <= 12 ? 0.20 : (id <= 24 ? 0.30 : 0.40),
+      pet: id <= 12 ? 0.05 : (id <= 24 ? 0.08 : 0.10)
+    };
+  }
+
+  // 普通关也会掉稀有奖励，但只有三种：紫色星神、万众瞩目药、学习力药水。
+  // 每一档都严格低于同章节段的首领关概率，也不掉稀有伙伴 / 王者无敌药。
+  function normalDropChances(stage) {
+    const id = stage && typeof stage === 'object' ? Number(stage.id) : Number(stage);
+    return {
+      starGod: id <= 12 ? 0.16 : (id <= 24 ? 0.24 : 0.30),
+      peerlessPotion: id <= 12 ? 0.01 : (id <= 24 ? 0.02 : 0.03),
+      learningPotion: id <= 12 ? 0.08 : (id <= 24 ? 0.12 : 0.15)
+    };
+  }
+
+  function rareDropChances(stage) {
+    if (typeof stage === 'number' || typeof stage === 'string') stage = STAGE_BY_ID[Number(stage)];
+    if (!stage) return {};
+    return stage.isBossStage ? bossDropChances(stage) : normalDropChances(stage);
+  }
+
+  function rollRareDrops(state, stage, rng, opts) {
+    ensureStarGodState(state);
+    const drops = [];
+    const random = typeof rng === 'function' ? rng : Math.random;
+    const chances = rareDropChances(stage);
+    const isBoss = !!stage.isBossStage;
+    let starGodDropped = false;
+    if (random() < chances.starGod) {
+      const god = STAR_GODS[Math.min(STAR_GODS.length - 1, Math.floor(random() * STAR_GODS.length))];
+      const copy = createStarGodCopy(state, god.id);
+      starGodDropped = true;
+      drops.push({ type: 'starGod', id: god.id, uid: copy.uid, name: god.name, count: 1 });
+    }
+    if (isBoss && random() < chances.kingPotion) {
+      state.kingPotion = (state.kingPotion || 0) + 1;
+      drops.push({ type: 'kingPotion', name: '王者无敌药', count: 1 });
+    }
+    if (random() < chances.peerlessPotion) {
+      state.peerlessPotion = (state.peerlessPotion || 0) + 1;
+      drops.push({ type: 'peerlessPotion', name: '万众瞩目药', count: 1 });
+    }
+    if (random() < chances.learningPotion) {
+      const count = 1 + Math.floor(random() * 2);
+      state.learningPotion = (state.learningPotion || 0) + count;
+      drops.push({ type: 'learningPotion', name: '学习力药水', count });
+    }
+    // 首通和重复挑战都会走这里：每个 Boss 都有概率掉星神、三种药水或稀有伙伴。
+    if (isBoss && random() < chances.pet) {
+      const pool = EXTRA_SHOP_IDS.filter(id => !state.pets[id] && (PETS[id].rarity === 'rare' || PETS[id].rarity === 'epic'));
+      if (pool.length) {
+        const petId = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+        const level = clamp(stage.recommended - 4, 1, MAX_LEVEL_EVOLVED);
+        addPet(state, petId, level, { source: 'boss', evolved: level > MAX_LEVEL_BASE && !PETS[petId].noEvolution });
+        drops.push({ type: 'pet', petId, name: petDisplayName(petId, level > MAX_LEVEL_BASE), level, count: 1 });
+      } else {
+        state.coins = (state.coins || 0) + 300;
+        drops.push({ type: 'coins', name: '金币', count: 300 });
+      }
+    }
+    if (opts && opts.firstClear && !starGodDropped) {
+      const god = STAR_GODS[Math.min(STAR_GODS.length - 1, Math.floor(random() * STAR_GODS.length))];
+      const copy = createStarGodCopy(state, god.id);
+      drops.push({ type: 'starGod', id: god.id, uid: copy.uid, name: god.name, count: 1, guaranteed: true });
+    }
+    return drops;
+  }
+
+  function grantVictory(state, stageId, rng) {
+    const stage = STAGE_BY_ID[stageId];
+    if (!stage) throw new Error('关卡不存在');
+    const isFirst = !state.cleared.includes(stageId);
+    const rw = stageRewards(stageId);
+    const reward = isFirst ? rw.first : rw.repeat;
+    state.coins += reward.coins;
+    if (reward.starEssence) {
+      STAR_ESSENCES.forEach(e => { addStarEssence(state, e.id, reward.starEssence[e.id] || 0); });
+    }
+    state.learningPotion = (state.learningPotion || 0) + (reward.learningPotion || 0);
+    state.peerlessPotion = (state.peerlessPotion || 0) + (reward.peerlessPotion || 0);
+    state.kingPotion = (state.kingPotion || 0) + (reward.kingPotion || 0);
+
+    const levelUps = [];
+    Object.keys(state.lineup.placements).forEach(slot => {
+      const petId = state.lineup.placements[slot];
+      const pet = state.pets[petId];
+      if (!pet) return;
+      const ups = addExpToPet(pet, reward.exp);
+      if (ups > 0) levelUps.push({ petId, name: petDisplayName(petId, pet.evolved), ups, level: pet.level });
+    });
+
+    let unlockedPet = null;
+    if (isFirst) {
+      state.cleared.push(stageId);
+      const unlock = STAGE_PET_UNLOCKS[stageId];
+      if (unlock && !state.pets[unlock.petId]) {
+        addPet(state, unlock.petId, unlock.level, { ...unlock, source: stage.isBossStage ? 'boss' : 'normal' });
+        const unlocked = state.pets[unlock.petId];
+        unlockedPet = {
+          petId: unlock.petId, name: petDisplayName(unlock.petId, unlocked.evolved),
+          level: unlocked.level, evolved: unlocked.evolved
+        };
+      }
+    }
+    const randomDrops = rollRareDrops(state, stage, rng, { firstClear: isFirst });
+    return { first: isFirst, reward, levelUps, unlockedPet, randomDrops };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 星神馆：随机猎取、装备、升级（技能升级与升星已取消）
+  // ---------------------------------------------------------------------------
+
+  function ensureStarGodState(state) {
+    if (!state.pets) state.pets = {};
+    if (!Array.isArray(state.starGods)) state.starGods = [];
+    ensureStarEssenceState(state);
+    return state.starGods;
+  }
+
+  function nextStarGodUid(state) {
+    const copies = state.starGods || [];
+    const used = new Set(copies.map(c => c && c.uid).filter(Boolean));
+    let next = 1;
+    copies.forEach(c => {
+      const m = /^sg-(\d+)$/.exec(c && c.uid || '');
+      if (m) next = Math.max(next, Number(m[1]) + 1);
+    });
+    while (used.has('sg-' + next)) next++;
+    return 'sg-' + next;
+  }
+
+  // 每份星神都是独立实例：自己的等级与经验，不与其他同名星神共享。
+  function createStarGodCopy(state, godId, opts) {
+    ensureStarGodState(state);
+    const god = STAR_GOD_BY_ID[godId];
+    if (!god) return null;
+    opts = opts || {};
+    const level = clamp(Math.floor(Number(opts.level) || 1), 1, god.maxLevel);
+    const exp = level >= god.maxLevel
+      ? 0
+      : clamp(Math.floor(Number(opts.exp) || 0), 0, starGodExpNeeded(level) - 1);
+    let uid = opts.uid && typeof opts.uid === 'string' ? opts.uid : '';
+    if (!uid || state.starGods.some(c => c.uid === uid)) uid = nextStarGodUid(state);
+    const copy = { uid, id: godId, level, exp };
+    state.starGods.push(copy);
+    return copy;
+  }
+
+  function starGodCopy(state, uid) {
+    ensureStarGodState(state);
+    return state.starGods.find(c => c.uid === uid) || null;
+  }
+
+  function resolveStarGodCopy(state, idOrUid) {
+    ensureStarGodState(state);
+    return state.starGods.find(c => c.uid === idOrUid) ||
+      state.starGods.find(c => c.id === idOrUid) || null;
+  }
+
+  function starGodEquippedInfo(state, uid) {
+    if (!uid || !state.pets) return null;
+    for (const petId of Object.keys(state.pets)) {
+      const slots = state.pets[petId].starGods || [];
+      for (let slot = 0; slot < 3; slot++) {
+        if (slots[slot] && slots[slot].uid === uid) return { petId, slot };
+      }
+    }
+    return null;
+  }
+
+  function starGodOwnedCount(state, godId) {
+    return ensureStarGodState(state).filter(c => c.id === godId).length;
+  }
+
+  function starGodLevel(state, idOrUid) {
+    const copy = resolveStarGodCopy(state, idOrUid);
+    return copy ? copy.level : 1;
+  }
+
+  function starGodExp(state, idOrUid) {
+    const copy = resolveStarGodCopy(state, idOrUid);
+    return copy ? copy.exp : 0;
+  }
+
+  function starGodSpareCount(state, godId) {
+    return ensureStarGodState(state).filter(c => c.id === godId && !starGodEquippedInfo(state, c.uid)).length;
+  }
+
+  function addStarGod(state, godId, count) {
+    if (!STAR_GOD_BY_ID[godId]) return false;
+    ensureStarGodState(state);
+    const n = Math.max(1, Math.floor(Number(count) || 1));
+    for (let i = 0; i < n; i++) createStarGodCopy(state, godId);
+    return true;
+  }
+
+  function drawStarGod(state, count, rng) {
+    ensureStarGodState(state);
+    count = count === 10 ? 10 : 1;
+    const cost = count === 10 ? STAR_GOD_TEN_DRAW_COST : STAR_GOD_DRAW_COST;
+    if ((state.coins || 0) < cost) return { ok: false, message: '金币不足，猎取星神需要 ' + cost + ' 金币' };
+    const random = typeof rng === 'function' ? rng : Math.random;
+    state.coins -= cost;
+    const results = [];
+    for (let i = 0; i < count; i++) {
+      const god = STAR_GODS[Math.min(STAR_GODS.length - 1, Math.floor(random() * STAR_GODS.length))];
+      const wasOwned = starGodOwnedCount(state, god.id) > 0;
+      const copy = createStarGodCopy(state, god.id);
+      results.push({ id: god.id, uid: copy.uid, name: god.name, isNew: !wasOwned, level: copy.level, owned: starGodOwnedCount(state, god.id) });
+    }
+    return { ok: true, cost, results };
+  }
+
+  // 消耗一份星元为指定星神实例增加经验；溢出经验保留到下一级，可连续升级。
+  function useStarEssence(state, idOrUid, essenceId, count) {
+    ensureStarGodState(state);
+    const entry = resolveStarGodCopy(state, idOrUid);
+    const god = entry && STAR_GOD_BY_ID[entry.id];
+    const essence = STAR_ESSENCE_BY_ID[essenceId];
+    const used = count == null ? 1 : Math.floor(Number(count));
+    if (!entry || !god) return { ok: false, message: '还没有获得这份星神' };
+    if (!essence) return { ok: false, message: '星元不存在' };
+    if (!Number.isFinite(used) || used < 1) return { ok: false, message: '要使用的星元数量无效' };
+    if (entry.level >= god.maxLevel) return { ok: false, message: '这个星神已经升到最高等级' };
+    if (starEssenceOwned(state, essenceId) < used) return { ok: false, message: essence.name + '不足' };
+    const beforeLevel = entry.level;
+    const beforeExp = Math.max(0, Number(entry.exp) || 0);
+    const expGain = essence.exp * used;
+    state.starEssence[essenceId] -= used;
+    entry.exp = beforeExp + expGain;
+    while (entry.level < god.maxLevel && entry.exp >= starGodExpNeeded(entry.level)) {
+      entry.exp -= starGodExpNeeded(entry.level);
+      entry.level += 1;
+    }
+    let overflow = 0;
+    if (entry.level >= god.maxLevel) {
+      overflow = entry.exp;
+      entry.exp = 0;
+    }
+    // 只同步这个星神实例所在的槽位；同名其他星神不受影响。
+    Object.values(state.pets).forEach(pet => {
+      (pet.starGods || []).forEach(item => {
+        if (item && item.uid === entry.uid) item.level = entry.level;
+      });
+    });
+    return {
+      ok: true, uid: entry.uid, godId: entry.id, essenceId, used, expGain,
+      beforeLevel, beforeExp, level: entry.level,
+      levelsGained: entry.level - beforeLevel,
+      exp: entry.exp, expNeeded: starGodExpNeeded(entry.level),
+      maxed: entry.level >= god.maxLevel, overflow
+    };
+  }
+
+  function equipStarGod(state, petId, slot, idOrUid) {
+    ensureStarGodState(state);
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    let copy = state.starGods.find(c => c.uid === idOrUid) || null;
+    if (!copy) {
+      const sameType = state.starGods.filter(c => c.id === idOrUid);
+      copy = sameType.find(c => !starGodEquippedInfo(state, c.uid)) || (sameType.length === 1 ? sameType[0] : null);
+    }
+    if (!copy) return { ok: false, message: '没有找到可装备的星神（这份星神可能已装备）' };
+    const god = STAR_GOD_BY_ID[copy.id];
+    if (!god) return { ok: false, message: '星神不存在' };
+    slot = Number(slot);
+    if (!Number.isInteger(slot) || slot < 0 || slot > 2) return { ok: false, message: '星神槽位无效' };
+    if ((pet.level || 1) < STAR_GOD_SLOT_LEVELS[slot]) {
+      return { ok: false, message: '这个星神槽需要精灵达到 Lv.' + STAR_GOD_SLOT_LEVELS[slot] + ' 才解锁' };
+    }
+    if (!pet.starGods) pet.starGods = [null, null, null];
+    for (let i = 0; i < 3; i++) {
+      if (i !== slot && pet.starGods[i] && pet.starGods[i].id === copy.id) {
+        return { ok: false, message: '同一只精灵不能重复装备相同的星神' };
+      }
+    }
+    const equippedAt = starGodEquippedInfo(state, copy.uid);
+    if (equippedAt) {
+      if (equippedAt.petId === petId && equippedAt.slot === slot) return { ok: true, action: 'same' };
+      const holder = state.pets[equippedAt.petId];
+      return { ok: false, message: '这份星神已经装备在 ' + (holder ? petDisplayName(equippedAt.petId, holder.evolved) : '其他精灵') + ' 身上' };
+    }
+    pet.starGods[slot] = { uid: copy.uid, id: copy.id, level: copy.level };
+    return { ok: true, action: 'equip', uid: copy.uid };
+  }
+
+  function unequipStarGod(state, petId, slot) {
+    const pet = state.pets[petId];
+    slot = Number(slot);
+    if (!pet || !pet.starGods || !pet.starGods[slot]) return { ok: false, message: '这个槽位没有装备星神' };
+    pet.starGods[slot] = null;
+    return { ok: true };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 天赋：金币随机改造（各项可升可降），保底与阶段
+  // ---------------------------------------------------------------------------
+
+  function talentRerollCost(petState) {
+    return TALENT_REROLL_COST;
+  }
+
+  function rollTalent(state, petId, rng) {
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    if (!pet.talents) return { ok: false, message: '天赋数据缺失' };
+    const allMax = STAT_KEYS.every(k => (pet.talents[k] || 0) >= 100);
+    if (allMax) return { ok: false, message: '天赋已经达到王者无敌的顶点' };
+    const cost = talentRerollCost(pet);
+    if (state.coins < cost) return { ok: false, message: '金币不足，天赋改造需要 ' + cost + ' 金币' };
+    const random = typeof rng === 'function' ? rng : Math.random;
+    const oldScore = talentScore(pet);
+    const oldTier = talentTierIndex(pet);
+    const forced = (pet.talentPity || 0) >= TALENT_PITY_LIMIT;
+    const ranges = [
+      { min: -1, max: 8 }, { min: -1, max: 7 }, { min: -2, max: 5 },
+      { min: -2, max: 4 }, { min: -3, max: 3 }, { min: -3, max: 2 }
+    ];
+    const range = ranges[Math.min(oldTier, ranges.length - 1)];
+    state.coins -= cost;
+    const deltas = {};
+    STAT_KEYS.forEach(k => {
+      let delta;
+      if (forced) delta = 2 + Math.floor(random() * 4);
+      else delta = range.min + Math.floor(random() * (range.max - range.min + 1));
+      const before = Number(pet.talents[k]) || 0;
+      const after = clamp(before + delta, 0, 100);
+      pet.talents[k] = after;
+      deltas[k] = after - before;
+    });
+    const newScore = talentScore(pet);
+    const improved = newScore > oldScore;
+    if (improved) pet.talentPity = 0;
+    else if (forced) pet.talentPity = 0;
+    else pet.talentPity = (pet.talentPity || 0) + 1;
+    const newTier = talentTierIndex(pet);
+    return {
+      ok: true, cost, forced, improved,
+      oldScore, newScore, oldTier, newTier, deltas,
+      oldName: TALENT_TIERS[oldTier].name, newName: TALENT_TIERS[newTier].name,
+      pity: pet.talentPity
+    };
+  }
+
+  function rollTalentBatch(state, petId, times, rng) {
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    if (!pet.talents) return { ok: false, message: '天赋数据缺失' };
+    times = Math.max(1, Math.min(10, Math.floor(Number(times) || 5)));
+    const beforeTalents = { ...pet.talents };
+    const oldScore = talentScore(pet);
+    const oldTier = talentTierIndex(pet);
+    const totalCost = talentRerollCost(pet) * times;
+    if (state.coins < totalCost) return { ok: false, message: '金币不足，' + times + ' 次改造需要 ' + totalCost + ' 金币' };
+    let count = 0;
+    let cost = 0;
+    let anyForced = false;
+    for (let i = 0; i < times; i++) {
+      const r = rollTalent(state, petId, rng);
+      if (!r.ok) {
+        if (!count) return r;
+        break;
+      }
+      count++;
+      cost += r.cost;
+      anyForced = anyForced || !!r.forced;
+    }
+    const afterTalents = { ...pet.talents };
+    const deltas = {};
+    STAT_KEYS.forEach(k => { deltas[k] = (afterTalents[k] || 0) - (beforeTalents[k] || 0); });
+    const newScore = talentScore(pet);
+    const newTier = talentTierIndex(pet);
+    return {
+      ok: true, count, cost, forced: anyForced, improved: newScore > oldScore,
+      oldScore, newScore, oldTier, newTier,
+      oldName: TALENT_TIERS[oldTier].name, newName: TALENT_TIERS[newTier].name,
+      oldTalents: beforeTalents, newTalents: afterTalents, deltas,
+      pity: pet.talentPity
+    };
+  }
+
+  function applyTalentPotion(state, petId, kind) {
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    const isKing = kind === 'king';
+    const field = isKing ? 'kingPotion' : 'peerlessPotion';
+    const floor = isKing ? KING_TALENT_FLOOR : PEERLESS_TALENT_FLOOR;
+    const label = isKing ? '王者无敌药' : '万众瞩目药';
+    if ((state[field] || 0) <= 0) return { ok: false, message: '没有' + label };
+    if (!pet.talents) return { ok: false, message: '天赋数据缺失' };
+    const oldScore = talentScore(pet);
+    const oldTier = talentTierIndex(pet);
+    const need = STAT_KEYS.some(k => (pet.talents[k] || 0) < floor);
+    if (!need) return { ok: false, message: '当前天赋已经达到' + label + '的效果' };
+    state[field] -= 1;
+    STAT_KEYS.forEach(k => {
+      pet.talents[k] = Math.max(Number(pet.talents[k]) || 0, floor);
+    });
+    pet.talentPity = 0;
+    return {
+      ok: true, oldScore, newScore: talentScore(pet),
+      oldTier, newTier: talentTierIndex(pet),
+      oldName: TALENT_TIERS[oldTier].name, newName: TALENT_TIERS[talentTierIndex(pet)].name
+    };
+  }
+
+  function useLearningPotion(state, petId) {
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    if ((state.learningPotion || 0) <= 0) return { ok: false, message: '没有学习力药水' };
+    const cap = Number.isFinite(pet.learningCap) ? pet.learningCap : MAX_LEARNING_TOTAL;
+    if (cap >= MAX_LEARNING_TOTAL) return { ok: false, message: '学习力上限已经满了' };
+    state.learningPotion -= 1;
+    pet.learningCap = Math.min(MAX_LEARNING_TOTAL, cap + LEARNING_POTION_GAIN);
+    return { ok: true, cap: pet.learningCap };
+  }
+
+  function evolvePet(state, petId) {
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    if (PETS[petId].noEvolution) return { ok: false, message: '已是最终形态，无需进化' };
+    if (pet.evolved) return { ok: false, message: '已经进化过了' };
+    if (pet.level < EVOLVE_LEVEL) return { ok: false, message: '需要达到 ' + EVOLVE_LEVEL + ' 级' };
+    pet.evolved = true;
+    return { ok: true };
+  }
+
+  function allocateLearning(state, petId, stat, delta) {
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    if (!LEARN_KEYS.includes(stat)) return { ok: false, message: '该属性不能分配学习力' };
+    delta = Math.trunc(delta);
+    if (!delta) return { ok: true };
+    if (delta < 0) {
+      const take = Math.min(-delta, pet.learning[stat] || 0);
+      pet.learning[stat] = (pet.learning[stat] || 0) - take;
+      return { ok: true };
+    }
+    const total = learningTotal(pet.learning);
+    const cap = Number.isFinite(pet.learningCap) ? pet.learningCap : MAX_LEARNING_TOTAL;
+    const roomTotal = cap - total;
+    const roomStat = MAX_LEARNING_STAT - (pet.learning[stat] || 0);
+    const add = Math.min(delta, roomTotal, roomStat);
+    if (add <= 0) {
+      return { ok: false, message: roomStat <= 0 ? '该项学习力已满' : (roomTotal <= 0 ? '当前学习力已达上限，使用学习力药水可提升' : '学习力已用完') };
+    }
+    pet.learning[stat] = (pet.learning[stat] || 0) + add;
+    return { ok: true, added: add };
+  }
+
+  function applyLearningPlan(state, petId) {
+    const def = PETS[petId];
+    const pet = state.pets[petId];
+    if (!def || !pet) return { ok: false, message: '未拥有该精灵' };
+    const cap = Number.isFinite(pet.learningCap) ? pet.learningCap : MAX_LEARNING_TOTAL;
+    const plan = def.learningPlan || {};
+    const out = emptyLearning();
+    let remaining = cap;
+    LEARN_KEYS.forEach(k => {
+      const take = Math.min(plan[k] || 0, remaining, MAX_LEARNING_STAT);
+      out[k] = take;
+      remaining -= take;
+    });
+    pet.learning = out;
+    return { ok: true };
+  }
+
+  function resetLearning(state, petId) {
+    const pet = state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    pet.learning = emptyLearning();
+    return { ok: true };
+  }
+
+  // 商店伙伴的加入等级随通关进度提高：早期 Lv.3，推得越远越接近当前队伍。
+  function shopPetLevel(state) {
+    const cleared = state && state.cleared ? state.cleared.length : 0;
+    return clamp(3 + Math.floor(cleared * 0.85), 3, 36);
+  }
+
+  function buyItem(state, key) {
+    const item = SHOP_ITEMS.find(i => i.key === key);
+    if (!item) return { ok: false, message: '商品不存在' };
+    if (state.coins < item.price) return { ok: false, message: '金币不足' };
+    if (item.kind === 'item') {
+      state.coins -= item.price;
+      state[item.resource] = (state[item.resource] || 0) + 1;
+      return { ok: true };
+    }
+    if (item.kind === 'pet') {
+      if (state.pets[item.petId]) return { ok: false, message: '已经拥有这只精灵' };
+      if (!PETS[item.petId]) return { ok: false, message: '这只精灵不存在' };
+      state.coins -= item.price;
+      const level = shopPetLevel(state);
+      const evolved = level > MAX_LEVEL_BASE && !PETS[item.petId].noEvolution;
+      addPet(state, item.petId, level, {
+        evolved,
+        source: 'shop'
+      });
+      return { ok: true, petId: item.petId, level, evolved };
+    }
+    return { ok: false, message: '未知商品类型' };
+  }
+
+  // 旧 54 只原创精灵 -> 经典名册的迁移映射（旧存档仍可继续玩）
+  const LEGACY_STARTER_MAP = { ember: 'kula', bubble: 'lanlan', sprout: 'mumu' };
+  const LEGACY_PET_MAP = {
+    "ember": "kula",
+    "bubble": "lanlan",
+    "sprout": "mumu",
+    "cinder": "sagu",
+    "tideguard": "dangdang",
+    "thorn": "jiachong",
+    "dawn": "xingchen",
+    "shade": "xiuer",
+    "mira": "faerma",
+    "x01": "baobao",
+    "x02": "rexue",
+    "x03": "aixin",
+    "x04": "lianjin",
+    "x05": "anhei",
+    "x06": "duola",
+    "x07": "chaoneng",
+    "x08": "nuoya",
+    "x09": "longyan",
+    "x10": "arui",
+    "x11": "dishi",
+    "x12": "qilin",
+    "x13": "zhuque",
+    "x14": "xuanwu",
+    "x15": "qinglong",
+    "x16": "baihu",
+    "x17": "huwang",
+    "x18": "lanbodi",
+    "x19": "sanyes",
+    "x20": "lingfeng",
+    "x21": "miqilin",
+    "x22": "shenglong",
+    "x23": "akalis",
+    "x24": "kaise",
+    "x25": "haidisi",
+    "x26": "xingge",
+    "x27": "luosa",
+    "x28": "taige",
+    "x29": "xiaoyou",
+    "x30": "dianweifu",
+    "x31": "luobotu",
+    "x32": "bingqibu",
+    "x33": "anying",
+    "x34": "xiongmao",
+    "x35": "qianniao",
+    "x36": "buzhi",
+    "x37": "huanxin",
+    "x38": "wuyuetian",
+    "x39": "xingmiao",
+    "x40": "hadisi",
+    "x41": "guiwang",
+    "x42": "nangua",
+    "x43": "jifeng",
+    "x44": "dahuangfeng",
+    "x45": "yaoshi"
+  };
+
+  function validateSave(raw) {
+    if (!raw || raw.version !== VERSION) return false;
+    if (!raw.pets || !raw.lineup || !FORMATIONS[raw.lineup.formation]) return false;
+    if (!Array.isArray(raw.cleared)) return false;
+    if (!STARTERS.includes(raw.starterId) && !LEGACY_STARTER_MAP[raw.starterId]) return false;
+    for (const id of Object.keys(raw.pets)) {
+      if (!PETS[id] && !LEGACY_PET_MAP[id]) return false;
+      const p = raw.pets[id];
+      if (!p || typeof p.level !== 'number' || p.level < 1 || !p.learning) return false;
+    }
+    return Object.keys(raw.pets).length > 0;
+  }
+
+  // 旧存档迁移：先按 id 映射到经典名册，再整理旧升星/技能/天赋字段。
+  function migrateSave(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.pets) return raw;
+    if (LEGACY_STARTER_MAP[raw.starterId]) raw.starterId = LEGACY_STARTER_MAP[raw.starterId];
+    const remapped = {};
+    Object.keys(raw.pets).forEach(oldId => {
+      const newId = PETS[oldId] ? oldId : LEGACY_PET_MAP[oldId];
+      if (!newId || !PETS[newId]) return;
+      if (!remapped[newId]) remapped[newId] = raw.pets[oldId];
+    });
+    raw.pets = remapped;
+    if (raw.lineup && raw.lineup.placements && typeof raw.lineup.placements === 'object') {
+      const placements = {};
+      Object.keys(raw.lineup.placements).forEach(slot => {
+        const oldId = raw.lineup.placements[slot];
+        const newId = PETS[oldId] ? oldId : LEGACY_PET_MAP[oldId];
+        if (newId && raw.pets[newId]) placements[slot] = newId;
+      });
+      raw.lineup.placements = placements;
+    }
+    const oldStarGods = raw.starGods;
+    const copies = [];
+    let nextStarUid = 1;
+    const usedStarUids = new Set();
+    function starUidForMigration() {
+      let uid;
+      do { uid = 'sg-' + nextStarUid++; } while (usedStarUids.has(uid));
+      usedStarUids.add(uid);
+      return uid;
+    }
+    function addMigratedStarGod(src, fallbackId) {
+      const srcObj = src && typeof src === 'object' ? src : {};
+      const godId = srcObj.id || srcObj.godId || fallbackId;
+      const def = STAR_GOD_BY_ID[godId];
+      if (!def) return null;
+      const level = clamp(Math.floor(Number(srcObj.level) || 1), 1, def.maxLevel);
+      const exp = level >= def.maxLevel
+        ? 0
+        : clamp(Math.floor(Number(srcObj.exp) || 0), 0, starGodExpNeeded(level) - 1);
+      let uid = typeof srcObj.uid === 'string' ? srcObj.uid : '';
+      if (uid && usedStarUids.has(uid)) uid = '';
+      if (!uid) uid = starUidForMigration();
+      else usedStarUids.add(uid);
+      const copy = { uid, id: godId, level, exp };
+      copies.push(copy);
+      return copy;
+    }
+    if (oldStarGods && !Array.isArray(oldStarGods) && typeof oldStarGods === 'object') {
+      // 旧版按种类共享等级/份数：拆成独立实例，每个实例继承旧等级，槽位仍然有效。
+      STAR_GODS.forEach(god => {
+        const e = oldStarGods[god.id];
+        if (!e || typeof e !== 'object') return;
+        const owned = Math.max(0, Math.floor(Number(e.owned) || 0));
+        const level = clamp(Math.floor(Number(e.level) || 1), 1, god.maxLevel);
+        const exp = level >= god.maxLevel
+          ? 0
+          : clamp(Math.floor(Number(e.exp) || 0), 0, starGodExpNeeded(level) - 1);
+        for (let i = 0; i < owned; i++) addMigratedStarGod({ level, exp }, god.id);
+      });
+    } else if (Array.isArray(oldStarGods)) {
+      oldStarGods.forEach(src => { if (src && typeof src === 'object') addMigratedStarGod(src); });
+    }
+    raw.starGods = copies;
+    if (!raw.starEssence || typeof raw.starEssence !== 'object') raw.starEssence = {};
+    STAR_ESSENCES.forEach(e => {
+      raw.starEssence[e.id] = Math.max(0, Math.floor(Number(raw.starEssence[e.id]) || 0));
+    });
+    if (typeof raw.learningPotion !== 'number') raw.learningPotion = 2;
+    if (typeof raw.peerlessPotion !== 'number') raw.peerlessPotion = 0;
+    if (typeof raw.kingPotion !== 'number') raw.kingPotion = 0;
+    const equippedCopyUids = new Set();
+    Object.keys(raw.pets).forEach(id => {
+      const p = raw.pets[id];
+      const def = PETS[id];
+      if (!p.talents) {
+        const old = clamp(Number(p.talent) || 40, 0, 100);
+        p.talents = {};
+        STAT_KEYS.forEach(k => { p.talents[k] = old; });
+      } else {
+        STAT_KEYS.forEach(k => { p.talents[k] = clamp(Number(p.talents[k]) || 0, 0, 100); });
+      }
+      p.talentPity = Number.isFinite(p.talentPity) ? p.talentPity : 0;
+      p.learning = p.learning || emptyLearning();
+      LEARN_KEYS.forEach(k => { p.learning[k] = clamp(Number(p.learning[k]) || 0, 0, MAX_LEARNING_STAT); });
+      if (!Number.isFinite(p.learningCap)) p.learningCap = Math.min(MAX_LEARNING_TOTAL, learningTotal(p.learning));
+      p.learningCap = clamp(p.learningCap, 0, MAX_LEARNING_TOTAL);
+      const oldSlots = Array.isArray(p.starGods) ? p.starGods : [];
+      p.starGods = [0, 1, 2].map(i => {
+        const it = oldSlots[i];
+        if (!it) return null;
+        const godId = it.id || it.godId;
+        const def = STAR_GOD_BY_ID[godId];
+        if (!def) return null;
+        let copy = it.uid ? copies.find(c => c.uid === it.uid && c.id === godId) : null;
+        if (copy && equippedCopyUids.has(copy.uid)) copy = null;
+        if (!copy) {
+          const slotLevel = clamp(Math.floor(Number(it.level) || 1), 1, def.maxLevel);
+          copy = copies.find(c => c.id === godId && !equippedCopyUids.has(c.uid) && c.level === slotLevel);
+          if (!copy) copy = copies.find(c => c.id === godId && !equippedCopyUids.has(c.uid));
+        }
+        if (!copy) copy = addMigratedStarGod({ level: it.level }, godId);
+        equippedCopyUids.add(copy.uid);
+        return { uid: copy.uid, id: copy.id, level: copy.level };
+      });
+      delete p.star;
+      delete p.talent;
+      p.skillLevel = 1; // 技能升级已取消
+      p.evolved = !!p.evolved;
+      if (def && def.noEvolution) p.evolved = false;
+      p.level = clamp(Number(p.level) || 1, 1, maxLevelFor(p));
+    });
+    return raw;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 导出
+  // ---------------------------------------------------------------------------
+
+  return {
+    VERSION, SAVE_KEY, STAT_KEYS, LEARN_KEYS, STAT_LABEL, ELEMENT_LABEL, ROLE_LABEL, ATK_LABEL,
+    ELEMENT_COLOR, VFX_COLOR, FORMATION_ORDER, FORMATIONS, GRID_ROWS, LANE_LABEL, CLASSIC_ROSTER: CLASSIC.roster,
+    RARITY_ORDER, RARITY_INFO, rarityOf, EXTRA_PET_IDS, EXTRA_STAGE_UNLOCK_ORDER, EXTRA_SHOP_IDS,
+    PET_ORDER, STARTERS, PETS, STAGES, STAGE_BY_ID, STAGE_BLURB, STAGE_PET_UNLOCKS, SHOP_ITEMS,
+    MAX_LEVEL_BASE, MAX_LEVEL_EVOLVED, MAX_STAR, MAX_SKILL, MAX_TALENT,
+    MAX_LEARNING_TOTAL, MAX_LEARNING_STAT, EVOLVE_LEVEL, EVOLVE_COST,
+    TALENT_TIERS, TALENT_TIER_MID, TALENT_REROLL_COST, TALENT_REROLL_COSTS, TALENT_PITY_LIMIT, LEARNING_POTION_GAIN,
+    PEERLESS_TALENT_FLOOR, KING_TALENT_FLOOR, STAR_GOD_SLOT_LEVELS, STAR_GOD_DRAW_COST,
+    STAR_GOD_TEN_DRAW_COST, STAR_GODS, STAR_GOD_BY_ID, starGodValueAt, starGodBonuses,
+    STAR_ESSENCES, STAR_ESSENCE_BY_ID, STAR_GOD_EXP_STEP, emptyStarEssence,
+    starEssenceOwned, addStarEssence, starGodExp, starGodExpNeeded, useStarEssence,
+    starGodPowerBonus, starGodOwnedCount, starGodLevel, starGodSpareCount,
+    starGodCopy, starGodEquippedInfo,
+    talentScore, talentTierIndexForScore, talentTierIndex, talentTierName, initialTalents,
+    talentRerollCost, rollTalent, rollTalentBatch, applyTalentPotion, useLearningPotion, addStarGod,
+    drawStarGod, equipStarGod, unequipStarGod, migrateSave,
+    learningTotal,
+    mulberry32, hashSeed, clamp, laneOf, rowOf, elementMultiplier,
+    expNeeded, maxLevelFor, computeStats, powerOfStats, petPower, petDisplayName,
+    formOf, petFormIndex, skillDef, skillOf, petArt, evolutionMultiplier,
+    powerWithFormation, statsWithFormation, enemyPowerFor, recommendedPowerFor,
+    bossDropChances, normalDropChances, rareDropChances, enemyMember, shopPetLevel,
+    simulateBattle, validateTeamSetup, stageRewards, stageBattleSetup,
+    newPetState, createGame, lineupMembers, lineupPower, autoFillLineup, setFormation,
+    placePet, removePlacement, dropPetOnSlot, addPet, isStageUnlocked, grantVictory,
+    evolvePet,
+    allocateLearning, applyLearningPlan, resetLearning, buyItem, validateSave,
+    addExpToPet
+  };
+});

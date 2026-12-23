@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7fd2ff">
+  <title>微光驯灵录 · 奥奇经典精灵复刻</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffb52e'/%3E%3Ccircle cx='32' cy='34' r='21' fill='%23fff4cf' stroke='%237a4a22' stroke-width='4'/%3E%3Cpath d='M32 13l6 14 15 1-11 10 4 15-14-8-14 8 4-15-11-10 15-1z' fill='%23ff8a1e' stroke='%237a4a22' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles-aoki.css">
+  <link rel="stylesheet" href="styles-map.css">
+  <link rel="stylesheet" href="styles-classic.css">
+</head>
+<body>
+  <div id="app">
+    <section id="screen-start" class="screen"></section>
+
+    <section id="screen-game" class="screen hidden">
+      <header id="topbar" class="topbar"></header>
+      <div class="game-wrap">
+        <nav id="tabs" class="tabs" aria-label="主要页面"></nav>
+        <main id="view" class="view"></main>
+        <footer id="tipbar" class="tipbar"></footer>
+      </div>
+    </section>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="growth-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="battle-root" class="battle-root hidden"></div>
+
+  <noscript>这个小游戏需要启用 JavaScript 才能运行。</noscript>
+  <script src="js/classic_data.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/map-art.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
