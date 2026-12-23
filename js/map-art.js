@@ -2,7 +2,7 @@
  * 微光驯灵录 · 场景原画（原创 · 内联 SVG / CSS 程序化绘制）
  * ---------------------------------------------------------------------------
  * window.AQ_ART_MAP = {
- *   adventureMap(state, AQ)  -> 冒险页世界地图（7 章浮空岛 + 章节旗标锚点）
+ *   adventureMap(state, AQ, selectedChapterId)  -> 冒险页世界地图（7 章浮空岛 + 章节旗标切换）
  *   battleBackdrop(stage)    -> 战斗页场景背景（7 章主题变体，绝对定位铺满）
  *   startBackdrop()          -> 开始页奇幻天空背景
  *   mapChapterMeta(state, AQ)-> 章节状态/进度元数据（辅助）
@@ -1445,26 +1445,31 @@
 
   var MAP_ISLAND_ART = [island1, island2, island3, island4, island5, island6, island7];
 
-  function mapAnchor(c, i) {
+  function mapAnchor(c, i, selectedId) {
     var art = MAP_ISLAND_ART[i] ? MAP_ISLAND_ART[i](c) : '';
     var nd = NODES[i];
+    var selected = c.id === selectedId;
     var stateText = c.status === 'current' ? '当前章节' : (c.status === 'passed' ? '已通过' : '未解锁');
-    var cls = 'map-node aoki-map-node is-' + c.status + (i === 6 ? ' is-final' : '');
-    var aria = '第' + c.id + '章 ' + c.name + '，进度 ' + c.done + '/' + c.total + '，' + stateText + '。点击跳转到本章关卡。';
+    var cls = 'map-node aoki-map-node is-' + c.status + (selected ? ' is-selected' : '') + (i === 6 ? ' is-final' : '');
+    var aria = '第' + c.id + '章 ' + c.name + '，进度 ' + c.done + '/' + c.total + '，' + stateText + '。点击切换并查看本章关卡。' + (selected ? '当前正在查看。' : '');
     var pulse = '';
     if (c.status === 'current') {
       pulse = '<ellipse class="aoki-map-pulse" cx="' + nd.cx + '" cy="' + n(nd.cy - 4) + '" rx="66" ry="30" fill="none" stroke="#fff3b4" stroke-width="3"/>' +
         '<ellipse class="aoki-map-pulse is-late" cx="' + nd.cx + '" cy="' + n(nd.cy - 4) + '" rx="66" ry="30" fill="none" stroke="#ffe58a" stroke-width="2.4"/>';
     }
-    return '<a class="' + cls + '" href="#chapter-' + c.id + '" data-chapter-no="' + c.id + '" aria-label="' + esc(aria) + '" tabindex="0">' +
-      '<title>' + esc('第' + c.id + '章 · ' + c.name + ' · ' + c.done + '/' + c.total + ' · ' + stateText + '（点击跳转到本章关卡）') + '</title>' +
-      pulse + '<g class="aoki-map-island" transform="translate(' + nd.cx + ' ' + nd.cy + ')">' + art + '</g>' + mapFlagHtml(c, i) +
+    var selectedOutline = selected
+      ? '<rect class="aoki-map-selected-outline" x="' + (nd.cx - 80) + '" y="' + (nd.flagY - 6) + '" width="160" height="68" rx="22" fill="none" stroke="' + (c.theme || '#ffe08a') + '" stroke-width="3.6" stroke-dasharray="9 6" stroke-linecap="round" aria-hidden="true"/>'
+      : '';
+    return '<a class="' + cls + '" href="#chapter-' + c.id + '" data-action="select-chapter" data-chapter="' + c.id + '" data-chapter-no="' + c.id +
+      '" style="--map-theme:' + (c.theme || '#ffe08a') + '" aria-label="' + esc(aria) + '" tabindex="0"' + (selected ? ' aria-current="true"' : '') + '>' +
+      '<title>' + esc('第' + c.id + '章 · ' + c.name + ' · ' + c.done + '/' + c.total + ' · ' + stateText + '（点击切换并查看本章关卡）') + '</title>' +
+      pulse + '<g class="aoki-map-island" transform="translate(' + nd.cx + ' ' + nd.cy + ')">' + art + '</g>' + mapFlagHtml(c, i) + selectedOutline +
       '</a>';
   }
 
-  function mapAnchors(meta) {
+  function mapAnchors(meta, selectedId) {
     var out = [];
-    for (var i = 0; i < meta.length; i++) out.push(mapAnchor(meta[i], i));
+    for (var i = 0; i < meta.length; i++) out.push(mapAnchor(meta[i], i, selectedId));
     return out.join('\n');
   }
 
@@ -1486,7 +1491,7 @@
     var totalDone = 0, totalStages = 0;
     for (var j = 0; j < meta.length; j++) { totalDone += meta[j].done; totalStages += meta[j].total; }
     var allClear = meta.length && meta[0].allClear;
-    var hintText = allClear ? '七章全通 · 星陨王座已被攻克，旅途圆满！' : '已通过 ' + totalDone + '/' + totalStages + ' 关 · ' + doneCount + '/7 章　✦　轻点岛屿或旗标跳转到章节';
+    var hintText = allClear ? '七章全通 · 星陨王座已被攻克，旅途圆满！' : '已通过 ' + totalDone + '/' + totalStages + ' 关 · ' + doneCount + '/7 章　✦　轻点岛屿或旗标切换章节';
     return [
       '<g class="aoki-map-legend" transform="translate(24 402)">',
       '  <rect x="0" y="0" width="198" height="24" rx="12" fill="#3c2a63" opacity=".42"/>',
@@ -1507,12 +1512,12 @@
     ].join('\n');
   }
 
-  function renderMap(meta) {
+  function renderMap(meta, selectedId) {
     var allClear = !!(meta.length && meta[0].allClear);
     var currentId = 0;
     for (var i = 0; i < meta.length; i++) if (meta[i].status === 'current') currentId = meta[i].id;
     return [
-      '<section class="aoki-map' + (allClear ? ' is-complete' : '') + '" data-current="' + currentId + '" aria-label="奥奇大陆 · 七章世界地图，点击章节旗标跳转到对应章节关卡">',
+      '<section class="aoki-map' + (allClear ? ' is-complete' : '') + '" data-current="' + currentId + '" aria-label="奥奇大陆 · 七章世界地图，点击章节旗标切换对应章节关卡">',
       '  <div class="aoki-map-scroll">',
       '    <div class="aoki-map-stage">',
       '      <svg class="aoki-map-svg" viewBox="0 0 1200 430" preserveAspectRatio="xMidYMid meet" role="group" aria-label="奥奇大陆七章世界地图">',
@@ -1520,7 +1525,7 @@
       '      <g clip-path="url(#aqm-clip)">',
       mapSky(),
       mapRoute(),
-      mapAnchors(meta),
+      mapAnchors(meta, selectedId),
       '        <g class="aoki-map-foreground" aria-hidden="true">',
       cloud(118, 390, 0.66, { outline: '#b6d8f2', fill: '#ffffff', shade: '#d6ecfc', opacity: 0.96, cls: 'aoki-map-cloud', delay: 3, dur: 27 }),
       cloud(452, 392, 0.6, { outline: '#b6d8f2', fill: '#fffdf7', shade: '#d6ecfc', opacity: 0.95, cls: 'aoki-map-cloud', delay: 8, dur: 31 }),
@@ -1539,22 +1544,22 @@
   }
 
   // 极端兜底：正常情况下不会用到；任何构建异常都退回可点击的章节导航，绝不抛错。
-  function fallbackMapHtml() {
+  function fallbackMapHtml(selectedId) {
     var links = CHAPTERS.map(function (c) {
-      return '<a class="map-node aoki-map-node" href="#chapter-' + c.id + '" data-chapter-no="' + c.id + '">第' + c.id + '章 ' + esc(c.name) + '</a>';
+      return '<a class="map-node aoki-map-node' + (c.id === selectedId ? ' is-selected' : '') + '" href="#chapter-' + c.id + '" data-action="select-chapter" data-chapter="' + c.id + '" data-chapter-no="' + c.id + '">第' + c.id + '章 ' + esc(c.name) + '</a>';
     }).join('');
     return '<section class="aoki-map aoki-map-fallback" aria-label="七章世界地图"><div class="aoki-map-fallback-list">' + links + '</div></section>';
   }
 
-  function adventureMap(state, AQ) {
+  function adventureMap(state, AQ, selectedChapterId) {
     try {
       var meta = mapChapterMeta(state, AQ);
-      return renderMap(meta);
+      return renderMap(meta, selectedChapterId);
     } catch (err) {
       try {
         if (root.console && root.console.warn) root.console.warn('[AQ_ART_MAP] adventureMap fallback:', err);
       } catch (ignore) {}
-      try { return fallbackMapHtml(); } catch (e2) { return ''; }
+      try { return fallbackMapHtml(selectedChapterId); } catch (e2) { return ''; }
     }
   }
 

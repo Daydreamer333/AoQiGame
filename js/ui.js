@@ -12,6 +12,27 @@
   }
   const TOTAL_STAGES = AQ.STAGES.length;
   const TOTAL_PETS = AQ.PET_ORDER.length;
+  const CHAPTER_NUMERALS = ['第一章', '第二章', '第三章', '第四章', '第五章', '第六章', '第七章', '第八章', '第九章', '第十章'];
+  const CHAPTER_META = (() => {
+    const list = [];
+    AQ.STAGES.forEach(stage => {
+      let chapter = list.find(item => item.id === stage.chapter);
+      if (!chapter) {
+        chapter = { id: stage.chapter, name: stage.chapterName, stages: [] };
+        list.push(chapter);
+      }
+      chapter.stages.push(stage);
+    });
+    return list;
+  })();
+
+  // 当前进度所在的章节：第一个还有未通关关卡的章节；全通后停在最后一章。
+  function defaultChapterId() {
+    for (const chapter of CHAPTER_META) {
+      if (chapter.stages.some(stage => !state.cleared.includes(stage.id))) return chapter.id;
+    }
+    return CHAPTER_META.length ? CHAPTER_META[CHAPTER_META.length - 1].id : 1;
+  }
   // 默认 1× 现在是旧版 1× 的 75% 速度；顶部的倍速按钮相对这个新基准缩放。
   const BATTLE_BASE_SPEED = 0.75;
 
@@ -45,7 +66,8 @@
     sfxVolume: 0.65,
     storageWarned: false,
     petFilter: 'all',
-    shopTab: 'items'
+    shopTab: 'items',
+    chapter: 0
   };
   let state = null;
   let battle = null;
@@ -404,59 +426,74 @@
     syncMusic();
   }
 
+  function chapterSwitchHtml(selectedId, currentId) {
+    const tabs = CHAPTER_META.map(ch => {
+      const done = ch.stages.filter(stage => state.cleared.includes(stage.id)).length;
+      const passed = done === ch.stages.length;
+      const status = passed ? 'passed' : (ch.id === currentId ? 'current' : 'locked');
+      const statusText = status === 'passed' ? '已通' : (status === 'current' ? '当前' : '未解锁');
+      const selected = ch.id === selectedId;
+      const chapterIndex = CHAPTER_NUMERALS[ch.id - 1] || ('第' + ch.id + '章');
+      return '<button type="button" class="chapter-tab' + (selected ? ' active' : '') + ' is-' + status +
+        '" aria-pressed="' + (selected ? 'true' : 'false') + '" data-action="select-chapter" data-chapter="' + ch.id +
+        '" aria-label="' + esc(chapterIndex + ' ' + ch.name + '，进度 ' + done + '/' + ch.stages.length + '，' + (passed ? '已通过' : (status === 'current' ? '当前章节' : '未解锁'))) + '">' +
+        '<span class="chapter-tab-seal" aria-hidden="true">' + String(ch.id).padStart(2, '0') + '</span>' +
+        '<span class="chapter-tab-copy"><b>' + esc(ch.name) + '</b><small><i class="chapter-tab-dot is-' + status + '" aria-hidden="true"></i>' + statusText + ' · ' + done + '/' + ch.stages.length + '</small></span>' +
+      '</button>';
+    }).join('');
+    return '<div class="chapter-switch" id="chapter-switch">' +
+      '<div class="chapter-switch-head"><span class="chapter-switch-title">章节切换</span><span class="chapter-switch-note">轻点岛屿或章节标签，查看对应关卡</span></div>' +
+      '<div class="chapter-tabs" role="group" aria-label="章节切换">' + tabs + '</div>' +
+    '</div>';
+  }
+
+  function stageCardHtml(stage) {
+    const unlocked = AQ.isStageUnlocked(state, stage.id);
+    const isCleared = state.cleared.includes(stage.id);
+    const rw = AQ.stageRewards(stage.id);
+    const reward = isCleared ? rw.repeat : rw.first;
+    const unlock = AQ.STAGE_PET_UNLOCKS[stage.id];
+    const unlockName = unlock ? AQ.petDisplayName(unlock.petId, !!unlock.evolved) : null;
+    const elementChips = Array.from(new Set(stage.enemies.map(e => AQ.PETS[e.petId].element)))
+      .map(el => '<span class="stage-elem elem-' + el + '">' + AQ.ELEMENT_LABEL[el] + '</span>').join('');
+    const cls = 'stage-card ' + (isCleared ? 'is-cleared ' : '') + (stage.isBossStage ? 'is-boss ' : '') + (!unlocked ? 'is-locked ' : 'is-open');
+    const attrs = ' data-stage="' + stage.id + '"' + (unlocked ? ' data-action="open-stage"' : ' disabled');
+    const status = !unlocked ? '<span class="stage-status locked">未解锁</span>'
+      : (isCleared ? '<span class="stage-status cleared">已通过</span>' : '<span class="stage-status open">可挑战</span>');
+    return '<button type="button" class="' + cls + '"' + attrs + ' aria-label="第' + stage.id + '关 ' + stage.name + '">' +
+      '<div class="stage-card-top"><span class="stage-card-tags"><span class="stage-no">STAGE ' + String(stage.id).padStart(2, '0') + '</span>' + (stage.isBossStage ? '<span class="stage-boss-chip">BOSS</span>' : '') + '</span>' + status + '</div>' +
+      '<h3 class="stage-name">' + stage.name + '</h3>' +
+      '<p class="stage-blurb">' + AQ.STAGE_BLURB[stage.id] + '</p>' +
+      '<div class="stage-elements">' + elementChips + '<span class="stage-elem-count">' + stage.enemies.length + ' 名对手</span></div>' +
+      '<div class="stage-meta"><span>推荐 Lv.' + stage.recommended + '</span><span>' + AQ.FORMATIONS[stage.formation].name + '</span></div>' +
+      '<div class="stage-reward-line"><span class="reward-label">' + (isCleared ? '重复奖励' : '首通奖励') + '</span><div class="reward-row">' + rewardBits(reward) + '</div></div>' +
+      (unlockName ? '<div class="stage-unlock ' + (isCleared ? 'already' : '') + '"><i></i>' + (isCleared ? '首通伙伴已加入：' : '首通伙伴：') + unlockName + (unlock ? ' Lv.' + unlock.level + (unlock.evolved ? ' · 已进化' : '') : '') + '</div>' : '') +
+      '<div class="stage-cta">' + (!unlocked ? '通过第 ' + (stage.id - 1) + ' 关后解锁' : (isCleared ? '再次挑战' : '进入战前准备')) + ' <span>→</span></div>' +
+    '</button>';
+  }
+
   function renderAdventure() {
     const cleared = state.cleared.length;
     let html = pageHead('ADVENTURE / 冒险之路', '从草坡出发', '先布阵，再开战。',
       progressCard('通关进度', cleared + ' / ' + TOTAL_STAGES, cleared / TOTAL_STAGES * 100));
+    const currentId = defaultChapterId();
+    const selectedId = CHAPTER_META.some(ch => ch.id === ui.chapter) ? ui.chapter : currentId;
+    ui.chapter = selectedId;
     if (window.AQ_ART_MAP && typeof window.AQ_ART_MAP.adventureMap === 'function') {
-      html += window.AQ_ART_MAP.adventureMap(state, AQ);
+      html += window.AQ_ART_MAP.adventureMap(state, AQ, selectedId);
     }
-    const chapterMeta = [];
-    AQ.STAGES.forEach(stage => {
-      let c = chapterMeta.find(item => item.id === stage.chapter);
-      if (!c) {
-        c = { id: stage.chapter, name: stage.chapterName, stages: [] };
-        chapterMeta.push(c);
-      }
-      c.stages.push(stage);
-    });
-    const chapterNumerals = ['第一章', '第二章', '第三章', '第四章', '第五章', '第六章', '第七章', '第八章', '第九章', '第十章'];
-    chapterMeta.forEach(ch => {
-      const stages = ch.stages;
-      const done = stages.filter(s => state.cleared.includes(s.id)).length;
-      const chapterName = ch.name;
-      const chapterIndex = chapterNumerals[ch.id - 1] || ('第' + ch.id + '章');
-      html += '<section class="chapter-block" id="chapter-' + ch.id + '" data-chapter="' + ch.id + '"><div class="chapter-head">' +
-        '<div><span class="chapter-index">' + chapterIndex + '</span><h3>' + chapterName + ' <small>CHAPTER ' + String(ch.id).padStart(2, '0') + '</small></h3></div>' +
-        '<span class="chapter-progress">' + done + ' / ' + stages.length + '</span></div><div class="stage-grid">';
-      stages.forEach(stage => {
-        const unlocked = AQ.isStageUnlocked(state, stage.id);
-        const isCleared = state.cleared.includes(stage.id);
-        const rw = AQ.stageRewards(stage.id);
-        const reward = isCleared ? rw.repeat : rw.first;
-        const unlock = AQ.STAGE_PET_UNLOCKS[stage.id];
-        const unlockName = unlock ? AQ.petDisplayName(unlock.petId, !!unlock.evolved) : null;
-        const elementChips = Array.from(new Set(stage.enemies.map(e => AQ.PETS[e.petId].element)))
-          .map(el => '<span class="stage-elem elem-' + el + '">' + AQ.ELEMENT_LABEL[el] + '</span>').join('');
-        const cls = 'stage-card ' + (isCleared ? 'is-cleared ' : '') + (stage.isBossStage ? 'is-boss ' : '') + (!unlocked ? 'is-locked ' : 'is-open');
-        const attrs = unlocked
-          ? ' data-action="open-stage" data-stage="' + stage.id + '"'
-          : ' disabled';
-        const status = !unlocked ? '<span class="stage-status locked">未解锁</span>'
-          : (isCleared ? '<span class="stage-status cleared">已通过</span>' : '<span class="stage-status open">可挑战</span>');
-        html += '<button type="button" class="' + cls + '"' + attrs + ' aria-label="第' + stage.id + '关 ' + stage.name + '">' +
-          '<div class="stage-card-top"><span class="stage-card-tags"><span class="stage-no">STAGE ' + String(stage.id).padStart(2, '0') + '</span>' + (stage.isBossStage ? '<span class="stage-boss-chip">BOSS</span>' : '') + '</span>' + status + '</div>' +
-          '<h3 class="stage-name">' + stage.name + '</h3>' +
-          '<p class="stage-blurb">' + AQ.STAGE_BLURB[stage.id] + '</p>' +
-          '<div class="stage-elements">' + elementChips + '<span class="stage-elem-count">' + stage.enemies.length + ' 名对手</span></div>' +
-          '<div class="stage-meta"><span>推荐 Lv.' + stage.recommended + '</span><span>' + AQ.FORMATIONS[stage.formation].name + '</span></div>' +
-          '<div class="stage-reward-line"><span class="reward-label">' + (isCleared ? '重复奖励' : '首通奖励') + '</span><div class="reward-row">' + rewardBits(reward) + '</div></div>' +
-          (unlockName ? '<div class="stage-unlock ' + (isCleared ? 'already' : '') + '"><i></i>' + (isCleared ? '首通伙伴已加入：' : '首通伙伴：') + unlockName + (unlock ? ' Lv.' + unlock.level + (unlock.evolved ? ' · 已进化' : '') : '') + '</div>' : '') +
-          '<div class="stage-cta">' + (!unlocked ? '通过第 ' + (stage.id - 1) + ' 关后解锁' : (isCleared ? '再次挑战' : '进入战前准备')) + ' <span>→</span></div>' +
-        '</button>';
-      });
-      html += '</div></section>';
-    });
+    html += chapterSwitchHtml(selectedId, currentId);
+    const ch = CHAPTER_META.find(item => item.id === selectedId) || CHAPTER_META[0];
+    if (ch) {
+      const done = ch.stages.filter(stage => state.cleared.includes(stage.id)).length;
+      const chapterIndex = CHAPTER_NUMERALS[ch.id - 1] || ('第' + ch.id + '章');
+      html += '<section class="chapter-block" id="chapter-' + ch.id + '" data-chapter="' + ch.id +
+        '" aria-label="' + esc(chapterIndex + ' ' + ch.name + ' 关卡') + '"><div class="chapter-head">' +
+        '<div><span class="chapter-index">' + chapterIndex + '</span><h3>' + esc(ch.name) + ' <small>CHAPTER ' + String(ch.id).padStart(2, '0') + '</small></h3></div>' +
+        '<span class="chapter-progress">' + done + ' / ' + ch.stages.length + '</span></div><div class="stage-grid">' +
+        ch.stages.map(stageCardHtml).join('') +
+        '</div></section>';
+    }
     return html;
   }
 
@@ -2459,6 +2496,7 @@
   function beginGame(starterId) {
     if (!AQ.STARTERS.includes(starterId)) return;
     state = AQ.createGame(starterId);
+    ui.chapter = 0;
     saveState();
     ui.modal = null;
     renderModal();
@@ -2471,6 +2509,7 @@
 
   function enterSavedGame() {
     if (!state) return;
+    ui.chapter = 0;
     ui.modal = null;
     renderModal();
     ui.tab = 'adventure';
@@ -2488,6 +2527,40 @@
     renderGame();
     window.scrollTo(0, 0);
     sfx('click');
+  }
+
+  function selectChapter(chapterId, fromMap) {
+    const id = Number(chapterId);
+    if (!CHAPTER_META.some(ch => ch.id === id)) return;
+    const changed = ui.chapter !== id;
+    if (changed) {
+      ui.chapter = id;
+      renderGame();
+      sfx('click');
+      // 窄屏章节条会横向滚动：把刚选中的书签带回可见范围，但不滚动整页。
+      const tabsEl = $('.chapter-tabs');
+      const activeTab = tabsEl && tabsEl.querySelector('.chapter-tab.active');
+      if (tabsEl && activeTab) {
+        const tabsRect = tabsEl.getBoundingClientRect();
+        const tabRect = activeTab.getBoundingClientRect();
+        if (tabRect.left < tabsRect.left || tabRect.right > tabsRect.right) {
+          tabsEl.scrollLeft += tabRect.left - tabsRect.left - (tabsRect.width - tabRect.width) / 2;
+        }
+      }
+    }
+    if (fromMap) {
+      const selector = $('#chapter-switch');
+      if (selector) {
+        const topbar = $('#topbar');
+        const offset = (topbar ? topbar.getBoundingClientRect().height : 0) + 12;
+        const y = selector.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo(0, Math.max(0, y));
+      }
+    }
+    if (changed || fromMap) {
+      const tab = $('.chapter-tab[data-chapter="' + id + '"]');
+      if (tab) tab.focus({ preventScroll: true });
+    }
   }
 
   function openStageModal(stageId) {
@@ -2843,6 +2916,7 @@
     catch (err) { toast('存档文本不是有效的 JSON。', 'error'); return; }
     if (!AQ.validateSave(parsed)) { toast('这个存档的结构或版本不正确，没有导入。', 'error'); return; }
     state = AQ.migrateSave(parsed);
+    ui.chapter = 0;
     saveState();
     ui.modal = null;
     renderModal();
@@ -2875,6 +2949,9 @@
         break;
       case 'open-stage':
         openStageModal(Number(ds.stage));
+        break;
+      case 'select-chapter':
+        selectChapter(Number(ds.chapter), !!el.closest('.aoki-map'));
         break;
       case 'formation':
         setFormationAction(ds.formation);
@@ -3109,6 +3186,7 @@
     }
     const el = ev.target.closest ? ev.target.closest('[data-action]') : null;
     if (!el || el.disabled) return;
+    if (el.dataset.action === 'select-chapter') ev.preventDefault();
     handleAction(el.dataset.action, el);
   });
 

@@ -97,8 +97,8 @@
 
 ### 4.1 冒险世界地图 `adventureMap(state, AQ)`
 
-- 插入位置：`renderAdventure()` 页头之后、章节卡片之前；章节卡片带 `id="chapter-N"`，地图节点是原生 `<a href="#chapter-N">`，`scroll-margin-top: 96px` 避开吸顶栏。
-- 结构：`.aoki-map > .aoki-map-scroll > .aoki-map-stage > svg.aoki-map-svg`（viewBox `0 0 1200 430`）+ 7 个 `.aoki-map-node`。
+- 插入位置：`renderAdventure()` 页头之后、章节切换条与关卡卡之前；页面只渲染当前查看的一章（`.chapter-block` 只有一个），章节切换条 `.chapter-switch` 在地图下、卡片上。整页 `scroll-margin-top` 避开吸顶栏；滚到章节切换区时由 `selectChapter()` 按实际顶栏高度留 12px 间距。
+- 结构：`.aoki-map > .aoki-map-scroll > .aoki-map-stage > svg.aoki-map-svg`（viewBox `0 0 1200 430`）+ 7 个 `.aoki-map-node`。节点是 `<a href="#chapter-N" data-action="select-chapter" data-chapter="N">`，点击用 `selectChapter()` 切换视图（`href` 仅保留无 JS 时的章内锚点兜底）。
 - 标题：**奥奇大陆** · 七章冒险 · WONDER MAP。
 - 视觉：天空渐变、太阳、彩虹、云海、远山、7 座漂浮岛沿金色蜿蜒路径排开；每岛有地标与主题色：
   1. 初火原野 —— 青芽草坡、篝火、风车、暖橙日出
@@ -108,9 +108,11 @@
   5. 苍穹回廊 —— 云上石阶、日轮金殿、浮空拱门
   6. 星海裂隙 —— 深紫星空、行星、晶体裂隙、星环
   7. 终焉星庭 —— 金冠日轮、星庭拱门、紫金王座
-- 节点状态：`is-current`（第一个未全通章节，脉冲高亮）、`is-passed`（已全通）、`is-locked`（未解锁）；旗标显示章名与 `已通/总数`；全通时 `.aoki-map.is-complete`。
+- 节点状态：`is-current`（第一个未全通章节，脉冲高亮）、`is-passed`（已全通）、`is-locked`（未解锁）；旗标显示章名与 `已通/总数`；全通时 `.aoki-map.is-complete`。当前正在查看的节点带 `is-selected`、`aria-current="true"`，外圈用本章主题色虚线框；点击地图旗标会切换到该章并滚到 `.chapter-switch`。
 - 响应式：≥1024px 整图等比缩放；更窄时地图内部横向滚动并给出“左右滑动”提示；整页不产生横向溢出。
 - 装饰动画（云飘、星闪、路径流动、日轮缓转、极光、当前节点脉冲）都在 `prefers-reduced-motion: reduce` 下只关闭自身，不影响战斗/成长动画。
+- 章节切换条：`.chapter-switch > .chapter-tabs > .chapter-tab[data-chapter="N"]` 共 7 枚，显示章号、章名、进度与当前/已通/未解锁；窄屏横向滚动，切换后把当前书签带回可见范围。默认停在第 1 个未全通章节（新档只显示第一章）；手动切章只改 `ui.chapter` 视图，不改解锁、通关或存档。
+- 章节主题关卡卡（`styles-aoki.css` 第 09 节）：`--ch-main / --ch-deep / --ch-soft / --ch-tint / --ch-boss / --ch-edge / --ch-glow / --ch-accent` 在 `.chapter-tab[data-chapter="N"]` 与 `.chapter-block[data-chapter="N"]` 上共用。顶部状态条 `--stage-top`：可挑战橙、已通过绿、未解锁灰；未解锁整卡灰底（文字/奖励胶囊也回灰），已解锁卡的边框、底色放射光、章节抬头与书签跟随章节主题。BOSS 与普通关同主题色，BOSS 卡用深色边、斜纹底和主题色 BOSS 徽章区分；BOSS 的顶条仍由 `--stage-top` 控制（已通过=绿），不能在别处把它盖回橙色。
 
 ### 4.2 战斗场景 `battleBackdrop(stage)`
 
@@ -143,7 +145,7 @@
 - **顶栏**：奶油半透明金边横条；左侧圆形星徽 + “微光驯灵录 / 经典复刻”；右侧金币胶囊、背包、音效、存档菜单（浅蓝/奶白按钮）。
 - **标签**：圆角糖果按钮；当前项金黄渐变 + 底部小三角；五色小圆章（行/灵/阵/市/神）。
 - **页头**：英文小眉题胶囊、深棕大标题、金边进度卡。
-- **冒险**：地图 + 章节标题丝带 + 关卡卡。卡片奶油底、金边、顶部状态色条、悬停浮起；可挑战金黄高亮、锁定灰奶油、已通过带绿标、BOSS 红金角标；奖励/属性/伙伴信息用彩色小胶囊。
+- **冒险**：地图 + 章节切换书签 + 当前章节标题与关卡卡。卡片底色/边框/抬头随章节主题色（七章各一套 token），顶部状态条固定表示状态：可挑战橙、已通过绿、未解锁灰；未解锁整卡灰底，已解锁未通过/已通过用橙/绿顶条区分；BOSS 同章同色系但用更深边、斜纹底和主题 BOSS 徽章区分。奖励/属性/伙伴信息用彩色小胶囊。
 - **精灵图鉴**：筛选胶囊、稀有度徽章、圆润宠物卡；未拥有用淡色剪影 + 问号等级，不破坏获得提示。
 - **编队/战前**：奶油面板、金边九宫格、斜纹不可用格、可用空格虚线 + 加号；敌我棋盘同尺寸；阵型页签为金黄胶囊；BOSS 横幅红金。
 - **补给店 / 星神馆**：商品卡、契约卡、星神卡全部奶油金边；抽取面板淡紫金渐变；猎取弹窗、已获列表与星神图鉴使用同一套星神/星元图标；星神背包每行 5 张紧凑实例卡，只显示图标、名字、等级、当前效果，悬停显示满级效果与星神经验，图标上标记「已装备」；馆内不放大号已获种数统计。
@@ -172,7 +174,7 @@
 
 | 组件 | 规则 |
 |---|---|
-| 地图 | 约 1132×406px（viewBox 1200×430），页头下方 12px，章节卡前 30px；章节锚点 `scroll-margin-top: 96px` |
+| 地图 | 约 1132×406px（viewBox 1200×430），页头下方 12px，章节切换条前 30px；章节切换条高约 105px，宽屏 7 枚书签，窄屏横向滚动；章节锚点/滚动偏移按顶栏高度计算 |
 | 战前弹窗 | `96vw`，最大 `1380px`，`max-height: 94vh`；`.prep-scroll` 在 1440×1000 不滚动；操作栏固定在滚动区外 |
 | 敌我九宫格 | 同尺寸、顶部对齐；`styles-aoki.css` 不改 prep 的 padding/字号/行高/边框宽度，只改颜色/渐变/box-shadow/outline |
 | 成长弹窗 | 不加 padding/字号/边框宽度；金框用 box-shadow；天赋/进化/五次改造无滚动条 |
@@ -202,7 +204,7 @@
 - **加一只经典精灵**：改 `log/roster_raw.json` / `tools/classic_ops.js` → 运行 `node tools/build_classic_data.js` 生成 `js/classic_data.js`；把 256×256 透明 PNG 放进 `assets/pets/`；在 `js/art.js` 的 `CLASSIC_KIND` 补 id→kind（若兜底要更贴形可加 name 变体）。`AQ.petArt` 会自动接上。
 - **改主题**：优先改 `styles-aoki.css` 的 `--aoki-*` token 与对应区块；不要在 `styles.css` 里改布局；新增覆盖请放在 `styles-aoki.css` 末尾并写清约束。
 - **改地图**：`js/map-art.js` 的 `CHAPTERS` / `NODES` / `ISLANDS` / `ARENA` / `START` 数据区；`styles-map.css` 只写 `aoki-*` 前缀；改完跑地图/战斗/开始页预览与真实页面。
-- **加章节/改章名**：同步 `AQ.STAGES`、地图 `CHAPTERS` 与 `NODES`、战斗 `ARENA` 主题；4 字章名是当前旗标排版假设。
+- **加章节/改章名**：同步 `AQ.STAGES`、地图 `CHAPTERS` 与 `NODES`、战斗 `ARENA` 主题，并在 `styles-aoki.css` 为 `.chapter-tab[data-chapter="N"]` / `.chapter-block[data-chapter="N"]` 补一组 `--ch-*` 主题 token；4 字章名是当前旗标与书签排版假设。
 - **新增动画**：优先 CSS keyframes 放在 `styles-aoki.css` / `styles-classic.css`；核心战斗动作仍由 `ui.js` 的 Web Animations + 既有 `.fx-*` 负责。
 
 ---
@@ -210,7 +212,7 @@
 ## 9. 验收清单
 
 - [x] 开始页：晴空浮岛全景、太阳/彩虹/云海、左文案卡 + 右三主宠卡、CLASSIC SPRITES、80/7/36 数字、经典页游画风复刻文案。
-- [x] 冒险页：奥奇大陆世界地图 7 岛 7 地标、可点节点滚动到章节、当前/已通过/锁定状态、桌面与窄屏可用。
+- [x] 冒险页：奥奇大陆世界地图 7 岛 7 地标、地图旗标与章节书签同步切换、只展示当前章节关卡、章节主题色、可挑战橙/已通过绿/未解锁灰三态（BOSS 与普通关区分）、桌面与窄屏可用。
 - [x] 80 只精灵（154 形态）官方 256×256 立绘正常显示，无缺图/错图/像素化；缺图时 AQ_ART 兜底。
 - [x] 精灵图鉴、详情、编队、战前、战斗、结算、成长弹窗全部统一为奶油金边奥奇风。
 - [x] 战斗 7 章主题背景，我方在左、敌方在右，HUD/浮字/图例在亮背景可读。

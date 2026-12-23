@@ -157,6 +157,81 @@ async function main() {
   const game0 = await save();
   if (game0.starterId !== 'kula' || !game0.pets.kula) throw new Error('新游戏没有创建成功');
   console.log('new game ok, coins=' + game0.coins);
+
+  // 冒险页只展示一个章节的关卡；章节书签与地图旗标都能切换章节，主题色随章节变化。
+  const initialAdventure = await evaluate(`(()=>{
+    const block = document.querySelector('.chapter-block');
+    const cards = [...document.querySelectorAll('.stage-card')];
+    const tabs = [...document.querySelectorAll('.chapter-tab')];
+    const selectedMap = document.querySelector('.aoki-map-node.is-selected');
+    return {
+      chapter: block ? block.dataset.chapter : '',
+      stageIds: cards.map(c => Number(c.dataset.stage)),
+      blocks: document.querySelectorAll('.chapter-block').length,
+      tabCount: tabs.length,
+      activeTabs: tabs.filter(t => t.classList.contains('active')).map(t => Number(t.dataset.chapter)),
+      selectedMapChapter: selectedMap ? Number(selectedMap.dataset.chapter) : 0,
+      theme: block ? getComputedStyle(block).getPropertyValue('--ch-main').trim() : ''
+    };
+  })()`);
+  const expectedCh1 = await evaluate('AQ.STAGES.filter(s => s.chapter === 1).map(s => s.id)');
+  const expectedCh2Count = await evaluate('AQ.STAGES.filter(s => s.chapter === 2).length');
+  if (initialAdventure.chapter !== '1' || initialAdventure.blocks !== 1 ||
+      initialAdventure.stageIds.join(',') !== expectedCh1.join(',') ||
+      initialAdventure.tabCount !== 7 || initialAdventure.activeTabs.join(',') !== '1' ||
+      initialAdventure.selectedMapChapter !== 1 || !initialAdventure.theme) {
+    throw new Error('冒险页初始没有只展示第一章或缺少章节切换: ' + JSON.stringify(initialAdventure));
+  }
+  await click('.chapter-tab[data-chapter="2"]');
+  await sleep(150);
+  const chapterTwoView = await evaluate(`(()=>{
+    const block = document.querySelector('.chapter-block');
+    const cards = [...document.querySelectorAll('.stage-card')];
+    const selectedMap = document.querySelector('.aoki-map-node.is-selected');
+    return {
+      chapter: block ? block.dataset.chapter : '',
+      stageIds: cards.map(c => Number(c.dataset.stage)),
+      blocks: document.querySelectorAll('.chapter-block').length,
+      activeTab: Number((document.querySelector('.chapter-tab.active') || {dataset:{}}).dataset.chapter || 0),
+      selectedMapChapter: selectedMap ? Number(selectedMap.dataset.chapter) : 0,
+      theme: block ? getComputedStyle(block).getPropertyValue('--ch-main').trim() : ''
+    };
+  })()`);
+  if (chapterTwoView.chapter !== '2' || chapterTwoView.stageIds.length !== expectedCh2Count ||
+      chapterTwoView.blocks !== 1 || chapterTwoView.activeTab !== 2 || chapterTwoView.selectedMapChapter !== 2) {
+    throw new Error('点击章节书签没有切到第二章关卡: ' + JSON.stringify(chapterTwoView));
+  }
+  if (!chapterTwoView.theme || chapterTwoView.theme === initialAdventure.theme) {
+    throw new Error('切换章节后关卡主题色没有变化: ' + JSON.stringify({ ch1: initialAdventure.theme, ch2: chapterTwoView.theme }));
+  }
+  await evaluate('(()=>{const el=document.querySelector(".aoki-map-node[data-chapter=\\"3\\"]");el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}));})()');
+  await waitFor('.chapter-block[data-chapter="3"]');
+  await sleep(160);
+  const mapSwitchView = await evaluate(`(()=>{
+    const block = document.querySelector('.chapter-block');
+    const wrap = document.querySelector('#chapter-switch');
+    const topbar = document.querySelector('#topbar');
+    const wrapRect = wrap ? wrap.getBoundingClientRect() : null;
+    const barRect = topbar ? topbar.getBoundingClientRect() : null;
+    return {
+      chapter: block ? block.dataset.chapter : '',
+      activeTab: Number((document.querySelector('.chapter-tab.active') || {dataset:{}}).dataset.chapter || 0),
+      selectedMapChapter: Number((document.querySelector('.aoki-map-node.is-selected') || {dataset:{}}).dataset.chapter || 0),
+      switchVisible: !!(wrapRect && barRect && wrapRect.top >= barRect.bottom - 1 && wrapRect.bottom <= innerHeight),
+      scrolled: window.scrollY > 0
+    };
+  })()`);
+  if (mapSwitchView.chapter !== '3' || mapSwitchView.activeTab !== 3 || mapSwitchView.selectedMapChapter !== 3) {
+    throw new Error('点击地图旗标没有切换章节: ' + JSON.stringify(mapSwitchView));
+  }
+  if (!mapSwitchView.scrolled || !mapSwitchView.switchVisible) {
+    throw new Error('点击地图旗标后没有把章节切换区滚入视野: ' + JSON.stringify(mapSwitchView));
+  }
+  await click('.chapter-tab[data-chapter="1"]');
+  await waitFor('.chapter-block[data-chapter="1"]');
+  await sleep(120);
+  await evaluate('window.scrollTo(0, 0)');
+
   // 顶栏只显示金币；所有药水收进“背包”弹窗。
   const topResources = await evaluate('Array.from(document.querySelectorAll("#topbar .resource-pill")).map(x=>x.textContent.trim())');
   if (topResources.length !== 1 || !topResources[0].includes('金币')) throw new Error('顶栏仍显示金币以外的资源: ' + JSON.stringify(topResources));
@@ -374,6 +449,32 @@ async function main() {
   await waitFor('.stage-card');
   await sleep(250);
   await screenshot('08-adventure-after-win.png');
+
+  // 同一章的三种状态靠顶部色条 + 卡片底色区分：已通过绿、可挑战橙、未解锁灰。
+  const stageCardStates = await evaluate(`(()=>{
+    const cleared = document.querySelector('.stage-card[data-stage="1"]');
+    const open = document.querySelector('.stage-card[data-stage="2"]');
+    const locked = document.querySelector('.stage-card[data-stage="3"]');
+    return {
+      cleared: cleared ? {cls: cleared.className, top: getComputedStyle(cleared, '::before').backgroundImage} : null,
+      open: open ? {cls: open.className, top: getComputedStyle(open, '::before').backgroundImage} : null,
+      locked: locked ? {cls: locked.className, bg: getComputedStyle(locked).backgroundImage, top: getComputedStyle(locked, '::before').backgroundImage} : null
+    };
+  })()`);
+  if (!stageCardStates.cleared || !stageCardStates.cleared.cls.includes('is-cleared') ||
+      !stageCardStates.cleared.top.includes('rgb(46, 178, 118)')) {
+    throw new Error('已通关卡片顶部不是绿色: ' + JSON.stringify(stageCardStates.cleared));
+  }
+  if (!stageCardStates.open || !stageCardStates.open.cls.includes('is-open') ||
+      stageCardStates.open.cls.includes('is-locked') ||
+      !stageCardStates.open.top.includes('rgb(255, 177, 58)')) {
+    throw new Error('可挑战卡片顶部不是橙色: ' + JSON.stringify(stageCardStates.open));
+  }
+  if (!stageCardStates.locked || !stageCardStates.locked.cls.includes('is-locked') ||
+      !stageCardStates.locked.bg.includes('rgb(251, 250, 247)') ||
+      stageCardStates.locked.top.includes('rgb(255, 177, 58)')) {
+    throw new Error('未解锁卡片没有回到灰底或仍使用橙色顶条: ' + JSON.stringify(stageCardStates.locked));
+  }
 
   // 精灵详情：新天赋、星神槽、学习力药水
   await click('.tab-btn[data-tab="spirits"]');
@@ -766,6 +867,17 @@ async function main() {
   await waitFor('.stage-card');
   const bossCardChip = await evaluate('!!document.querySelector(".stage-card[data-stage=\'4\'] .stage-boss-chip")');
   if (!bossCardChip) throw new Error('关卡列表没有首领标记');
+  const bossOpenCard = await evaluate(`(()=>{
+    const c = document.querySelector('.stage-card[data-stage="4"]');
+    return c ? {cls: c.className, top: getComputedStyle(c, '::before').backgroundImage, bg: getComputedStyle(c).backgroundImage} : null;
+  })()`);
+  if (!bossOpenCard || !bossOpenCard.cls.includes('is-boss') || !bossOpenCard.cls.includes('is-open') ||
+      !bossOpenCard.top.includes('rgb(255, 177, 58)')) {
+    throw new Error('BOSS 可挑战卡片顶部状态条不是橙色（被旧样式盖掉）: ' + JSON.stringify(bossOpenCard));
+  }
+  if (!bossOpenCard.bg.includes('repeating-linear-gradient')) {
+    throw new Error('BOSS 卡片背景没有与普通关卡区分: ' + bossOpenCard.bg.slice(0, 180));
+  }
   await click('.stage-card[data-stage="4"]');
   await waitFor('.prep-grid');
   await sleep(160);
