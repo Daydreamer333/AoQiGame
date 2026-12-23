@@ -44,18 +44,31 @@
     metal: '#b9c7d6', food: '#ffb35c', dragon: '#ffcf5a', normal: '#e8e1c8', psychic: '#d18cff'
   };
 
-  const MAX_LEVEL_BASE = 20;
-  const MAX_LEVEL_EVOLVED = 40;
+  const MAX_LEVEL_BASE = 50;
+  const MAX_LEVEL_EVOLVED = 100;
   const MAX_STAR = 5;
   const MAX_SKILL = 5;
   const MAX_TALENT = 100;
   const MAX_LEARNING_TOTAL = 510;
   const MAX_LEARNING_STAT = 255;
-  const EVOLVE_LEVEL = 12;
+  const EVOLVE_LEVEL = 50;
   const EVOLVE_COST = { coins: 300, starDust: 2 };
   const MAX_BATTLE_STEPS = 600;
   const BOSS_SUPER_MULT = 2.5;
   const BOSS_NO_DAMAGE_SUPER_MULT = 2.2;
+  const BOSS_SUPER_TANK_MULT = 0.8;
+
+  // 经验果：小/大经验果按固定经验结算，满级经验果直接把精灵送到 Lv.100。
+  // 数值按 100 级经验曲线设计：小果约等于关卡中后段一次出战经验，大果约五倍。
+  const EXP_FRUIT_SMALL_EXP = 3000;
+  const EXP_FRUIT_BIG_EXP = 15000;
+  const EXP_FRUITS = [
+    { id: 'small', name: '小经验果', exp: EXP_FRUIT_SMALL_EXP, glyph: '小', desc: '使用后增加 ' + EXP_FRUIT_SMALL_EXP.toLocaleString('en-US') + ' 经验。' },
+    { id: 'big', name: '大经验果', exp: EXP_FRUIT_BIG_EXP, glyph: '大', desc: '使用后增加 ' + EXP_FRUIT_BIG_EXP.toLocaleString('en-US') + ' 经验。' },
+    { id: 'max', name: '满级经验果', exp: 0, glyph: '满', desc: '直接升到 Lv.100；未进化的精灵会先在 50 级完成进化。' }
+  ];
+  const EXP_FRUIT_BY_ID = {};
+  EXP_FRUITS.forEach(f => { EXP_FRUIT_BY_ID[f.id] = f; });
 
   const STAR_COST = {
     2: { coins: 100, starDust: 2 },
@@ -131,7 +144,7 @@
   ];
   const TALENT_TIER_MID = [10, 30, 47, 62, 78, 94];
   // 天赋改造每次金币一致；低阶段提升更大，高阶段更难。
-  const TALENT_REROLL_COST = 150;
+  const TALENT_REROLL_COST = 100;
   const TALENT_REROLL_COSTS = [TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST, TALENT_REROLL_COST];
   const TALENT_PITY_LIMIT = 5;
   const LEARNING_POTION_GAIN = 30;
@@ -140,18 +153,23 @@
 
   // 每只宠物 3 个星神槽：初始 1 个，Lv.15 / Lv.25 解锁剩下两个。
   const STAR_GOD_SLOT_LEVELS = [1, 15, 25];
-  const STAR_GOD_DRAW_COST = 500;
-  const STAR_GOD_TEN_DRAW_COST = 4500;
-  // 星元数值采用奥奇传说页游星神配置：小星元 100、大星元 500、无敌星元 3840。
+  const STAR_GOD_DRAW_COST = 200;
+  const STAR_GOD_TEN_DRAW_COST = 2000;
+  // 星元数值：小星元 100、大星元 500；无敌星元恰好补满 Lv.1 星神到 Lv.3。
+  const STAR_GOD_EXP_STEP = 500;
   const STAR_ESSENCES = [
     { id: 'small', name: '小星元', exp: 100, desc: '使用后增加 100 点星神经验。' },
     { id: 'big', name: '大星元', exp: 500, desc: '使用后增加 500 点星神经验。' },
-    { id: 'invincible', name: '无敌星元', exp: 3840, desc: '使用后增加 3,840 点星神经验。' }
+    { id: 'invincible', name: '无敌星元', exp: STAR_GOD_EXP_STEP * 3, desc: '使用后增加 1,500 点星神经验，足以把 Lv.1 星神直接升到 Lv.3。' }
   ];
   const STAR_ESSENCE_BY_ID = {};
   STAR_ESSENCES.forEach(e => { STAR_ESSENCE_BY_ID[e.id] = e; });
-  // 星神从 Lv.1 升到下一级所需经验按当前等级线性增长：500 / 1000 / 1500…
-  const STAR_GOD_EXP_STEP = 500;
+  // 星神馆猎取结果：紫色星神 70% / 大星元 25% / 无敌星元 5%，概率依次降低。
+  const STAR_GOD_HUNT_TABLE = [
+    { kind: 'starGod', rate: 0.70, label: '紫色星神' },
+    { kind: 'essence', essenceId: 'big', rate: 0.25, label: '大星元' },
+    { kind: 'essence', essenceId: 'invincible', rate: 0.05, label: '无敌星元' }
+  ];
 
   // 1:1 采用 2014-03《奥奇传说紫色星神大全》截图中的 14 种紫色星神。
   // 统一最高 3 级；Lv.3 达到原版满级效果，Lv.1 / Lv.2 按满级值线性分配（整数四舍五入）。
@@ -206,6 +224,34 @@
 
   function starEssenceOwned(state, essenceId) {
     return Math.max(0, Math.floor(Number(state && state.starEssence && state.starEssence[essenceId]) || 0));
+  }
+
+  function emptyExpFruits() {
+    const out = {};
+    EXP_FRUITS.forEach(f => { out[f.id] = 0; });
+    return out;
+  }
+
+  function ensureExpFruitState(state) {
+    if (!state) return {};
+    if (!state.expFruits || typeof state.expFruits !== 'object') state.expFruits = emptyExpFruits();
+    EXP_FRUITS.forEach(f => {
+      state.expFruits[f.id] = Math.max(0, Math.floor(Number(state.expFruits[f.id]) || 0));
+    });
+    return state.expFruits;
+  }
+
+  function addExpFruit(state, kind, count) {
+    if (!EXP_FRUIT_BY_ID[kind]) return false;
+    const n = Math.floor(Number(count) || 0);
+    if (n <= 0) return false;
+    ensureExpFruitState(state);
+    state.expFruits[kind] += n;
+    return true;
+  }
+
+  function expFruitOwned(state, kind) {
+    return Math.max(0, Math.floor(Number(state && state.expFruits && state.expFruits[kind]) || 0));
   }
 
   function starGodExpNeeded(level) {
@@ -310,12 +356,13 @@
   ];
   const EXTRA_SHOP_IDS = [];
   const STAGE_PET_UNLOCKS = {
-    2: { petId: 'taige', level: 4 },
-    4: { petId: 'sagu', level: 6 },
-    6: { petId: 'dangdang', level: 8 },
-    8: { petId: 'xingchen', level: 10 },
-    10: { petId: 'xiaoyou', level: 13 },
-    12: { petId: 'faerma', level: 16 }
+    // 首通伙伴也随等级上限一起放宽：加入时接近当章推荐等级，方便直接轮换。
+    1: { petId: 'taige', level: 12 },
+    2: { petId: 'dangdang', level: 18 },
+    4: { petId: 'sagu', level: 28 },
+    8: { petId: 'xingchen', level: 66, evolved: true },
+    10: { petId: 'xiaoyou', level: 84, evolved: true },
+    12: { petId: 'faerma', level: 96, evolved: true }
   };
 
   (function buildClassicRoster() {
@@ -372,6 +419,33 @@
     });
   })();
 
+  // 敌方成长参数统一从定位生成：肉盾带生命/防御星神，物理输出带物攻，
+  // 魔法输出/辅助/控制带魔攻或超攻。学习力按模板比例缩放，避免逐关手填 8 项。
+  function scaledLearningFor(petId, fraction) {
+    const plan = (PETS[petId] && PETS[petId].learningPlan) || {};
+    const f = clamp(Number(fraction) || 0, 0, 1);
+    const out = emptyLearning();
+    LEARN_KEYS.forEach(k => {
+      out[k] = Math.max(0, Math.round((Number(plan[k]) || 0) * f / 5) * 5);
+    });
+    return out;
+  }
+
+  function starGodLoadoutFor(petId, count, level) {
+    const def = PETS[petId];
+    if (!def) return [];
+    let ids;
+    if (def.role === 'tank') ids = ['longlife', 'immortalshield', 'taboo'];
+    else if (def.role === 'support') ids = ['starmoon', 'magicemp', 'longlife'];
+    else if (def.atkType === 'matk') ids = ['magicemp', 'starmoon', 'longlife'];
+    else ids = ['warsaint', 'starmoon', 'longlife'];
+    return ids.slice(0, clamp(Math.floor(count) || 0, 0, 3)).map(id => ({
+      uid: 'enemy-' + petId + '-' + id,
+      id,
+      level: clamp(Math.floor(level) || 1, 1, 3)
+    }));
+  }
+
   // ---------------------------------------------------------------------------
   // 关卡：沿用原 36 关骨架，敌方换成 80 条经典精灵线；数值是 Demo 平衡数据
   // ---------------------------------------------------------------------------
@@ -380,7 +454,7 @@
     {
       id: 1, chapter: 1, chapterName: '初火原野', name: '青芽草坡', recommended: 1,
       formation: 'block',
-      enemies: [{ petId: 'ember', slot: 5, level: 1, scale: 0.72 }]
+      enemies: [{ petId: 'ember', slot: 5, level: 1, scale: 0.55 }]
     },
     {
       id: 2, chapter: 1, chapterName: '初火原野', name: '溪谷双影', recommended: 3,
@@ -394,9 +468,9 @@
       id: 3, chapter: 1, chapterName: '初火原野', name: '岩台哨兵', recommended: 5,
       formation: 'phys',
       enemies: [
-        { petId: 'cinder', slot: 4, level: 3, scale: 0.9 },
-        { petId: 'ember', slot: 5, level: 3, scale: 0.9 },
-        { petId: 'bubble', slot: 8, level: 2, scale: 0.9 }
+        { petId: 'cinder', slot: 4, level: 3, scale: 0.82 },
+        { petId: 'ember', slot: 5, level: 3, scale: 0.82 },
+        { petId: 'bubble', slot: 8, level: 2, scale: 0.82 }
       ]
     },
     {
@@ -502,6 +576,29 @@
     stage.enemies.forEach(e => { if (OLD_STAGE_PET_MAP[e.petId]) e.petId = OLD_STAGE_PET_MAP[e.petId]; });
   });
 
+  // 第 1–3 章按“玩家把当关经验全部投入主力”的理论等级逐关抬高。
+  // 第一章玩家上阵数量少，敌方等级压在 Lv.30 内：3 → 10 → 22 → 28。
+  // 敌方不是白板：从前三章开始就带天赋、学习力与星神，并逐关线性加强。
+  const EARLY_STAGE_LEVELS = [3, 10, 20, 26, 34, 44, 54, 64, 76, 84, 92, 98];
+  STAGES.forEach(stage => {
+    if (stage.id > 12) return;
+    const i = stage.id;
+    stage.recommended = EARLY_STAGE_LEVELS[i - 1];
+    const talent = Math.min(100, Math.round(48 + (i - 1) * 1.6));
+    const learningFraction = clamp(0.12 + (i - 1) * 0.04, 0.12, 0.55);
+    const godCount = i <= 4 ? 1 : (i <= 8 ? 2 : 3);
+    const godLevel = i <= 4 ? 1 : 2;
+    const skillLevel = 1 + Math.floor((i - 1) / 6);
+    stage.enemies.forEach(e => {
+      e.level = stage.recommended;
+      e.evolved = stage.recommended >= EVOLVE_LEVEL;
+      e.talent = talent;
+      e.learning = scaledLearningFor(e.petId, learningFraction);
+      e.starGods = starGodLoadoutFor(e.petId, godCount, godLevel);
+      e.skillLevel = skillLevel;
+    });
+  });
+
   // ---------------------------------------------------------------------------
   // 新章节：第 4-7 章，共 24 关。敌方队伍从完整名册中按定位抽取，关卡逐个变强。
   // ---------------------------------------------------------------------------
@@ -549,7 +646,8 @@
         ]
       }
     ];
-    const recs = [21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 34, 35, 35, 36, 36, 37, 37, 38, 38, 39, 40];
+    // 前三章结束理论满级；第 4 章起敌我等级都按 Lv.100 结算，靠天赋/学习力/星神继续拔高。
+    const recs = new Array(24).fill(MAX_LEVEL_EVOLVED);
     const formationCycle = ['pdef', 'phys', 'mage', 'super', 'crit', 'dodge'];
     const pool = PET_ORDER.filter(id => !STARTERS.includes(id));
     const rolePool = {
@@ -575,31 +673,33 @@
         const support = pick(rolePool.support, n * 2, 1)[0];
         const control = pick(rolePool.control, n * 2, 1)[0];
         const team = [tank, attackers[0], attackers[1], support, control];
-        // 新章节敌方的养成度分四档递增。目标战力对齐“正常推关的五人队”，
-        // 再用 scale 做最后的小数级微调，避免某关战力突然翻倍。
-        let enemyStar, enemyTalent;
-        if (id <= 18) { enemyStar = 3; enemyTalent = 35 + (id - 13) * 5; }
-        else if (id <= 24) { enemyStar = 4; enemyTalent = 60 + (id - 19) * 5; }
-        else if (id <= 30) { enemyStar = 5; enemyTalent = 70 + (id - 25) * 5; }
-        else { enemyStar = 5; enemyTalent = 100; }
-        const targetPowers = [12505, 13113, 14051, 14879, 15760, 16681, 17722, 18690, 19741, 21000, 22096, 23258, 24661, 25913, 26976, 28081, 29224, 30395, 31040, 31696, 32350, 33129, 33908, 34116];
-        const enemySkillLevel = id <= 24 ? 2 : (id <= 30 ? 3 : 4);
-        const rawEnemies = team.map((petId, i) => {
-          const p = PETS[petId];
-          return {
-            petId, slot: slots[i], level: rec, star: enemyStar, talent: enemyTalent,
-            evolved: rec > MAX_LEVEL_BASE, skillLevel: enemySkillLevel,
-            learning: p.learningPlan ? { ...p.learningPlan } : emptyLearning()
-          };
-        });
-        let unscaledPower = 0;
-        rawEnemies.forEach(e => {
-          // 升星倍率已经合并进 enemyMember 的 scale；这里按同一个口径计算基准战力。
-          unscaledPower += powerWithFormation(e.petId, enemyMember({ ...e, scale: 1 }), formationKey);
-        });
-        // 难度系数：让后期敌方战力略高于“正常满培养五人队”，需要选阵和适度重复挑战。
-        const scale = unscaledPower > 0 ? (targetPowers[n] * 1.22) / unscaledPower : 1;
-        const enemies = rawEnemies.map(e => ({ ...e, scale: Math.round(scale * 1000) / 1000 }));
+        // 中后期成长分四段：满级后先补天赋/学习力，再到星神，最后几章全部拉满。
+        let enemyTalent, enemyLearning, enemyGodCount, enemyGodLevel, enemySkillLevel, enemyScale;
+        if (id <= 18) {
+          enemyTalent = 65 + (id - 13) * 3;
+          enemyLearning = 0.55 + (id - 13) * 0.025;
+          enemyGodCount = 2; enemyGodLevel = 2; enemySkillLevel = 2; enemyScale = 0.72;
+        } else if (id <= 24) {
+          enemyTalent = Math.round(82 + (id - 19) * 2.4);
+          enemyLearning = 0.72 + (id - 19) * 0.025;
+          enemyGodCount = 3; enemyGodLevel = 2; enemySkillLevel = 3; enemyScale = 0.82;
+        } else if (id <= 30) {
+          enemyTalent = Math.min(100, 96 + (id - 25));
+          enemyLearning = 0.88 + (id - 25) * 0.02;
+          enemyGodCount = 3; enemyGodLevel = 3; enemySkillLevel = 4; enemyScale = 0.70;
+        } else {
+          enemyTalent = 100;
+          enemyLearning = 1;
+          enemyGodCount = 3; enemyGodLevel = 3; enemySkillLevel = MAX_SKILL; enemyScale = 0.80;
+        }
+        const rawEnemies = team.map((petId, i) => ({
+          petId, slot: slots[i], level: rec, talent: enemyTalent,
+          evolved: rec >= EVOLVE_LEVEL, skillLevel: enemySkillLevel,
+          learning: scaledLearningFor(petId, enemyLearning),
+          starGods: starGodLoadoutFor(petId, enemyGodCount, enemyGodLevel),
+          scale: enemyScale
+        }));
+        const enemies = rawEnemies;
         STAGES.push({
           id, chapter: ch.id, chapterName: ch.name, name, blurb, recommended: rec,
           formation: formationKey, enemies
@@ -614,83 +714,47 @@
       STAGE_PET_UNLOCKS[13 + i] = {
         petId,
         level,
-        evolved: level > MAX_LEVEL_BASE && !PETS[petId].noEvolution
+        evolved: level >= EVOLVE_LEVEL && !PETS[petId].noEvolution
       };
     });
   })();
 
   // ---------------------------------------------------------------------------
   // 章节首领：每章最后一关都是 Boss 关。
-  // 奇数章（1、3、5、7）为单形体 Boss；偶数章（2、4、6）为 Boss + 小怪。
-  // 单形体 Boss 的总战力与原本五只守关队大致持平，再通过实战模拟调平。
+  // 七章章末全部是单形体 Boss：用 hpScale 撑起 5 打 1 的血量，并用
+  // attackScale / 独立 superMult 补足单人行动次数少的问题。Boss 不再带随从。
+  // 数值按三初始档自动推进到该关的典型养成校准：普通攻击只削血，
+  // 超杀秒掉典型非肉盾；满养成肉盾再经 BOSS_SUPER_TANK_MULT 后能扛住一次。
   // ---------------------------------------------------------------------------
 
   (function applyBossStages() {
-    function makeSoloBoss(stageId, spec) {
+    const bossSpecs = {
+      4: { petId: 'sagu', level: 24, evolved: false, talent: 55, learning: 0.20, gods: [1, 1], skillLevel: 1, hpScale: 1.8, attackScale: 2.40, superMult: 1.97, bossName: '荒原巨兽·撒古特', bossTitle: '第一章首领' },
+      8: { petId: 'xiuer', level: 68, evolved: true, talent: 70, learning: 0.45, gods: [2, 2], skillLevel: 2, hpScale: 4.2, attackScale: 0.90, superMult: 1.76, bossName: '晨星守卫·修尔', bossTitle: '第二章首领' },
+      12: { petId: 'faerma', level: 98, evolved: true, talent: 80, learning: 0.60, gods: [3, 2], skillLevel: 3, hpScale: 4.2, attackScale: 0.78, superMult: 1.37, bossName: '星火祭司·法尔玛', bossTitle: '第三章首领' },
+      18: { petId: 'dangdang', level: 100, evolved: true, talent: 88, learning: 0.75, gods: [3, 2], skillLevel: 3, hpScale: 3.7, attackScale: 2.04, superMult: 1.23, bossName: '寒星领主·当当', bossTitle: '第四章首领' },
+      24: { petId: 'guiwang', level: 100, evolved: true, talent: 94, learning: 0.88, gods: [3, 3], skillLevel: 4, hpScale: 4.0, attackScale: 0.52, superMult: 1.78, bossName: '日轮机皇·万圣鬼王', bossTitle: '第五章首领' },
+      30: { petId: 'anying', level: 100, evolved: true, talent: 100, learning: 1, gods: [3, 3], skillLevel: 4, hpScale: 4.2, attackScale: 0.59, superMult: 1.77, bossName: '星海暗皇·暗影大帝', bossTitle: '第六章首领' },
+      36: { petId: 'zhuque', level: 100, evolved: true, talent: 100, learning: 1, gods: [3, 3], skillLevel: MAX_SKILL, hpScale: 4.0, attackScale: 0.67, superMult: 1.65, bossName: '星陨之王·朱雀', bossTitle: '终章首领' }
+    };
+    Object.keys(bossSpecs).forEach(key => {
+      const stageId = Number(key);
+      const spec = bossSpecs[key];
       const stage = STAGES.find(s => s.id === stageId);
-      const oldPower = enemyPowerFor(stage);
       const boss = {
-        petId: spec.petId, slot: 5, level: spec.level, star: 1,
-        talent: spec.talent, evolved: spec.evolved, skillLevel: spec.skillLevel,
-        attackScale: spec.attackScale == null ? 1 : spec.attackScale,
-        learning: { ...PETS[spec.petId].learningPlan },
+        petId: spec.petId, slot: 5, level: spec.level, talent: spec.talent,
+        evolved: !!spec.evolved, skillLevel: spec.skillLevel,
+        attackScale: spec.attackScale, superMult: spec.superMult, hpScale: spec.hpScale, scale: 1,
+        learning: scaledLearningFor(spec.petId, spec.learning),
+        starGods: starGodLoadoutFor(spec.petId, spec.gods[0], spec.gods[1]),
         isBoss: true, bossName: spec.bossName, bossTitle: spec.bossTitle
       };
-      const unscaled = powerWithFormation(boss.petId, enemyMember(boss), 'block');
-      boss.scale = unscaled > 0 ? Math.round(oldPower * (spec.powerFactor == null ? 1 : spec.powerFactor) / unscaled * 1000) / 1000 : 1;
       stage.formation = 'block';
       stage.enemies = [boss];
       stage.isBossStage = true;
       stage.bossMode = 'solo';
-    }
-    function markBossAdds(stageId, petId, spec) {
-      const stage = STAGES.find(s => s.id === stageId);
-      let boss = stage.enemies.find(e => e.petId === petId);
-      if (!boss) {
-        // 高章节队伍由名册按定位抽取，若本次没有抽到首领精灵，
-        // 把最后一名随从替换成首领，保证章末关一定出现指定首领。
-        boss = stage.enemies[stage.enemies.length - 1];
-        if (!boss) return;
-        boss.petId = petId;
-        boss.level = spec.level;
-        boss.evolved = !!spec.evolved;
-        boss.skillLevel = spec.skillLevel;
-        boss.learning = { ...PETS[petId].learningPlan };
-        boss.scale = spec.scale;
-      }
-      Object.assign(boss, {
-        level: spec.level, star: spec.star, talent: spec.talent,
-        evolved: spec.evolved == null ? boss.level > MAX_LEVEL_BASE : !!spec.evolved,
-        skillLevel: spec.skillLevel, scale: spec.scale,
-        attackScale: spec.attackScale == null ? 1 : spec.attackScale,
-        isBoss: true, bossName: spec.bossName, bossTitle: spec.bossTitle
-      });
-      boss.learning = { ...PETS[petId].learningPlan };
-      stage.isBossStage = true;
-      stage.bossMode = 'withAdds';
-    }
-
-    // 章末 4 / 8 / 12 在原 12 关骨架上指定。
-    makeSoloBoss(4, { petId: 'sagu', level: 6, star: 2, talent: 20, evolved: false, skillLevel: 2, powerFactor: 1.15, attackScale: 1.5, bossName: '荒原巨兽·撒古特', bossTitle: '第一章首领' });
-    markBossAdds(8, 'xiuer', { level: 9, star: 2, talent: 20, evolved: false, skillLevel: 2, scale: 1.02, attackScale: 1.15, bossName: '晨星守卫·修尔', bossTitle: '第二章首领' });
-    markBossAdds(12, 'faerma', { level: 15, star: 2, talent: 30, evolved: false, skillLevel: 2, scale: 1.06, attackScale: 1.15, bossName: '星火祭司·法尔玛', bossTitle: '第三章首领' });
-
-    // 第 4–7 章的章末。
-    makeSoloBoss(18, { petId: 'dangdang', level: 28, star: 4, talent: 70, evolved: true, skillLevel: 3, powerFactor: 1.1, attackScale: 3.4, bossName: '寒星领主·当当', bossTitle: '第四章首领' });
-    markBossAdds(24, 'guiwang', { level: 34, star: 4, talent: 100, evolved: true, skillLevel: 4, scale: 1.02, attackScale: 1.15, bossName: '日轮机皇·万圣鬼王', bossTitle: '第五章首领' });
-    makeSoloBoss(30, { petId: 'anying', level: 37, star: 5, talent: 100, evolved: true, skillLevel: 4, powerFactor: 1.1, attackScale: 3.1, bossName: '星海暗皇·暗影大帝', bossTitle: '第六章首领' });
-    markBossAdds(36, 'zhuque', { level: 40, star: 5, talent: 100, evolved: true, skillLevel: 4, scale: 1.2, attackScale: 1.15, bossName: '星陨之王·朱雀', bossTitle: '终章首领' });
-  })();
-
-  // 技能升级、升星与旧天赋加点被星神/随机天赋替代后，玩家少了一大块旧乘区。
-  // 第 13–36 关按回归模拟重新下调 45%（Boss 调整之后再统一乘），让三个初始
-  // 伙伴靠正常等级、天赋药、学习力药水与星神都能打完 36 关。
-  STAGES.forEach(stage => {
-    if (stage.id < 13) return;
-    stage.enemies.forEach(e => {
-      e.scale = (e.scale == null ? 1 : e.scale) * 0.55;
     });
-  });
+  })();
 
   const STAGE_BY_ID = {};
   STAGES.forEach(s => { STAGE_BY_ID[s.id] = s; });
@@ -711,6 +775,17 @@
   };
   STAGES.forEach(stage => { if (stage.blurb) STAGE_BLURB[stage.id] = stage.blurb; });
 
+  // 战斗结束后上阵精灵自动领取的关卡经验。前三章依次投入后，总经验正好能把
+  // 1 级精灵送到 100 级；之后各关继续提供更多经验，方便追赶新伙伴与商店契约。
+  // 第一章结束只到 Lv.30（避免少量上阵宠物等级超前），后面两章再把总经验推到 Lv.100。
+  const EARLY_STAGE_EXP = [1390, 2258, 2662, 2332, 8154, 12114, 16874, 22434, 28794, 28152, 28714, 23002];
+  function stageExp(stageId) {
+    const i = Number(stageId);
+    if (!STAGE_BY_ID[i]) return 0;
+    if (i <= 12) return EARLY_STAGE_EXP[i - 1];
+    return Math.round(14000 + 1400 * (i - 12));
+  }
+
   // 关卡奖励：所有数值为 Demo 自拟
   function stageRewards(stageId) {
     const i = Number(stageId);
@@ -722,11 +797,18 @@
       big: Math.floor(i / 12) + (isBoss ? 1 : 0),
       invincible: (isBoss && i >= 18) ? 1 + Math.floor(i / 36) : 0
     };
+    // 经验果是掉落道具：普通关以小心果为主，Boss 关额外给大经验果；
+    // 满级经验果只进入 Boss 的稀有掉落池，不在这里固定发放。
+    const repeatFruit = {
+      small: 1 + Math.floor((i - 1) / 6) + (isBoss ? 3 : 0),
+      big: Math.floor(i / 9) + (isBoss ? 1 : 0),
+      max: 0
+    };
     const base = {
       coins: Math.round(40 + 18 * i + 0.6 * i * i),
-      exp: Math.round(80 + 70 * i + 0.6 * i * i),
       learningPotion: 1 + Math.floor(i / 8),
-      starEssence: repeatEssence
+      starEssence: repeatEssence,
+      expFruit: repeatFruit
     };
     const firstBonus = {
       coins: Math.round(base.coins * 0.65),
@@ -737,6 +819,11 @@
         small: Math.ceil(repeatEssence.small * 0.5),
         big: repeatEssence.big > 0 ? Math.max(1, Math.floor(repeatEssence.big * 0.5)) : 0,
         invincible: repeatEssence.invincible
+      },
+      expFruit: {
+        small: Math.ceil(repeatFruit.small * 0.5),
+        big: repeatFruit.big > 0 ? Math.max(1, Math.floor(repeatFruit.big * 0.5)) : 0,
+        max: 0
       }
     };
     if (isBoss) {
@@ -748,7 +835,6 @@
       repeat: base,
       first: {
         coins: base.coins + firstBonus.coins,
-        exp: base.exp,
         learningPotion: base.learningPotion + firstBonus.learningPotion,
         peerlessPotion: firstBonus.peerlessPotion,
         kingPotion: firstBonus.kingPotion,
@@ -756,6 +842,11 @@
           small: repeatEssence.small + firstBonus.starEssence.small,
           big: repeatEssence.big + firstBonus.starEssence.big,
           invincible: repeatEssence.invincible + firstBonus.starEssence.invincible
+        },
+        expFruit: {
+          small: repeatFruit.small + firstBonus.expFruit.small,
+          big: repeatFruit.big + firstBonus.expFruit.big,
+          max: 0
         }
       }
     };
@@ -834,12 +925,10 @@
   // ---------------------------------------------------------------------------
 
   function expNeeded(level) {
-    return 30 + 10 * level + 2 * level * level;
+    return Math.round(60 + 8 * level + 0.4 * level * level);
   }
   function maxLevelFor(petState) {
-    if (!petState) return MAX_LEVEL_BASE;
-    const def = PETS[petState.petId];
-    return (petState.evolved || (def && def.noEvolution)) ? MAX_LEVEL_EVOLVED : MAX_LEVEL_BASE;
+    return MAX_LEVEL_EVOLVED;
   }
   function starMultiplier(star) { return 1 + 0.08 * (clamp(star, 1, MAX_STAR) - 1); }
   function talentMultiplier(talent) { return 1 + 0.004 * clamp(talent, 0, MAX_TALENT); }
@@ -857,6 +946,7 @@
     const evoMul = evolutionMultiplier(petId, !!g.evolved);
     const scale = g.scale == null ? 1 : Number(g.scale);
     const attackScale = g.attackScale == null ? 1 : Math.max(0, Number(g.attackScale) || 0);
+    const hpScale = g.hpScale == null ? 1 : Math.max(0, Number(g.hpScale) || 0);
     const starBonuses = starGodBonuses(g.starGods);
     const out = {};
     STAT_KEYS.forEach(k => {
@@ -864,7 +954,8 @@
       const talentValue = g.talents ? clamp(Number(g.talents[k]) || 0, 0, 100) : clamp(Number(g.talent) || 0, 0, 100);
       const raw = (def.base[k] + def.growth[k] * (level - 1)) * (1 + 0.004 * talentValue) * evoMul * scale + (starBonuses.flat[k] || 0);
       const learn = LEARN_KEYS.includes(k) ? Number(g.learning && g.learning[k]) || 0 : 0;
-      out[k] = Math.max(1, Math.round(raw + learn));
+      const value = raw + learn;
+      out[k] = Math.max(1, Math.round(k === 'hp' && hpScale !== 1 ? value * hpScale : value));
     });
     if (attackScale !== 1) {
       out.patk = Math.max(1, Math.round(out.patk * attackScale));
@@ -953,6 +1044,7 @@
       learning: member.learning,
       scale: member.scale == null ? 1 : member.scale,
       attackScale: member.attackScale == null ? 1 : member.attackScale,
+      hpScale: member.hpScale == null ? 1 : member.hpScale,
       starGods: member.starGods || []
     });
     const godBonuses = starGodBonuses(member.starGods || []);
@@ -964,6 +1056,7 @@
       lane: laneOf(member.slot),
       name: member.bossName || form.name,
       isBoss: !!member.isBoss,
+      superMult: member.superMult == null ? null : Number(member.superMult),
       level: Number(member.level) || 1,
       star: Number(member.star) || 1,
       evolved,
@@ -1255,7 +1348,7 @@
     }
 
     function addShield(target, rawAmount, effects) {
-      if (!target.alive) return;
+      if (!target.alive || target.isBoss) return;
       const add = Math.max(0, Math.round(rawAmount));
       if (!add) return;
       target.shield = Math.min(target.maxHp * 2, target.shield + add);
@@ -1445,7 +1538,10 @@
         }
         if (spec.execute && target.hp / target.maxHp < spec.execute.threshold) dmg *= spec.execute.mult || 1;
         if (kind === 'super' && pf.superTakenMult) dmg *= pf.superTakenMult;
-        if (kind === 'super' && source.isBoss) dmg *= BOSS_SUPER_MULT;
+        if (kind === 'super' && source.isBoss) {
+          dmg *= source.superMult == null ? BOSS_SUPER_MULT : source.superMult;
+          if (target.role === 'tank') dmg *= BOSS_SUPER_TANK_MULT;
+        }
         if (spec.bonusIfTarget && condOk(spec.bonusIfTarget, source, target)) dmg *= spec.bonusIfTarget.mult || 1;
       }
 
@@ -1871,14 +1967,15 @@
   function newPetState(petId, level, opts) {
     const def = PETS[petId];
     opts = opts || {};
-    const evolved = !!opts.evolved && !def.noEvolution;
+    const lvl = clamp(Number(level) || 1, 1, MAX_LEVEL_EVOLVED);
+    const evolved = !def.noEvolution && (!!opts.evolved || lvl >= EVOLVE_LEVEL);
     const source = opts.source || 'normal';
     const talents = opts.talents
       ? STAT_KEYS.reduce((o, k) => { o[k] = clamp(Math.round(Number(opts.talents[k]) || 0), 0, 100); return o; }, {})
       : initialTalents(petId, source, def.rarity);
     return {
       petId,
-      level: clamp(Number(level) || 1, 1, maxLevelFor({ petId, evolved })),
+      level: lvl,
       exp: 0,
       evolved,
       talents,
@@ -1898,6 +1995,7 @@
       learningPotion: 2,
       peerlessPotion: 0,
       kingPotion: 0,
+      expFruits: emptyExpFruits(),
       starGods: [],
       starEssence: emptyStarEssence(),
       pets: {},
@@ -1914,6 +2012,37 @@
 
   function petPower(petId, petState) {
     return powerOfStats(computeStats(petId, petState)) + starGodPowerBonus(petState.starGods || []);
+  }
+
+  // 极限战力：Lv.100、指定形态、八项天赋 100、510 学习力全部按推荐分配，
+  // 三个星神槽装满 Lv.3 星神，并从 14 种中选出战力最高且不重复的 3 种。
+  const MAX_PET_POWER_CACHE = {};
+  function maxPetPower(petId, evolved) {
+    const def = PETS[petId];
+    if (!def) return 0;
+    const formEvolved = evolved !== false || !!def.noEvolution;
+    const cacheKey = petId + (formEvolved ? ':evolved' : ':base');
+    if (MAX_PET_POWER_CACHE[cacheKey] != null) return MAX_PET_POWER_CACHE[cacheKey];
+    const talents = {};
+    STAT_KEYS.forEach(k => { talents[k] = 100; });
+    const learning = {};
+    LEARN_KEYS.forEach(k => { learning[k] = Number(def.learningPlan && def.learningPlan[k]) || 0; });
+    let best = 0;
+    for (let a = 0; a < STAR_GODS.length; a++) {
+      for (let b = a + 1; b < STAR_GODS.length; b++) {
+        for (let c = b + 1; c < STAR_GODS.length; c++) {
+          const starGods = [STAR_GODS[a], STAR_GODS[b], STAR_GODS[c]]
+            .map(god => ({ id: god.id, level: god.maxLevel }));
+          const stats = computeStats(petId, {
+            level: MAX_LEVEL_EVOLVED, evolved: formEvolved, talents, learning, starGods
+          });
+          const power = powerOfStats(stats) + starGodPowerBonus(starGods);
+          if (power > best) best = power;
+        }
+      }
+    }
+    MAX_PET_POWER_CACHE[cacheKey] = best;
+    return best;
   }
 
   function lineupMembers(state) {
@@ -2028,10 +2157,13 @@
     const starFactor = starMultiplier(e.star || 1);
     return {
       petId: e.petId, slot: e.slot, level: e.level, star: 1,
-      talent: e.talent || 0, evolved: e.evolved == null ? (e.level > MAX_LEVEL_BASE) : !!e.evolved,
+      talent: e.talent || 0, evolved: e.evolved == null ? (e.level >= EVOLVE_LEVEL) : !!e.evolved,
       learning: e.learning || emptyLearning(), skillLevel: e.skillLevel || 1,
       scale: (e.scale == null ? 1 : e.scale) * starFactor,
       attackScale: e.attackScale == null ? 1 : e.attackScale,
+      superMult: e.superMult == null ? null : Number(e.superMult),
+      hpScale: e.hpScale == null ? 1 : e.hpScale,
+      starGods: Array.isArray(e.starGods) ? e.starGods.map(g => g ? { ...g } : null) : [],
       isBoss: !!e.isBoss, bossName: e.bossName || null
     };
   }
@@ -2049,7 +2181,17 @@
   function recommendedPowerFor(stage) {
     if (typeof stage === 'number' || typeof stage === 'string') stage = STAGE_BY_ID[Number(stage)];
     if (!stage) return 0;
-    return Math.ceil(enemyPowerFor(stage) / 100) * 100;
+    const raw = Math.ceil(enemyPowerFor(stage) / 100) * 100;
+    if (!stage.isBossStage) return raw;
+    // 单宠 Boss 的实际战力公式会把 5 打 1 的血量/攻击强化折算得过低；
+    // 展示推荐时把它托到相邻普通关之上，避免 Boss 的推荐战力倒挂。
+    let neighbor = 0;
+    [stage.id - 1, stage.id + 1].forEach(id => {
+      const adjacent = STAGE_BY_ID[id];
+      if (adjacent && !adjacent.isBossStage) neighbor = Math.max(neighbor, Math.ceil(enemyPowerFor(adjacent) / 100) * 100);
+    });
+    if (!neighbor) return raw;
+    return Math.max(raw, Math.ceil(neighbor * 1.05 / 100) * 100);
   }
 
   function stageBattleSetup(state, stage) {
@@ -2065,15 +2207,69 @@
 
   function addExpToPet(pet, amount) {
     const beforeLevel = pet.level;
+    if (!pet.evolved && pet.petId && PETS[pet.petId] && !PETS[pet.petId].noEvolution && pet.level >= EVOLVE_LEVEL) {
+      pet.evolved = true;
+    }
     pet.exp += Math.max(0, Math.round(amount));
     while (pet.level < maxLevelFor(pet)) {
       const need = expNeeded(pet.level);
       if (pet.exp < need) break;
       pet.exp -= need;
       pet.level += 1;
+      if (!pet.evolved && pet.petId && PETS[pet.petId] && !PETS[pet.petId].noEvolution && pet.level >= EVOLVE_LEVEL) {
+        pet.evolved = true;
+      }
     }
     if (pet.level >= maxLevelFor(pet)) pet.exp = 0;
     return pet.level - beforeLevel;
+  }
+
+  // 经验果在精灵详情中使用。小/大果只增加经验；
+  // 满级果是 Boss 稀有掉落，直接到 Lv.100，途中在 50 级自动进化。
+  function useExpFruit(state, petId, kind) {
+    const fruit = EXP_FRUIT_BY_ID[kind];
+    if (!fruit) return { ok: false, message: '经验果不存在' };
+    const pet = state && state.pets && state.pets[petId];
+    if (!pet) return { ok: false, message: '未拥有该精灵' };
+    ensureExpFruitState(state);
+    if (state.expFruits[kind] <= 0) return { ok: false, message: '没有' + fruit.name };
+    const def = PETS[petId];
+    const beforeLevel = pet.level;
+    const beforeEvolved = !!pet.evolved;
+
+    if (kind === 'max') {
+      const finalForm = !!pet.evolved || !!(def && def.noEvolution);
+      if (finalForm && pet.level >= MAX_LEVEL_EVOLVED) {
+        return { ok: false, message: '这只精灵已经满级了' };
+      }
+      state.expFruits[kind] -= 1;
+      let evolvedNow = false;
+      if (!finalForm) {
+        pet.evolved = true;
+        evolvedNow = !beforeEvolved;
+      }
+      pet.level = MAX_LEVEL_EVOLVED;
+      pet.exp = 0;
+      return {
+        ok: true, kind, expGain: 0, levelsGained: pet.level - beforeLevel,
+        level: pet.level, evolvedNow, maxed: true
+      };
+    }
+
+    if (pet.level >= MAX_LEVEL_EVOLVED) {
+      return {
+        ok: false,
+        message: '这只精灵已经满级了'
+      };
+    }
+    state.expFruits[kind] -= 1;
+    const ups = addExpToPet(pet, fruit.exp);
+    const evolvedNow = !beforeEvolved && !!pet.evolved;
+    return {
+      ok: true, kind, expGain: fruit.exp, levelsGained: ups,
+      level: pet.level, exp: pet.exp, evolvedNow,
+      atCap: pet.level >= MAX_LEVEL_EVOLVED
+    };
   }
 
   // 首领稀有掉落的概率按章节分段：1–12 关 / 13–24 关 / 25–36 关。
@@ -2085,7 +2281,8 @@
       kingPotion: id <= 12 ? 0.04 : (id <= 24 ? 0.07 : 0.10),
       peerlessPotion: id <= 12 ? 0.05 : (id <= 24 ? 0.08 : 0.10),
       learningPotion: id <= 12 ? 0.20 : (id <= 24 ? 0.30 : 0.40),
-      pet: id <= 12 ? 0.05 : (id <= 24 ? 0.08 : 0.10)
+      pet: id <= 12 ? 0.05 : (id <= 24 ? 0.08 : 0.10),
+      maxExpFruit: id <= 12 ? 0.02 : (id <= 24 ? 0.035 : 0.05)
     };
   }
 
@@ -2138,12 +2335,17 @@
       if (pool.length) {
         const petId = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
         const level = clamp(stage.recommended - 4, 1, MAX_LEVEL_EVOLVED);
-        addPet(state, petId, level, { source: 'boss', evolved: level > MAX_LEVEL_BASE && !PETS[petId].noEvolution });
-        drops.push({ type: 'pet', petId, name: petDisplayName(petId, level > MAX_LEVEL_BASE), level, count: 1 });
+        addPet(state, petId, level, { source: 'boss', evolved: level >= EVOLVE_LEVEL && !PETS[petId].noEvolution });
+      drops.push({ type: 'pet', petId, name: petDisplayName(petId, level >= EVOLVE_LEVEL), level, count: 1 });
       } else {
         state.coins = (state.coins || 0) + 300;
         drops.push({ type: 'coins', name: '金币', count: 300 });
       }
+    }
+    if (isBoss && random() < chances.maxExpFruit) {
+      ensureExpFruitState(state);
+      state.expFruits.max += 1;
+      drops.push({ type: 'maxExpFruit', name: '满级经验果', count: 1 });
     }
     if (opts && opts.firstClear && !starGodDropped) {
       const god = STAR_GODS[Math.min(STAR_GODS.length - 1, Math.floor(random() * STAR_GODS.length))];
@@ -2166,14 +2368,23 @@
     state.learningPotion = (state.learningPotion || 0) + (reward.learningPotion || 0);
     state.peerlessPotion = (state.peerlessPotion || 0) + (reward.peerlessPotion || 0);
     state.kingPotion = (state.kingPotion || 0) + (reward.kingPotion || 0);
+    const fruitReward = reward.expFruit || {};
+    EXP_FRUITS.forEach(f => { addExpFruit(state, f.id, fruitReward[f.id] || 0); });
 
+    const battleExp = stageExp(stageId);
     const levelUps = [];
     Object.keys(state.lineup.placements).forEach(slot => {
       const petId = state.lineup.placements[slot];
       const pet = state.pets[petId];
       if (!pet) return;
-      const ups = addExpToPet(pet, reward.exp);
-      if (ups > 0) levelUps.push({ petId, name: petDisplayName(petId, pet.evolved), ups, level: pet.level });
+      const beforeEvolved = !!pet.evolved;
+      const beforeName = petDisplayName(petId, beforeEvolved);
+      const ups = addExpToPet(pet, battleExp);
+      const evolvedNow = !beforeEvolved && !!pet.evolved;
+      if (ups > 0 || evolvedNow) levelUps.push({
+        petId, name: petDisplayName(petId, pet.evolved), beforeName,
+        ups, level: pet.level, evolvedNow
+      });
     });
 
     let unlockedPet = null;
@@ -2190,7 +2401,7 @@
       }
     }
     const randomDrops = rollRareDrops(state, stage, rng, { firstClear: isFirst });
-    return { first: isFirst, reward, levelUps, unlockedPet, randomDrops };
+    return { first: isFirst, reward, battleExp, levelUps, unlockedPet, randomDrops };
   }
 
   // ---------------------------------------------------------------------------
@@ -2281,6 +2492,35 @@
     return true;
   }
 
+  // 星神合成：消耗 2 份未装备的星神，获得 1 份自选星神（Lv.1）。
+  // 已装备的星神不参与合成，避免合成后留下无效的装备槽引用。
+  function synthesizeStarGod(state, firstUid, secondUid, targetGodId) {
+    ensureStarGodState(state);
+    const target = STAR_GOD_BY_ID[targetGodId];
+    if (!target) return { ok: false, message: '请选择要合成的星神' };
+    if (!firstUid || !secondUid) return { ok: false, message: '需要选择 2 份星神作为材料' };
+    if (firstUid === secondUid) return { ok: false, message: '两份材料不能是同一份星神' };
+    const first = state.starGods.find(c => c.uid === firstUid);
+    const second = state.starGods.find(c => c.uid === secondUid);
+    if (!first || !second) return { ok: false, message: '材料星神不存在，可能已被使用' };
+    for (const copy of [first, second]) {
+      if (starGodEquippedInfo(state, copy.uid)) {
+        return { ok: false, message: '已装备的星神不能用于合成，请先卸下' };
+      }
+    }
+    const consumed = [first, second].map(copy => ({
+      uid: copy.uid, id: copy.id, name: STAR_GOD_BY_ID[copy.id] ? STAR_GOD_BY_ID[copy.id].name : copy.id,
+      level: copy.level, exp: copy.exp
+    }));
+    const created = createStarGodCopy(state, targetGodId);
+    // 先创建新实例再移除材料，新实例始终拿到一个全新的 uid，不会复用材料编号。
+    state.starGods = state.starGods.filter(c => c.uid === created.uid || (c.uid !== firstUid && c.uid !== secondUid));
+    return {
+      ok: true, uid: created.uid, godId: targetGodId, name: target.name,
+      consumed, copy: { uid: created.uid, id: created.id, level: created.level, exp: created.exp }
+    };
+  }
+
   function drawStarGod(state, count, rng) {
     ensureStarGodState(state);
     count = count === 10 ? 10 : 1;
@@ -2290,10 +2530,29 @@
     state.coins -= cost;
     const results = [];
     for (let i = 0; i < count; i++) {
-      const god = STAR_GODS[Math.min(STAR_GODS.length - 1, Math.floor(random() * STAR_GODS.length))];
-      const wasOwned = starGodOwnedCount(state, god.id) > 0;
-      const copy = createStarGodCopy(state, god.id);
-      results.push({ id: god.id, uid: copy.uid, name: god.name, isNew: !wasOwned, level: copy.level, owned: starGodOwnedCount(state, god.id) });
+      const roll = random();
+      let cursor = 0;
+      let picked = STAR_GOD_HUNT_TABLE[STAR_GOD_HUNT_TABLE.length - 1];
+      for (const entry of STAR_GOD_HUNT_TABLE) {
+        cursor += entry.rate;
+        if (roll < cursor) { picked = entry; break; }
+      }
+      if (picked.kind === 'starGod') {
+        const god = STAR_GODS[Math.min(STAR_GODS.length - 1, Math.floor(random() * STAR_GODS.length))];
+        const wasOwned = starGodOwnedCount(state, god.id) > 0;
+        const copy = createStarGodCopy(state, god.id);
+        results.push({
+          kind: 'starGod', id: god.id, uid: copy.uid, name: god.name,
+          isNew: !wasOwned, level: copy.level, owned: starGodOwnedCount(state, god.id)
+        });
+      } else {
+        const essence = STAR_ESSENCE_BY_ID[picked.essenceId];
+        addStarEssence(state, essence.id, 1);
+        results.push({
+          kind: 'essence', essenceId: essence.id, name: essence.name,
+          exp: essence.exp, count: 1
+        });
+      }
     }
     return { ok: true, cost, results };
   }
@@ -2560,10 +2819,10 @@
     return { ok: true };
   }
 
-  // 商店伙伴的加入等级随通关进度提高：早期 Lv.3，推得越远越接近当前队伍。
+  // 商店伙伴的加入等级随通关进度提高：新档 Lv.3，36 关全通时 Lv.100。
   function shopPetLevel(state) {
     const cleared = state && state.cleared ? state.cleared.length : 0;
-    return clamp(3 + Math.floor(cleared * 0.85), 3, 36);
+    return clamp(3 + Math.floor(cleared * 97 / 36), 3, MAX_LEVEL_EVOLVED);
   }
 
   function buyItem(state, key) {
@@ -2580,7 +2839,7 @@
       if (!PETS[item.petId]) return { ok: false, message: '这只精灵不存在' };
       state.coins -= item.price;
       const level = shopPetLevel(state);
-      const evolved = level > MAX_LEVEL_BASE && !PETS[item.petId].noEvolution;
+      const evolved = level >= EVOLVE_LEVEL && !PETS[item.petId].noEvolution;
       addPet(state, item.petId, level, {
         evolved,
         source: 'shop'
@@ -2729,6 +2988,7 @@
     STAR_ESSENCES.forEach(e => {
       raw.starEssence[e.id] = Math.max(0, Math.floor(Number(raw.starEssence[e.id]) || 0));
     });
+    ensureExpFruitState(raw);
     if (typeof raw.learningPotion !== 'number') raw.learningPotion = 2;
     if (typeof raw.peerlessPotion !== 'number') raw.peerlessPotion = 0;
     if (typeof raw.kingPotion !== 'number') raw.kingPotion = 0;
@@ -2772,6 +3032,7 @@
       p.evolved = !!p.evolved;
       if (def && def.noEvolution) p.evolved = false;
       p.level = clamp(Number(p.level) || 1, 1, maxLevelFor(p));
+      if (!p.evolved && def && !def.noEvolution && p.level >= EVOLVE_LEVEL) p.evolved = true;
     });
     return raw;
   }
@@ -2787,27 +3048,28 @@
     PET_ORDER, STARTERS, PETS, STAGES, STAGE_BY_ID, STAGE_BLURB, STAGE_PET_UNLOCKS, SHOP_ITEMS,
     MAX_LEVEL_BASE, MAX_LEVEL_EVOLVED, MAX_STAR, MAX_SKILL, MAX_TALENT,
     MAX_LEARNING_TOTAL, MAX_LEARNING_STAT, EVOLVE_LEVEL, EVOLVE_COST,
+    EXP_FRUITS, EXP_FRUIT_BY_ID, EXP_FRUIT_SMALL_EXP, EXP_FRUIT_BIG_EXP,
     TALENT_TIERS, TALENT_TIER_MID, TALENT_REROLL_COST, TALENT_REROLL_COSTS, TALENT_PITY_LIMIT, LEARNING_POTION_GAIN,
     PEERLESS_TALENT_FLOOR, KING_TALENT_FLOOR, STAR_GOD_SLOT_LEVELS, STAR_GOD_DRAW_COST,
-    STAR_GOD_TEN_DRAW_COST, STAR_GODS, STAR_GOD_BY_ID, starGodValueAt, starGodBonuses,
+    STAR_GOD_TEN_DRAW_COST, STAR_GODS, STAR_GOD_BY_ID, starGodValueAt, starGodBonuses, STAR_GOD_HUNT_TABLE,
     STAR_ESSENCES, STAR_ESSENCE_BY_ID, STAR_GOD_EXP_STEP, emptyStarEssence,
     starEssenceOwned, addStarEssence, starGodExp, starGodExpNeeded, useStarEssence,
     starGodPowerBonus, starGodOwnedCount, starGodLevel, starGodSpareCount,
     starGodCopy, starGodEquippedInfo,
     talentScore, talentTierIndexForScore, talentTierIndex, talentTierName, initialTalents,
-    talentRerollCost, rollTalent, rollTalentBatch, applyTalentPotion, useLearningPotion, addStarGod,
+    talentRerollCost, rollTalent, rollTalentBatch, applyTalentPotion, useLearningPotion, addStarGod, synthesizeStarGod,
     drawStarGod, equipStarGod, unequipStarGod, migrateSave,
     learningTotal,
     mulberry32, hashSeed, clamp, laneOf, rowOf, elementMultiplier,
-    expNeeded, maxLevelFor, computeStats, powerOfStats, petPower, petDisplayName,
+    expNeeded, maxLevelFor, computeStats, powerOfStats, petPower, maxPetPower, petDisplayName,
     formOf, petFormIndex, skillDef, skillOf, petArt, evolutionMultiplier,
     powerWithFormation, statsWithFormation, enemyPowerFor, recommendedPowerFor,
     bossDropChances, normalDropChances, rareDropChances, enemyMember, shopPetLevel,
-    simulateBattle, validateTeamSetup, stageRewards, stageBattleSetup,
+    simulateBattle, validateTeamSetup, stageRewards, stageExp, stageBattleSetup,
     newPetState, createGame, lineupMembers, lineupPower, autoFillLineup, setFormation,
     placePet, removePlacement, dropPetOnSlot, addPet, isStageUnlocked, grantVictory,
     evolvePet,
     allocateLearning, applyLearningPlan, resetLearning, buyItem, validateSave,
-    addExpToPet
+    addExpToPet, useExpFruit, ensureExpFruitState, addExpFruit, expFruitOwned
   };
 });

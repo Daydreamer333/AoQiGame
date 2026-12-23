@@ -11,21 +11,50 @@ const assert = require('node:assert/strict');
 const AQ = require('../js/core.js');
 
 function equipGreedy(g) {
+  // 自动玩家只经营主力五只：先卸下全部星神，再按无星神战力挑出五人。
+  for (const id of Object.keys(g.pets)) {
+    for (let slot = 0; slot < 3; slot++) AQ.unequipStarGod(g, id, slot);
+  }
   const owned = Object.keys(g.pets).sort((a, b) => AQ.petPower(b, g.pets[b]) - AQ.petPower(a, g.pets[a]));
-  for (const id of owned) {
+  for (const id of owned.slice(0, 5)) {
     const pet = g.pets[id];
     for (let slot = 0; slot < 3; slot++) {
-      if (pet.starGods[slot] || pet.level < AQ.STAR_GOD_SLOT_LEVELS[slot]) continue;
+      if (pet.level < AQ.STAR_GOD_SLOT_LEVELS[slot]) continue;
+      const current = pet.starGods[slot];
+      let currentScore = -1;
+      if (current && AQ.STAR_GOD_BY_ID[current.id]) {
+        currentScore = AQ.starGodValueAt(AQ.STAR_GOD_BY_ID[current.id], current.level);
+      }
       let best = null;
       for (const copy of g.starGods) {
-        if (AQ.starGodEquippedInfo(g, copy.uid)) continue;
+        const equippedAt = AQ.starGodEquippedInfo(g, copy.uid);
+        if (equippedAt && !(equippedAt.petId === id && equippedAt.slot === slot)) continue;
         const god = AQ.STAR_GOD_BY_ID[copy.id];
         if (!god) continue;
-        if (pet.starGods.some(x => x && x.id === god.id)) continue;
+        if (pet.starGods.some((x, i) => i !== slot && x && x.id === god.id)) continue;
         const score = AQ.starGodValueAt(god, copy.level);
-        if (!best || score > best.score) best = { copy, score };
+        if (score > currentScore && (!best || score > best.score)) best = { copy, score };
       }
       if (best) AQ.equipStarGod(g, id, slot, best.copy.uid);
+    }
+  }
+}
+
+function useFruits(g) {
+  const kinds = ['small', 'big', 'max'];
+  for (const kind of kinds) {
+    let guard = 0;
+    while ((g.expFruits[kind] || 0) > 0 && guard++ < 2000) {
+      const candidates = Object.keys(g.pets)
+        .map(id => ({ id, pet: g.pets[id] }))
+        .sort((a, b) => AQ.petPower(b.id, b.pet) - AQ.petPower(a.id, a.pet));
+      const target = candidates.find(x => {
+        const def = AQ.PETS[x.id];
+        if (kind === 'max') return !((x.pet.evolved || def.noEvolution) && x.pet.level >= AQ.MAX_LEVEL_EVOLVED);
+        return x.pet.level < AQ.maxLevelFor(x.pet);
+      });
+      if (!target) break;
+      if (!AQ.useExpFruit(g, target.id, kind).ok) break;
     }
   }
 }
@@ -34,6 +63,7 @@ function improve(g) {
   for (const id of Object.keys(g.pets)) {
     if (!g.pets[id].evolved && g.pets[id].level >= AQ.EVOLVE_LEVEL) AQ.evolvePet(g, id);
   }
+  useFruits(g);
   const owned = Object.keys(g.pets).sort((a, b) => AQ.petPower(b, g.pets[b]) - AQ.petPower(a, g.pets[a]));
   // 学习力：先把药水给最强的一只，再把推荐方案加满当前上限。
   for (const id of owned) {
@@ -43,12 +73,15 @@ function improve(g) {
     }
     AQ.applyLearningPlan(g, id);
   }
-  if (g.peerlessPotion > 0) AQ.applyTalentPotion(g, owned[0], 'peerless');
-  if (g.kingPotion > 0) AQ.applyTalentPotion(g, owned[0], 'king');
+  for (const id of owned.slice(0, 5)) {
+    if (g.peerlessPotion > 0) AQ.applyTalentPotion(g, id, 'peerless');
+    if (g.kingPotion > 0) AQ.applyTalentPotion(g, id, 'king');
+  }
 
   // 星神馆：留 800 金币就开始随机猎取，然后自动把可用星神装到有空槽的精灵身上。
   let guard = 0;
-  while (g.coins >= 800 && guard++ < 120) {
+  const desiredStarCopies = Math.max(72, Object.keys(g.pets).length * 4);
+  while (g.coins >= 800 && g.starGods.length < desiredStarCopies && guard++ < 120) {
     const count = g.coins >= AQ.STAR_GOD_TEN_DRAW_COST ? 10 : 1;
     if (!AQ.drawStarGod(g, count).ok) break;
   }
@@ -65,13 +98,14 @@ function improve(g) {
     if (!copy) break;
     if (!AQ.useStarEssence(g, copy.uid, essence.id, 1).ok) break;
   }
-  // 剩下的金币用来改造当前最强精灵的天赋。
-  guard = 0;
-  while (guard++ < 80) {
-    const id = owned[0];
-    const cost = AQ.talentRerollCost(g.pets[id]);
-    if (g.coins < cost + 500) break;
-    if (!AQ.rollTalent(g, id).ok) break;
+  // 剩下的金币用来改造主力天赋，目标约 85 分（最后几章接近 80% 养成）。
+  for (const id of owned.slice(0, 5)) {
+    guard = 0;
+    while (guard++ < 120 && AQ.talentScore(g.pets[id]) < 85) {
+      const cost = AQ.talentRerollCost(g.pets[id]);
+      if (g.coins < cost + 200) break;
+      if (!AQ.rollTalent(g, id).ok) break;
+    }
   }
 }
 
@@ -93,9 +127,11 @@ for (const starter of AQ.STARTERS) {
   const g = AQ.createGame(starter);
   let fights = 0;
   let retries = 0;
+  let chapterOneRetries = 0;
+  const chapterOneRetriesByStage = {};
   for (let stageId = 1; stageId <= 36; stageId++) {
     let cleared = false;
-    for (let attempt = 0; attempt < 30 && !cleared; attempt++) {
+    for (let attempt = 0; attempt < 60 && !cleared; attempt++) {
       improve(g);
       AQ.autoFillLineup(g);
       const tries = tryBattle(g, stageId, attempt + 1);
@@ -103,17 +139,26 @@ for (const starter of AQ.STARTERS) {
         fights += tries; // 这一轮里实际模拟到第几个种子才获胜
         AQ.grantVictory(g, stageId, () => 0.99); // 数值回归不依赖稀有掉落
         cleared = true;
+        if (stageId === 12) {
+          const maxed = AQ.lineupMembers(g).filter(m => m.level >= AQ.MAX_LEVEL_EVOLVED).length;
+          assert.ok(maxed >= 3, starter + ' 前三章结束时主力应已接近或达到 Lv.100，当前仅 ' + maxed + ' 只满级');
+        }
       } else {
         // 模拟“打不过就回头刷上一关”的情况，用上一关奖励继续补等级和金币。
         fights += 30; // tryBattle 在 30 个种子里都没赢
         retries++;
+        if (stageId <= 4) {
+          chapterOneRetries++;
+          chapterOneRetriesByStage[stageId] = (chapterOneRetriesByStage[stageId] || 0) + 1;
+        }
         AQ.grantVictory(g, Math.max(1, stageId - 1), () => 0.99);
       }
     }
     assert.ok(cleared, starter + ' 卡在第 ' + stageId + ' 关');
   }
   assert.deepEqual(g.cleared.slice().sort((a, b) => a - b), Array.from({ length: 36 }, (_, i) => i + 1));
-  console.log(starter + ': 36 关全部通过，回刷 ' + retries + ' 轮，总计 ' + fights + ' 场自动模拟；最终队伍 ' +
+  assert.equal(chapterOneRetries, 0, starter + ' 第一章应能一遍通过');
+  console.log(starter + ': 36 关全部通过，回刷 ' + retries + ' 轮（第一章 ' + chapterOneRetries + ' 轮 ' + JSON.stringify(chapterOneRetriesByStage) + '），总计 ' + fights + ' 场自动模拟；最终队伍 ' +
     AQ.lineupMembers(g).map(m => AQ.petDisplayName(m.petId, m.evolved) + ' Lv.' + m.level).join(' / '));
   } finally {
     Math.random = realRandom;

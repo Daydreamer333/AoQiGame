@@ -221,6 +221,11 @@ test('36 个关卡、7 个章节的敌方阵型、位置与精灵全部合法', 
     }), 'stage ' + stage.id);
     for (const e of stage.enemies) assert.ok(AQ.PETS[e.petId], 'stage ' + stage.id + ' 未知精灵 ' + e.petId);
   }
+  for (const id of [1, 2, 3, 4]) {
+    const stage = AQ.STAGE_BY_ID[id];
+    assert.ok(stage.enemies.every(e => e.level <= 30), '第一章敌人等级应控制在 Lv.30 内: ' + id);
+    assert.ok(stage.enemies.length <= 3, '第一章敌方数量应与我方上阵数量匹配: ' + id);
+  }
 });
 
 test('全部 80 条精灵线都可通过初始、首通或商店获得', () => {
@@ -609,20 +614,20 @@ test('进化改变形态与技能：酷拉兽与“藤之守护”', () => {
   assert.equal(AQ.skillDef('kula', true).normalName, '青牙');
   assert.equal(AQ.formOf('kula', true).passiveName, '藤之守护');
   const g = AQ.createGame('kula');
-  g.pets.kula.level = 12;
+  g.pets.kula.level = 50;
   assert.equal(AQ.evolvePet(g, 'kula').ok, true);
   assert.equal(g.pets.kula.evolved, true);
   assert.equal(AQ.petDisplayName('kula', g.pets.kula.evolved), '酷拉兽');
 });
 
-test('无进化形态：麒麟已是最终形态，无需也不能进化，等级上限 40', () => {
+test('无进化形态：麒麟已是最终形态，无需也不能进化，等级上限 100', () => {
   assert.equal(AQ.PETS.qilin.noEvolution, true);
   const g = AQ.createGame('kula');
   AQ.addPet(g, 'qilin', 12);
   const r = AQ.evolvePet(g, 'qilin');
   assert.equal(r.ok, false);
   assert.equal(g.pets.qilin.evolved, false);
-  assert.equal(AQ.maxLevelFor(g.pets.qilin), 40);
+  assert.equal(AQ.maxLevelFor(g.pets.qilin), 100);
   const zero = {};
   AQ.STAT_KEYS.forEach(k => { zero[k] = 0; });
   const stats = AQ.computeStats('qilin', { level: 1, evolved: false, talents: zero, learning: zeros() });
@@ -631,30 +636,61 @@ test('无进化形态：麒麟已是最终形态，无需也不能进化，等�
 
 console.log('\n[养成系统]');
 
-test('升级：经验达到阈值自动升级，未进化上限 20', () => {
+test('升级：经验达到阈值自动升级，达到 Lv.50 自动进化并按 Lv.100 继续升级', () => {
   const p = AQ.newPetState('kula', 1);
   let total = 0;
-  for (let lv = 1; lv < 20; lv++) total += AQ.expNeeded(lv);
+  for (let lv = 1; lv < 50; lv++) total += AQ.expNeeded(lv);
   const ups = AQ.addExpToPet(p, total + 999);
-  assert.equal(p.level, 20);
-  assert.equal(ups, 19);
-  assert.equal(AQ.addExpToPet(p, 999999), 0);
-  assert.equal(p.level, 20);
+  assert.equal(p.level, 50);
+  assert.equal(ups, 49);
+  assert.equal(p.evolved, true, '达到 Lv.50 应自动进化');
+  assert.equal(AQ.maxLevelFor(p), 100);
+  assert.ok(AQ.addExpToPet(p, 999999) > 0);
+  assert.equal(p.level, 100);
+  assert.equal(p.exp, 0);
 });
 
-test('进化只看等级：12 级免费进化，属性 ×1.35，等级上限 40', () => {
+test('经验果：到达 Lv.50 自动进化，普通经验果不再卡在 50 级', () => {
   const g = AQ.createGame('kula');
-  g.pets.kula.level = 12;
+  AQ.addExpFruit(g, 'small', 1);
+  const r = AQ.useExpFruit(g, 'kula', 'small');
+  assert.equal(r.ok, true);
+  assert.equal(r.expGain, AQ.EXP_FRUIT_SMALL_EXP);
+  assert.equal(g.expFruits.small, 0);
+  assert.ok(g.pets.kula.level > 1);
+  const g2 = AQ.createGame('baobao');
+  g2.pets.baobao.level = AQ.EVOLVE_LEVEL;
+  g2.pets.baobao.exp = 0;
+  AQ.addExpFruit(g2, 'small', 1);
+  const capped = AQ.useExpFruit(g2, 'baobao', 'small');
+  assert.equal(capped.ok, true);
+  assert.equal(g2.expFruits.small, 0);
+  assert.equal(g2.pets.baobao.evolved, true);
+  assert.ok(g2.pets.baobao.level > AQ.EVOLVE_LEVEL);
+  assert.equal(capped.evolvedNow, true);
+  AQ.addExpFruit(g2, 'max', 1);
+  const maxed = AQ.useExpFruit(g2, 'baobao', 'max');
+  assert.equal(maxed.ok, true);
+  assert.equal(g2.pets.baobao.evolved, true);
+  assert.equal(g2.pets.baobao.level, 100);
+  assert.equal(g2.expFruits.max, 0);
+});
+
+test('达到 Lv.50 自动进化：属性 ×1.35，等级上限 100', () => {
+  const g = AQ.createGame('kula');
+  const p = g.pets.kula;
+  let total = 0;
+  for (let lv = 1; lv < 50; lv++) total += AQ.expNeeded(lv);
   const beforeCoins = g.coins;
-  assert.equal(AQ.evolvePet(g, 'kula').ok, true);
-  assert.equal(g.pets.kula.evolved, true);
+  AQ.addExpToPet(p, total + 999);
+  assert.equal(p.level, 50);
+  assert.equal(p.evolved, true);
   assert.equal(g.coins, beforeCoins);
-  assert.equal(AQ.maxLevelFor(g.pets.kula), 40);
+  assert.equal(AQ.maxLevelFor(p), 100);
   const zero = {};
   AQ.STAT_KEYS.forEach(k => { zero[k] = 0; });
-  const unevolved = Object.assign(AQ.newPetState('kula', 12, { talents: g.pets.kula.talents }), { learning: zeros() });
-  const a = AQ.computeStats('kula', unevolved);
-  const b = AQ.computeStats('kula', Object.assign({}, g.pets.kula, { learning: zeros() }));
+  const a = AQ.computeStats('kula', Object.assign({}, p, { evolved: false, learning: zeros() }));
+  const b = AQ.computeStats('kula', Object.assign({}, p, { learning: zeros() }));
   assert.ok(Math.abs(b.patk / a.patk - 1.35) < 0.015);
 });
 
@@ -735,6 +771,8 @@ test('星神馆金币抽卡、装备与星元升级：每份星神独立经验�
   const beforeLevel = AQ.starGodLevel(g, uid);
   const beforeOwned = AQ.starGodOwnedCount(g, godId);
   const otherCopies = g.starGods.filter(c => c.id === godId && c.uid !== uid);
+  // 抽卡可能顺带掉星元；本段专门验证星元升级，先清空本次所得。
+  g.starEssence = { small: 0, big: 0, invincible: 0 };
   assert.deepEqual(g.starEssence, { small: 0, big: 0, invincible: 0 });
   assert.equal(AQ.useStarEssence(g, uid, 'small').ok, false, '没有星元时不能升级');
   AQ.addStarEssence(g, 'small', 5);
@@ -771,9 +809,38 @@ test('星神馆金币抽卡、装备与星元升级：每份星神独立经验�
   assert.equal(AQ.starGodOwnedCount(g, godId), beforeOwned, '卸下不改变拥有份数');
 });
 
-test('星元：小星元 100、大星元 500、无敌星元 3840 经验；升级溢出经验保留', () => {
+test('星神合成：2 份未装备星神换 1 份自选 Lv.1 星神，已装备份不可作为材料', () => {
+  const g = AQ.createGame('kula');
+  AQ.addStarGod(g, 'warsaint', 2);
+  AQ.addStarGod(g, 'longlife', 1);
+  const [first, second, remaining] = g.starGods.slice();
+  const before = g.starGods.length;
+  const res = AQ.synthesizeStarGod(g, first.uid, second.uid, 'aura');
+  assert.equal(res.ok, true);
+  assert.equal(res.godId, 'aura');
+  assert.equal(g.starGods.length, before - 1, '两份材料换成一份新星神');
+  assert.equal(AQ.starGodCopy(g, first.uid), null);
+  assert.equal(AQ.starGodCopy(g, second.uid), null);
+  const made = AQ.starGodCopy(g, res.uid);
+  assert.equal(made.id, 'aura');
+  assert.equal(made.level, 1);
+  assert.equal(made.exp, 0);
+  assert.ok(AQ.starGodCopy(g, remaining.uid), '未选中的星神保留');
+  assert.equal(AQ.synthesizeStarGod(g, remaining.uid, remaining.uid, 'aura').ok, false);
+  assert.equal(AQ.synthesizeStarGod(g, remaining.uid, 'missing', 'aura').ok, false);
+
+  const equipped = AQ.createGame('kula');
+  AQ.addStarGod(equipped, 'warsaint', 2);
+  const [onPet, spare] = equipped.starGods.slice();
+  assert.equal(AQ.equipStarGod(equipped, 'kula', 0, onPet.uid).ok, true);
+  const blocked = AQ.synthesizeStarGod(equipped, onPet.uid, spare.uid, 'aura');
+  assert.equal(blocked.ok, false);
+  assert.ok(AQ.starGodCopy(equipped, onPet.uid) && AQ.starGodCopy(equipped, spare.uid), '合成失败不消耗材料');
+});
+
+test('星元：小星元 100、大星元 500、无敌星元 1500 经验；升级溢出经验保留', () => {
   assert.deepEqual(AQ.STAR_ESSENCES.map(e => [e.name, e.exp]), [
-    ['小星元', 100], ['大星元', 500], ['无敌星元', 3840]
+    ['小星元', 100], ['大星元', 500], ['无敌星元', 1500]
   ]);
   const g = AQ.createGame('kula');
   AQ.addStarGod(g, 'warsaint', 1);
@@ -795,8 +862,37 @@ test('星元：小星元 100、大星元 500、无敌星元 3840 经验；升级
   assert.equal(invincible.level, 3, '星神统一最高 3 级');
   assert.equal(invincible.exp, 0);
   assert.equal(invincible.levelsGained, 1);
-  assert.equal(invincible.overflow, 3390, '满级后的溢出经验不再保留');
+  assert.equal(invincible.overflow, 1050, '满级后的溢出经验不再保留');
   assert.equal(g.starEssence.invincible, 0);
+});
+
+test('星神馆 200 一猎 / 2000 十连：可出大星元与无敌星元，无敌星元让 Lv.1 星神直升 Lv.3', () => {
+  assert.equal(AQ.STAR_GOD_DRAW_COST, 200);
+  assert.equal(AQ.STAR_GOD_TEN_DRAW_COST, 2000);
+  const rates = AQ.STAR_GOD_HUNT_TABLE.map(x => x.rate);
+  assert.ok(rates[0] > rates[1] && rates[1] > rates[2], '紫色星神概率最高，大星元第二，无敌星元第三');
+  assert.equal(Math.round(rates.reduce((a, b) => a + b, 0) * 100), 100);
+  const g = AQ.createGame('kula');
+  g.coins = 2000;
+  const bigDraw = AQ.drawStarGod(g, 10, () => 0.75);
+  assert.equal(bigDraw.ok, true);
+  assert.equal(g.coins, 0);
+  assert.ok(bigDraw.results.every(r => r.kind === 'essence' && r.essenceId === 'big'));
+  assert.equal(g.starEssence.big, 10);
+
+  const g2 = AQ.createGame('kula');
+  g2.coins = 2000;
+  const invincibleDraw = AQ.drawStarGod(g2, 10, () => 0.99);
+  assert.ok(invincibleDraw.results.every(r => r.kind === 'essence' && r.essenceId === 'invincible'));
+  assert.equal(g2.starEssence.invincible, 10);
+  const g3 = AQ.createGame('kula');
+  AQ.addStarGod(g3, 'longlife', 1);
+  AQ.addStarEssence(g3, 'invincible', 1);
+  const maxed = AQ.useStarEssence(g3, g3.starGods[0].uid, 'invincible');
+  assert.equal(maxed.ok, true);
+  assert.equal(maxed.level, 3);
+  assert.equal(maxed.levelsGained, 2);
+  assert.equal(maxed.exp, 0);
 });
 
 test('星神 Lv.3 达到原版满级效果；同名副本各自升级、可分别装备', () => {
@@ -875,17 +971,17 @@ test('天赋改造：金币随机升降各项、整体可能下降，保底必�
   assert.ok(AQ.STAT_KEYS.every(k => forced.deltas[k] >= 0));
 });
 
-test('天赋改造每次金币固定 150；支持一次连续改造五次', () => {
-  assert.equal(AQ.TALENT_REROLL_COST, 150);
-  assert.ok(AQ.TALENT_REROLL_COSTS.every(v => v === 150));
+test('天赋改造每次金币固定 100；支持一次连续改造五次', () => {
+  assert.equal(AQ.TALENT_REROLL_COST, 100);
+  assert.ok(AQ.TALENT_REROLL_COSTS.every(v => v === 100));
   const g = AQ.createGame('kula');
   g.coins = 10000;
   const oldScore = AQ.talentScore(g.pets.kula);
   const r = AQ.rollTalentBatch(g, 'kula', 5, () => 0.5);
   assert.equal(r.ok, true);
   assert.equal(r.count, 5);
-  assert.equal(r.cost, 750);
-  assert.equal(g.coins, 10000 - 750);
+  assert.equal(r.cost, 500);
+  assert.equal(g.coins, 10000 - 500);
   assert.ok(r.newScore >= oldScore - 20);
   assert.ok(r.oldTalents && r.newTalents && r.deltas && r.oldTalents.hp !== undefined);
   assert.equal(r.newTalents.hp - r.oldTalents.hp, r.deltas.hp);
@@ -943,7 +1039,7 @@ test('进化与天赋-星神取代旧升星/技能入口后，面板仍能成长
   g.peerlessPotion = 1;
   assert.equal(AQ.applyTalentPotion(g, 'kula', 'peerless').ok, true);
   assert.ok(AQ.petPower('kula', g.pets.kula) > beforePower);
-  g.pets.kula.level = 12;
+  g.pets.kula.level = 50;
   assert.equal(AQ.evolvePet(g, 'kula').ok, true);
   AQ.addStarGod(g, 'warsaint', 1);
   assert.equal(AQ.equipStarGod(g, 'kula', 0, 'warsaint').ok, true);
@@ -952,7 +1048,7 @@ test('进化与天赋-星神取代旧升星/技能入口后，面板仍能成长
 
 console.log('\n[奖励、存档与流程]');
 
-test('首通与重复奖励不同；首通第 2 关解锁泰格，第 4 关解锁撒古特', () => {
+test('首通与重复奖励不同；首通第 1 关解锁泰格，第 2 关解锁当当，第 4 关解锁撒古特', () => {
   const g = AQ.createGame('kula');
   const beforeCoins = g.coins;
   const r1 = AQ.grantVictory(g, 1);
@@ -960,17 +1056,23 @@ test('首通与重复奖励不同；首通第 2 关解锁泰格，第 4 关解�
   assert.deepEqual(g.cleared, [1]);
   assert.equal(g.coins, beforeCoins + AQ.stageRewards(1).first.coins);
   assert.equal(AQ.grantVictory(g, 1).first, false);
-  assert.equal(AQ.grantVictory(g, 2).unlockedPet.petId, 'taige');
+  assert.equal(r1.unlockedPet.petId, 'taige');
   assert.ok(g.pets.taige);
-  assert.equal(g.pets.taige.level, 4);
+  assert.equal(r1.unlockedPet.level, 12);
+  assert.equal(AQ.grantVictory(g, 2).unlockedPet.petId, 'dangdang');
+  assert.equal(g.pets.dangdang.level, 18);
   assert.equal(AQ.grantVictory(g, 4).unlockedPet.petId, 'sagu');
   assert.ok(g.pets.sagu);
 });
 
-test('关卡奖励为学习力药水与 Boss 天赋药；旧货币字段不再发放', () => {
+test('关卡奖励为学习力药水、经验果与 Boss 天赋药；经验不再挂在通关奖励里', () => {
   const r1 = AQ.stageRewards(1);
   assert.equal(r1.first.learningPotion, 2);
   assert.equal(r1.repeat.learningPotion, 1);
+  assert.equal(r1.first.exp, undefined);
+  assert.equal(r1.repeat.exp, undefined);
+  assert.deepEqual(r1.first.expFruit, { small: 2, big: 0, max: 0 });
+  assert.deepEqual(r1.repeat.expFruit, { small: 1, big: 0, max: 0 });
   assert.equal(r1.first.starDust, undefined);
   assert.equal(r1.first.skillBook, undefined);
   assert.equal(r1.first.talentDew, undefined);
@@ -979,6 +1081,8 @@ test('关卡奖励为学习力药水与 Boss 天赋药；旧货币字段不再�
   const r4 = AQ.stageRewards(4);
   assert.equal(r4.first.peerlessPotion, 1);
   assert.equal(r4.first.kingPotion, 0);
+  assert.deepEqual(r4.repeat.expFruit, { small: 4, big: 1, max: 0 });
+  assert.deepEqual(r4.first.expFruit, { small: 6, big: 2, max: 0 });
   assert.deepEqual(r4.first.starEssence, { small: 5, big: 2, invincible: 0 });
   assert.equal(r4.repeat.peerlessPotion, undefined);
   assert.equal(AQ.stageRewards(30).first.kingPotion, 1);
@@ -987,6 +1091,9 @@ test('关卡奖励为学习力药水与 Boss 天赋药；旧货币字段不再�
   const beforePotions = g.learningPotion;
   const summary = AQ.grantVictory(g, 1, () => 0.99);
   assert.equal(g.learningPotion, beforePotions + summary.reward.learningPotion);
+  assert.equal(summary.battleExp, AQ.stageExp(1));
+  assert.equal(g.expFruits.small, summary.reward.expFruit.small);
+  assert.ok(g.pets.kula.level > 1, '通关经验仍然直接发给上阵精灵');
 });
 
 test('小怪与 Boss 固定掉落星元：难度越高数量越多，Boss 额外掉落无敌星元', () => {
@@ -1026,7 +1133,7 @@ test('Boss 首通与重复胜利都会判定稀有掉落：星神、三种药水
   const petCountBefore = Object.keys(g.pets).length;
   const summary = AQ.grantVictory(g, 18, () => 0);
   const types = summary.randomDrops.map(d => d.type);
-  for (const type of ['starGod', 'kingPotion', 'peerlessPotion', 'learningPotion', 'pet']) assert.ok(types.includes(type), type);
+  for (const type of ['starGod', 'kingPotion', 'peerlessPotion', 'learningPotion', 'pet', 'maxExpFruit']) assert.ok(types.includes(type), type);
   assert.ok(g.kingPotion >= 1 && g.peerlessPotion >= 1 && g.learningPotion > 2);
   assert.ok(g.starGods.length >= 1);
   assert.ok(Object.keys(g.pets).length >= petCountBefore + 2, '首通伙伴 + 随机稀有伙伴');
@@ -1039,7 +1146,7 @@ test('Boss 首通与重复胜利都会判定稀有掉落：星神、三种药水
     const repeat = AQ.grantVictory(s, id, () => 0);
     for (const result of [first, repeat]) {
       const got = result.randomDrops.map(d => d.type);
-      for (const type of ['starGod', 'kingPotion', 'peerlessPotion', 'learningPotion', 'pet']) assert.ok(got.includes(type), 'stage ' + id + ' ' + type);
+      for (const type of ['starGod', 'kingPotion', 'peerlessPotion', 'learningPotion', 'pet', 'maxExpFruit']) assert.ok(got.includes(type), 'stage ' + id + ' ' + type);
     }
   }
 });
@@ -1047,13 +1154,22 @@ test('Boss 首通与重复胜利都会判定稀有掉落：星神、三种药水
 test('战前数据：推荐战力按敌方阵容战力向上取整；稀有掉落概率与判定共用同一份分段数据', () => {
   for (const stage of AQ.STAGES) {
     const value = AQ.enemyPowerFor(stage);
-    assert.equal(AQ.recommendedPowerFor(stage), Math.ceil(value / 100) * 100);
     assert.ok(AQ.recommendedPowerFor(stage) >= value);
+    if (!stage.isBossStage) {
+      assert.equal(AQ.recommendedPowerFor(stage), Math.ceil(value / 100) * 100);
+    } else {
+      for (const neighborId of [stage.id - 1, stage.id + 1]) {
+        const neighbor = AQ.STAGE_BY_ID[neighborId];
+        if (neighbor && !neighbor.isBossStage) {
+          assert.ok(AQ.recommendedPowerFor(stage) > AQ.recommendedPowerFor(neighbor), 'Boss 推荐战力不能低于相邻普通关: ' + stage.id);
+        }
+      }
+    }
   }
   assert.equal(AQ.recommendedPowerFor(999), 0);
-  assert.deepEqual(AQ.bossDropChances(4), { starGod: 0.50, kingPotion: 0.04, peerlessPotion: 0.05, learningPotion: 0.2, pet: 0.05 });
-  assert.deepEqual(AQ.bossDropChances(18), { starGod: 0.70, kingPotion: 0.07, peerlessPotion: 0.08, learningPotion: 0.3, pet: 0.08 });
-  assert.deepEqual(AQ.bossDropChances(30), { starGod: 0.90, kingPotion: 0.1, peerlessPotion: 0.1, learningPotion: 0.4, pet: 0.1 });
+  assert.deepEqual(AQ.bossDropChances(4), { starGod: 0.50, kingPotion: 0.04, peerlessPotion: 0.05, learningPotion: 0.2, pet: 0.05, maxExpFruit: 0.02 });
+  assert.deepEqual(AQ.bossDropChances(18), { starGod: 0.70, kingPotion: 0.07, peerlessPotion: 0.08, learningPotion: 0.3, pet: 0.08, maxExpFruit: 0.035 });
+  assert.deepEqual(AQ.bossDropChances(30), { starGod: 0.90, kingPotion: 0.1, peerlessPotion: 0.1, learningPotion: 0.4, pet: 0.1, maxExpFruit: 0.05 });
   const repeat18 = () => { const g = AQ.createGame('kula'); g.cleared.push(18); return g; };
   const atThreshold = AQ.grantVictory(repeat18(), 18, () => 0.70);
   assert.ok(!atThreshold.randomDrops.some(d => d.type === 'starGod'));
@@ -1067,7 +1183,8 @@ test('战前数据：推荐战力按敌方阵容战力向上取整；稀有掉�
     const boss = AQ.bossDropChances(id);
     for (const key of ['starGod', 'peerlessPotion', 'learningPotion']) assert.ok(normal[key] < boss[key], 'stage ' + id + ' ' + key);
     assert.equal(normal.kingPotion, undefined);
-    assert.equal(normal.pet, undefined);
+  assert.equal(normal.pet, undefined);
+  assert.equal(normal.maxExpFruit, undefined);
   }
   assert.equal(AQ.rareDropChances(4).starGod, AQ.bossDropChances(4).starGod);
   assert.equal(AQ.rareDropChances(1).starGod, AQ.normalDropChances(1).starGod);
@@ -1080,12 +1197,12 @@ test('战前数据：推荐战力按敌方阵容战力向上取整；稀有掉�
   assert.equal(firstGuaranteed.find(d => d.type === 'starGod').guaranteed, true, '首通即使概率未命中，也必掉随机星神');
   const normalTypes = AQ.grantVictory(AQ.createGame('kula'), 14, () => 0).randomDrops.map(d => d.type);
   assert.ok(normalTypes.includes('starGod') && normalTypes.includes('peerlessPotion') && normalTypes.includes('learningPotion'));
-  assert.ok(!normalTypes.includes('kingPotion') && !normalTypes.includes('pet'));
+  assert.ok(!normalTypes.includes('kingPotion') && !normalTypes.includes('pet') && !normalTypes.includes('maxExpFruit'));
 });
 
 test('旧存档迁移：旧 54 只原创精灵 id 映射到经典名册，旧天赋/星神/学习力字段整理', () => {
   const g = AQ.createGame('kula');
-  delete g.starGods; delete g.learningPotion; delete g.peerlessPotion; delete g.kingPotion;
+  delete g.starGods; delete g.learningPotion; delete g.peerlessPotion; delete g.kingPotion; delete g.expFruits;
   // 模拟一个旧版本存档：starterId=ember，拥有 ember / x01 / shade 等旧 id
   g.starterId = 'ember';
   g.pets = {
@@ -1114,6 +1231,7 @@ test('旧存档迁移：旧 54 只原创精灵 id 映射到经典名册，旧天
   assert.ok(m.pets[m.lineup.placements['2']]);
   assert.equal(AQ.validateSave(m), true);
   assert.equal(typeof m.learningPotion, 'number');
+  assert.deepEqual(m.expFruits, { small: 0, big: 0, max: 0 });
   assert.deepEqual(m.starGods, []);
 });
 
@@ -1171,7 +1289,7 @@ test('编队：切阵自动把精灵按顺序放进新阵型可用格，最多 5
 
 console.log('\n[数值/流程冒烟]');
 
-test('每一章结尾都是 Boss 关：4/18/30 单形体，其余首领带随从', () => {
+test('每一章结尾都是单形体 Boss 关，七位首领都只有 1 只', () => {
   const bossStages = AQ.STAGES.filter(s => s.isBossStage).map(s => s.id);
   assert.deepEqual(bossStages, [4, 8, 12, 18, 24, 30, 36]);
   for (const id of bossStages) {
@@ -1179,9 +1297,8 @@ test('每一章结尾都是 Boss 关：4/18/30 单形体，其余首领带随从
     const bosses = stage.enemies.filter(e => e.isBoss);
     assert.equal(bosses.length, 1, 'stage ' + id);
     assert.ok(bosses[0].bossName, 'stage ' + id);
-    assert.equal(stage.bossMode, [4, 18, 30].includes(id) ? 'solo' : 'withAdds', 'stage ' + id);
-    if (stage.bossMode === 'solo') assert.equal(stage.enemies.length, 1);
-    else assert.ok(stage.enemies.length > 1);
+    assert.equal(stage.bossMode, 'solo', 'stage ' + id);
+    assert.equal(stage.enemies.length, 1, 'stage ' + id);
   }
   const solo = AQ.STAGE_BY_ID[18];
   const sim = AQ.simulateBattle(AQ.stageBattleSetup(AQ.createGame('kula'), solo), 1, { noRandom: true });
@@ -1190,25 +1307,26 @@ test('每一章结尾都是 Boss 关：4/18/30 单形体，其余首领带随从
   assert.equal(boss.name, solo.enemies.find(e => e.isBoss).bossName);
 });
 
-test('单形体 Boss 强化：攻击提升、防御不变，推荐战力进入相邻关卡区间', () => {
-  for (const id of [4, 18, 30]) {
+test('单形体 Boss 用血量与各章校准的攻击倍率补足 5 打 1，防御/速度不被倍率抬高', () => {
+  for (const id of [4, 8, 12, 18, 24, 30, 36]) {
     const stage = AQ.STAGE_BY_ID[id];
     const boss = stage.enemies.find(e => e.isBoss);
-    assert.ok(boss.attackScale > 1, 'stage ' + id + ' 应有 Boss 攻击强化');
+    assert.ok(boss.attackScale > 0 && boss.attackScale !== 1, 'stage ' + id + ' 应有独立的攻击倍率');
+    assert.ok(boss.superMult > 0, 'stage ' + id + ' 应有独立的超杀倍率');
     const member = AQ.enemyMember(boss);
     const boosted = AQ.statsWithFormation(boss.petId, member, stage.formation);
     const plain = AQ.statsWithFormation(boss.petId, { ...member, attackScale: 1 }, stage.formation);
-    assert.ok(boosted.patk > plain.patk && boosted.matk > plain.matk && boosted.satk > plain.satk, 'stage ' + id + ' 攻击项应提高');
-    for (const key of ['hp', 'pdef', 'mdef', 'sdef', 'spd']) assert.equal(boosted[key], plain[key], 'stage ' + id + ' ' + key + ' 不应提高');
-    const rec = AQ.recommendedPowerFor(stage);
-    const prev = AQ.recommendedPowerFor(AQ.STAGE_BY_ID[id - 1]);
-    const next = AQ.recommendedPowerFor(AQ.STAGE_BY_ID[id + 1]);
-    assert.ok(rec > prev && rec < next, 'stage ' + id + ' 推荐战力 ' + rec + ' 应在 ' + prev + ' 与 ' + next + ' 之间');
+    const plainHp = AQ.statsWithFormation(boss.petId, { ...member, hpScale: 1 }, stage.formation);
+    for (const key of ['patk', 'matk', 'satk']) {
+      assert.ok((boosted[key] - plain[key]) * (boss.attackScale - 1) > 0, 'stage ' + id + ' ' + key + ' 应按攻击倍率缩放');
+    }
+    assert.ok(boss.hpScale > 1 && boosted.hp > plainHp.hp, 'stage ' + id + ' 血量应补足 5 打 1');
+    for (const key of ['pdef', 'mdef', 'sdef', 'spd']) assert.equal(boosted[key], plain[key], 'stage ' + id + ' ' + key + ' 不应提高');
   }
 });
 
-test('Boss 超杀：没有伤害的改为有伤害，超杀伤害按 Boss 倍率加强', () => {
-  // 第 18 关当当原本是纯护盾超杀：Boss 版本保留护盾，同时补一段伤害。
+test('Boss 超杀：没有伤害的改为有伤害，按各自倍率结算且 Boss 不再获得护盾', () => {
+  // 第 18 关当当原本是纯护盾超杀：Boss 版本补一段伤害，但不获得护盾。
   const shieldStage = AQ.STAGE_BY_ID[18];
   const shieldSim = AQ.simulateBattle({
     player: { formation: 'block', members: [2, 4, 5, 6, 8].map(slot => member('sagu', slot, 40, { evolved: true })) },
@@ -1217,12 +1335,13 @@ test('Boss 超杀：没有伤害的改为有伤害，超杀伤害按 Boss 倍率
   const shieldStep = shieldSim.steps.find(s => s.side === 'enemy' && s.kind === 'super');
   assert.ok(shieldStep, 'Boss 应能放出超杀');
   assert.ok(shieldStep.effects.some(e => e.t === 'damage' && e.sourceId === shieldStep.actorId && e.amount > 0), '当当 Boss 超杀应造成伤害');
-  assert.ok(shieldStep.effects.some(e => e.t === 'shield'), '当当 Boss 超杀应保留护盾');
+  assert.ok(!shieldStep.effects.some(e => e.t === 'shield'), '当当 Boss 超杀不应获得护盾');
+  assert.equal(shieldSim.initialUnits.find(u => u.isBoss).shield, 0, 'Boss 开场也没有护盾');
 
-  // 第 4 关撒古特：同一公式算出基础伤害后，Boss 超杀再乘 2.5。
+  // 第 4 关撒古特：同一公式算出基础伤害后，再乘该 Boss 的独立超杀倍率。
   const stage = AQ.STAGE_BY_ID[4];
   const sim = AQ.simulateBattle({
-    player: { formation: 'block', members: [member('lanlan', 5, 1)] },
+    player: { formation: 'block', members: [member('lanlan', 5, 50, { evolved: true })] },
     enemy: { formation: stage.formation, members: stage.enemies.map(AQ.enemyMember) }
   }, 1, { noRandom: true });
   const step = sim.steps.find(s => s.side === 'enemy' && s.kind === 'super');
@@ -1234,8 +1353,23 @@ test('Boss 超杀：没有伤害的改为有伤害，超杀伤害按 Boss 倍率
   const action = AQ.skillOf(boss.petId, boss.evolved).superOp.actions.find(a => a.type === 'damage');
   const skillScale = 1 + 0.10 * (boss.skillLevel - 1);
   const raw = Math.max(1, boss.satk * action.mult * skillScale - target.sdef * 0.45);
-  const expected = Math.round(raw * AQ.elementMultiplier(boss.element, target.element) * 2.5);
-  assert.equal(hit.amount, expected, 'Boss 超杀应享受 2.5 倍强化');
+  const expected = Math.round(raw * AQ.elementMultiplier(boss.element, target.element) * boss.superMult);
+  assert.equal(hit.amount, expected, 'Boss 超杀应按独立倍率结算');
+
+  // 对肉盾的 Boss 超杀额外 ×0.8，给满养成肉盾留出扛住一次超杀的空间。
+  const tankSim = AQ.simulateBattle({
+    player: { formation: 'block', members: [member('kaise', 5, 50, { evolved: true })] },
+    enemy: { formation: stage.formation, members: stage.enemies.map(AQ.enemyMember) }
+  }, 1, { noRandom: true });
+  const tankStep = tankSim.steps.find(s => s.side === 'enemy' && s.kind === 'super');
+  const tankHit = tankStep && tankStep.effects.find(e => e.t === 'damage' && e.sourceId === tankStep.actorId);
+  assert.ok(tankHit && !tankHit.dodged, '第 4 关 Boss 应命中肉盾并进入超杀结算');
+  const tankBoss = tankSim.initialUnits.find(u => u.id === tankStep.actorId);
+  const tankTarget = tankSim.initialUnits.find(u => u.id === tankHit.targetId);
+  const tankAction = AQ.skillOf(tankBoss.petId, tankBoss.evolved).superOp.actions.find(a => a.type === 'damage');
+  const tankRaw = Math.max(1, tankBoss.satk * tankAction.mult * skillScale - tankTarget.sdef * 0.45);
+  const tankExpected = Math.round(tankRaw * AQ.elementMultiplier(tankBoss.element, tankTarget.element) * tankBoss.superMult * 0.8);
+  assert.equal(tankHit.amount, tankExpected, 'Boss 超杀对肉盾应享受 ×0.8 的伤害修正');
 });
 
 test('布阵拖拽：移动、格间互换、候补替换、非法落点拒绝', () => {
@@ -1277,10 +1411,28 @@ test('每个宠物有战斗力；阵型加成计入阵容战力；战斗快照�
   assert.ok(sim.initialUnits.every(u => u.power > 0));
 });
 
+test('极限战斗力：满级满天赋满学习力并装备三格满级星神，不低于同样满配的当前战力', () => {
+  const g = AQ.createGame('kula');
+  const base = AQ.petPower('kula', g.pets.kula);
+  const peak = AQ.maxPetPower('kula');
+  assert.ok(peak > base);
+  assert.equal(AQ.maxPetPower('kula'), peak, '极限战力可缓存复用');
+  const full = AQ.newPetState('kula', 100, { evolved: true });
+  full.talents = {};
+  AQ.STAT_KEYS.forEach(k => { full.talents[k] = 100; });
+  full.learningCap = AQ.MAX_LEARNING_TOTAL;
+  AQ.applyLearningPlan({ pets: { kula: full } }, 'kula');
+  full.starGods = [
+    { id: 'longlife', level: 3 }, { id: 'warsaint', level: 3 }, { id: 'starmoon', level: 3 }
+  ];
+  assert.ok(peak >= AQ.petPower('kula', full));
+  assert.ok(AQ.PET_ORDER.every(id => AQ.maxPetPower(id) > 0));
+});
+
 test('第 13 关首通加入的是新伙伴，并自带成长度', () => {
   const g = AQ.createGame('kula');
   const unlock = AQ.STAGE_PET_UNLOCKS[13];
-  assert.ok(unlock && unlock.evolved === false);
+  assert.ok(unlock && unlock.evolved === true && unlock.level > AQ.MAX_LEVEL_BASE);
   assert.equal(AQ.grantVictory(g, 13).unlockedPet.petId, unlock.petId);
   assert.ok(g.pets[unlock.petId]);
   assert.equal(g.pets[unlock.petId].level, unlock.level);
@@ -1302,7 +1454,7 @@ test('商店的伙伴契约可以购买，加入等级随通关数提高', () =>
   g2.coins = item2.price;
   const res2 = AQ.buyItem(g2, item2.key);
   assert.equal(res2.ok, true);
-  assert.ok(g2.pets[petItem.petId].level > 20);
+  assert.equal(g2.pets[petItem.petId].level, AQ.MAX_LEVEL_EVOLVED);
   assert.equal(g2.pets[petItem.petId].evolved, true);
 });
 

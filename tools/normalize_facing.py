@@ -29,6 +29,7 @@ FLIP_KEYS = [
     "huolima_base",
     "huolima_evolved",
     "jibingniao_evolved",
+    "longyan_evolved",
 ]
 
 

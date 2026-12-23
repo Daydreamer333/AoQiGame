@@ -72,6 +72,7 @@
   let state = null;
   let battle = null;
   let growthPopup = null;
+  let growthQueue = [];
   let dragPayload = null;
 
   const TABS = [
@@ -79,7 +80,7 @@
     { key: 'spirits', label: '精灵', glyph: '灵', tip: '点击一只精灵查看技能、面板和成长。升级靠经验，进化只看等级；天赋用金币随机改造，星神在三格槽位中装备。' },
     { key: 'formation', label: '编队', glyph: '阵', tip: '七种阵型各有五个可用格和不同的行动顺序。速度总和只决定谁先手，之后双方按各自队列交替行动。' },
     { key: 'shop', label: '补给店', glyph: '市', tip: '用金币购买学习力药水和伙伴契约。未选择的初始伙伴也可以在这里签契约加入。' },
-    { key: 'stargods', label: '星神馆', glyph: '神', tip: '用金币随机猎取紫色星神。每只精灵初始开放 1 个星神槽，Lv.15 和 Lv.25 再各解锁一个；星元可以提升星神等级。' }
+    { key: 'stargods', label: '星神馆', glyph: '神', tip: '用金币猎取紫色星神、大星元或无敌星元。每只精灵初始开放 1 个星神槽，Lv.15 和 Lv.25 再各解锁一个；星元可以提升星神等级。' }
   ];
 
   // ---------------------------------------------------------------------------
@@ -276,7 +277,14 @@
   function rewardBits(reward) {
     const bits = [];
     bits.push('<span class="reward-chip"><i class="reward-dot gold"></i>金币 ' + fmt(reward.coins) + '</span>');
-    bits.push('<span class="reward-chip"><i class="reward-dot cyan"></i>经验 ' + fmt(reward.exp) + '</span>');
+    if (reward.expFruit) {
+      AQ.EXP_FRUITS.forEach(f => {
+        const count = Number(reward.expFruit[f.id]) || 0;
+        if (!count) return;
+        const tone = f.id === 'small' ? 'green' : (f.id === 'big' ? 'gold' : 'violet');
+        bits.push('<span class="reward-chip is-fruit"><i class="reward-dot ' + tone + '"></i>' + esc(f.name) + ' ×' + fmt(count) + '</span>');
+      });
+    }
     if (reward.learningPotion) bits.push('<span class="reward-chip"><i class="reward-dot green"></i>学习力药水 ' + fmt(reward.learningPotion) + '</span>');
     if (reward.peerlessPotion) bits.push('<span class="reward-chip"><i class="reward-dot violet"></i>万众瞩目药 ' + fmt(reward.peerlessPotion) + '</span>');
     if (reward.kingPotion) bits.push('<span class="reward-chip"><i class="reward-dot rose"></i>王者无敌药 ' + fmt(reward.kingPotion) + '</span>');
@@ -622,7 +630,7 @@
     const members = AQ.lineupMembers(state);
     return '<div class="lineup-summary">' +
       '<div class="summary-title"><span>当前队伍</span><b>' + members.length + ' / 5</b></div>' +
-      '<div class="summary-row"><span>队伍战力 <small>含阵型</small></span><b>' + fmt(AQ.lineupPower(state)) + '</b></div>' +
+      '<div class="summary-row is-power"><span>队伍战力 <small>含阵型</small></span><b>' + fmt(AQ.lineupPower(state)) + '</b></div>' +
       '<div class="summary-row"><span>全员速度合计</span><b>' + fmt(teamSpeedTotal()) + '</b></div>' +
       '<div class="summary-actions"><button type="button" class="btn btn-small btn-primary" data-action="auto-fill">自动上阵</button>' +
       '<button type="button" class="btn btn-small btn-ghost" data-action="clear-lineup">清空</button></div>' +
@@ -672,7 +680,7 @@
         html += '<div class="empty-state">补给店里已经没有未签约的伙伴了。继续推关和培养吧。</div>';
       } else {
         const lvl = AQ.shopPetLevel(state);
-        const joinedEvolved = lvl > AQ.MAX_LEVEL_BASE;
+        const joinedEvolved = lvl >= AQ.EVOLVE_LEVEL;
         html += '<div class="shop-contract-note">加入 <b>Lv.' + lvl + '</b>' + (joinedEvolved ? '（已进化）' : '') + ' · 初始天赋按稀有度</div>';
         html += '<div class="shop-grid shop-contract-grid">';
         contracts.forEach(item => {
@@ -768,11 +776,12 @@
   function renderStarGods() {
     const copies = Array.isArray(state.starGods) ? state.starGods : [];
     const ownedEssences = AQ.STAR_ESSENCES.filter(e => AQ.starEssenceOwned(state, e.id) > 0);
-    let html = pageHead('STAR GODS / 星神馆', '猎取紫色星神', '14 种紫色星神 · 金币随机猎取',
-      '<div class="sg-head-tools"><button type="button" class="btn btn-small btn-ghost" data-action="open-star-codex">星神图鉴</button></div>');
+    let html = pageHead('STAR GODS / 星神馆', '星神馆猎取', '紫色星神 · 大星元 · 无敌星元',
+      '<div class="sg-head-tools"><button type="button" class="btn btn-small btn-primary" data-action="open-star-synthesize">星神合成</button>' +
+      '<button type="button" class="btn btn-small btn-ghost" data-action="open-star-codex">星神图鉴</button></div>');
     html += '<section class="stargod-draw-panel">' +
       '<div class="sg-draw-copy"><span class="eyebrow small">HUNT / 随机猎取</span><h3>星神馆 · 金币猎取</h3>' +
-      '<p>500 金币一次，4,500 十连。猎取结果会弹出展示；星元提升星神等级。</p>' +
+      '<p>' + fmt(AQ.STAR_GOD_DRAW_COST) + ' 金币一次，' + fmt(AQ.STAR_GOD_TEN_DRAW_COST) + ' 十连。猎取结果会弹出展示；可能获得紫色星神、大星元或无敌星元，星元提升星神等级。</p>' +
       '<div class="sg-draw-actions">' +
         '<button type="button" class="btn btn-primary" data-action="draw-star-god" data-count="1"' + (state.coins >= AQ.STAR_GOD_DRAW_COST ? '' : ' disabled') + '>猎取一次 · ' + fmt(AQ.STAR_GOD_DRAW_COST) + ' 金币</button>' +
         '<button type="button" class="btn btn-ghost" data-action="draw-star-god" data-count="10"' + (state.coins >= AQ.STAR_GOD_TEN_DRAW_COST ? '' : ' disabled') + '>十连猎取 · ' + fmt(AQ.STAR_GOD_TEN_DRAW_COST) + ' 金币</button>' +
@@ -794,7 +803,7 @@
       html += '<div class="sg-empty-note">尚未获得星元。去关卡战斗，获胜后就能获得星元。</div>';
     }
     html += '</div></section>' +
-      '<div class="note-strip"><span>点击精灵详情中的圆形星神槽可装备星神；已装备的星神可更换或用星元升级。点击「星神图鉴」可查看全部星神。</span></div>';
+      '<div class="note-strip"><span>星神馆可将 2 份未装备星神合成为 1 份自选星神；点击精灵详情中的圆形星神槽可装备、更换或用星元升级。点击「星神图鉴」可查看全部星神。</span></div>';
     return html;
   }
 
@@ -830,7 +839,8 @@
     const pet = state.pets[petId];
     if (!pet) return '<p>还没有这只精灵。</p>';
     const needLv = AQ.STAR_GOD_SLOT_LEVELS[slot] || 1;
-    if (pet.level < needLv) return '<p class="modal-intro">Lv.' + needLv + ' 解锁。</p>';
+    const huntButton = '<div class="sg-picker-toolbar"><button type="button" class="btn btn-small btn-primary" data-action="goto-star-god-hall">猎取星神 →</button></div>';
+    if (pet.level < needLv) return huntButton + '<p class="modal-intro">Lv.' + needLv + ' 解锁。</p>';
     const options = (state.starGods || []).filter(copy => {
       const god = AQ.STAR_GOD_BY_ID[copy.id];
       return god &&
@@ -838,14 +848,16 @@
         !(pet.starGods || []).some((it, i) => i !== slot && it && it.id === copy.id);
     });
     if (!options.length) {
-      return '<p class="modal-intro">没有未装备的星神可用。去星神馆猎取，或先给其他精灵卸下星神。</p>';
+      return huntButton + '<div class="sg-empty-note">没有未装备的星神可用。去星神馆猎取，或先给其他精灵卸下星神。</div>';
     }
-    return '<p class="modal-intro">第 ' + (Number(slot) + 1) + ' 个星神槽 · 以下只显示未装备的星神。</p>' +
-      '<div class="sg-picker-grid">' + options.map(copy => {
+    return huntButton + '<div class="sg-owned-gods sg-picker-inventory">' + options.map(copy => {
         const god = AQ.STAR_GOD_BY_ID[copy.id];
-        return '<button type="button" class="sg-picker-card" data-action="equip-star-god" data-pet="' + petId + '" data-slot="' + slot + '" data-god="' + god.id + '" data-uid="' + esc(copy.uid) + '">' +
-          '<span class="sg-picker-emblem sg-icon-badge">' + starGodIconHtml(god.id) + '</span><span class="sg-picker-info"><b>' + esc(god.name) + ' <em>Lv.' + copy.level + '</em></b>' +
-          starGodEffectSummaryHtml(god, copy.level) + '</span><span class="sg-picker-cta">' + (replacing ? '更换 →' : '装备 →') + '</span></button>';
+        return '<button type="button" class="sg-inventory-card sg-picker-inventory-card" data-action="equip-star-god" data-pet="' + petId + '" data-slot="' + slot + '" data-god="' + god.id + '" data-uid="' + esc(copy.uid) + '" title="' + esc(starGodTooltipText(copy)) + '">' +
+          '<span class="sg-inventory-icon-wrap">' + starGodIconHtml(god.id, 'sg-inventory-icon') + '</span>' +
+          '<b class="sg-inventory-name">' + esc(god.name) + '</b>' +
+          '<span class="sg-inventory-level">Lv.' + copy.level + '</span>' +
+          '<span class="sg-inventory-effect">' + starGodEffectText(god, copy.level) + '</span>' +
+        '</button>';
       }).join('') + '</div>';
   }
 
@@ -881,6 +893,55 @@
     return html;
   }
 
+  function starGodSynthesizeContent(pickedUids, targetGodId) {
+    const picked = Array.isArray(pickedUids) ? pickedUids : [];
+    const spare = (state.starGods || []).filter(copy =>
+      AQ.STAR_GOD_BY_ID[copy.id] && !AQ.starGodEquippedInfo(state, copy.uid));
+    const chosen = picked.map(uid => spare.find(copy => copy.uid === uid)).filter(Boolean);
+    const target = targetGodId && AQ.STAR_GOD_BY_ID[targetGodId];
+    let html = '<p class="modal-intro">选择 2 份未装备的星神，合成 1 份自选 Lv.1 星神；材料的等级与经验不返还。</p>';
+    html += '<div class="sg-synth-heading"><h4>材料星神</h4><span>已选 ' + chosen.length + ' / 2</span></div>';
+    if (spare.length < 2) {
+      html += '<div class="sg-empty-note">至少需要 2 份未装备的星神才能合成。可以先去猎取，或先卸下已装备的星神。</div>';
+    } else {
+      html += '<div class="sg-owned-gods sg-synth-sources">' + spare.map(copy => {
+        const god = AQ.STAR_GOD_BY_ID[copy.id];
+        const selected = picked.includes(copy.uid);
+        const locked = picked.length >= 2 && !selected;
+        return '<button type="button" class="sg-inventory-card sg-synth-source' + (selected ? ' is-selected' : '') +
+          '" data-action="synth-source" data-uid="' + esc(copy.uid) + '" aria-pressed="' + (selected ? 'true' : 'false') + '"' +
+          (locked ? ' disabled' : '') + '>' +
+          '<span class="sg-inventory-icon-wrap">' + starGodIconHtml(god.id, 'sg-inventory-icon') +
+            (selected ? '<span class="sg-synth-flag">已选</span>' : '') + '</span>' +
+          '<b class="sg-inventory-name">' + esc(god.name) + '</b>' +
+          '<span class="sg-inventory-level">Lv.' + copy.level + '</span>' +
+          '<span class="sg-inventory-effect">' + starGodEffectText(god, copy.level) + '</span>' +
+        '</button>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="sg-synth-heading"><h4>合成目标</h4><span>自选 1 种</span></div>' +
+      '<div class="sg-codex-grid sg-synth-targets">' + AQ.STAR_GODS.map(god => {
+        const selected = targetGodId === god.id;
+        return '<button type="button" class="sg-codex-card sg-synth-target' + (selected ? ' is-selected' : '') +
+          '" data-action="synth-target" data-god="' + god.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+          '<span class="sg-codex-head"><span class="sg-icon-badge sg-codex-icon">' + starGodIconHtml(god.id) + '</span>' +
+            '<span class="sg-synth-name">' + esc(god.name) + '</span></span>' +
+          '<span class="sg-synth-target-effect">' + starGodEffectText(god, 1) + '</span>' +
+        '</button>';
+      }).join('') + '</div>';
+    const materialText = chosen.length
+      ? chosen.map(copy => AQ.STAR_GOD_BY_ID[copy.id].name + ' Lv.' + copy.level).join(' + ')
+      : '未选择';
+    const ready = chosen.length === 2 && !!target;
+    html += '<div class="sg-synth-confirm">' +
+      '<div class="sg-synth-picked"><span>材料</span><b>' + esc(materialText) + '</b><span>目标</span><b>' +
+        (target ? esc(target.name) : '未选择') + '</b></div>' +
+      '<button type="button" class="btn btn-primary" data-action="confirm-star-synthesize"' +
+        (ready ? '' : ' disabled') + '>合成星神</button>' +
+    '</div>';
+    return html;
+  }
+
   function starCodexContent() {
     return '<p class="modal-intro">全部 ' + AQ.STAR_GODS.length + ' 种星神。Lv.3 即原版满级效果；星元可在精灵的星神槽中升级每一份星神。</p>' +
       '<div class="sg-codex-grid">' + AQ.STAR_GODS.map(god => {
@@ -898,11 +959,25 @@
 
   function starDrawResultContent(results) {
     results = results || [];
-    const newCount = results.filter(r => r.isNew).length;
+    const godResults = results.filter(r => r.kind !== 'essence');
+    const essenceCount = results.length - godResults.length;
+    const newCount = godResults.filter(r => r.isNew).length;
+    const summaryBits = [];
+    if (godResults.length) summaryBits.push(newCount ? '其中 ' + newCount + ' 种新星神' : '星神均为已拥有');
+    if (essenceCount) summaryBits.push('星元 ' + essenceCount + ' 份');
     let html = '<div class="sg-draw-result-summary"><span class="eyebrow small">HUNT RESULT</span><b>获得 ' + results.length +
-      ' 份星神</b><small>' + (newCount ? '其中 ' + newCount + ' 种新星神' : '均为已拥有的星神') + '</small></div>';
+      ' 份奖励</b><small>' + summaryBits.join(' · ') + '</small></div>';
     if (results.length === 1) {
       const r = results[0];
+      if (r.kind === 'essence') {
+        const essence = AQ.STAR_ESSENCE_BY_ID[r.essenceId];
+        html += '<article class="sg-draw-hero is-essence">' +
+          '<span class="sg-draw-aura sg-icon-badge">' + starEssenceIconHtml(r.essenceId) + '</span>' +
+          '<div class="sg-draw-hero-info"><span class="sg-draw-new-badge is-essence">星元</span>' +
+          '<h3>' + esc(r.name) + ' <small>×' + fmt(r.count || 1) + '</small></h3>' +
+          '<p>' + esc(essence ? essence.desc : '') + '</p>' +
+          '<div class="sg-draw-meta"><span>+' + fmt(essence ? essence.exp : 0) + ' 星神经验</span></div></div></article>';
+      } else {
       const god = AQ.STAR_GOD_BY_ID[r.id];
       const level = r.level || 1;
       html += '<article class="sg-draw-hero' + (r.isNew ? ' is-new' : '') + '">' +
@@ -911,8 +986,15 @@
         '<h3>' + esc(r.name) + '</h3>' +
         (god ? starGodEffectSummaryHtml(god, level) : '') +
         '<div class="sg-draw-meta"><span>Lv.' + level + ' / ' + (god ? god.maxLevel : '?') + '</span></div></div></article>';
+      }
     } else {
       html += '<div class="sg-draw-result-grid">' + results.map(r => {
+        if (r.kind === 'essence') {
+          return '<article class="sg-draw-result-card is-essence" data-essence="' + r.essenceId + '">' +
+            '<span class="sg-draw-card-icon sg-icon-badge">' + starEssenceIconHtml(r.essenceId) + '</span>' +
+            '<b>' + esc(r.name) + '</b><small>+' + fmt(r.exp || 0) + ' 经验</small>' +
+            '<em>星元 ×' + fmt(r.count || 1) + '</em></article>';
+        }
         return '<article class="sg-draw-result-card' + (r.isNew ? ' is-new' : '') + '" data-god="' + r.id + '">' +
           '<span class="sg-draw-card-icon sg-icon-badge">' + starGodIconHtml(r.id) + '</span>' +
           '<b>' + esc(r.name) + '</b><small>Lv.' + (r.level || 1) + '</small>' +
@@ -920,7 +1002,7 @@
       }).join('') + '</div>';
     }
     html += '<div class="sg-draw-result-foot"><span>已收入星神馆的「已获星神与星元」列表。</span>' +
-      '<button type="button" class="btn btn-primary" data-action="close-modal">收下星神</button></div>';
+      '<button type="button" class="btn btn-primary" data-action="close-modal">收下奖励</button></div>';
     return html;
   }
 
@@ -931,7 +1013,7 @@
       document.body.classList.remove('modal-open');
       return;
     }
-    let size = 'modal-md', kicker = '', title = '', body = '', footer = '';
+    let size = 'modal-md', kicker = '', title = '', body = '', footer = '', headInline = '';
     if (ui.modal.type === 'starter') {
       size = 'modal-lg';
       kicker = 'NEW JOURNEY';
@@ -942,6 +1024,7 @@
       const stage = AQ.STAGE_BY_ID[ui.modal.stageId];
       kicker = 'STAGE ' + String(ui.modal.stageId).padStart(2, '0') + ' · 战前准备';
       title = stage ? stage.name : '战前准备';
+      headInline = prepHeadInlineHtml(ui.modal.stageId);
       body = prepModalContent(ui.modal.stageId);
       footer = prepActionsHtml(ui.modal.stageId);
     } else if (ui.modal.type === 'pet') {
@@ -950,11 +1033,21 @@
       kicker = 'SPIRIT DETAIL';
       title = p ? AQ.petDisplayName(ui.modal.petId, p.evolved) : '精灵详情';
       body = petModalContent(ui.modal.petId);
+    } else if (ui.modal.type === 'enemy-pet') {
+      size = 'modal-xl';
+      const view = enemyPetView(ui.modal.stageId, ui.modal.slot);
+      kicker = 'ENEMY SPIRIT';
+      title = view ? '敌方·' + view.name : '敌方精灵';
+      body = view
+        ? petModalContent(view.petId, {
+          pet: view.pet, readOnly: true, namePrefix: '敌方·', displayName: view.name
+        })
+        : '<p>找不到这只敌方精灵。</p>';
     } else if (ui.modal.type === 'shop-pet') {
       size = 'modal-xl';
       const contractPet = AQ.PETS[ui.modal.petId];
       const contractLvl = AQ.shopPetLevel(state);
-      const contractJoinedEvolved = !!(contractPet && !contractPet.noEvolution && contractLvl > AQ.MAX_LEVEL_BASE);
+      const contractJoinedEvolved = !!(contractPet && !contractPet.noEvolution && contractLvl >= AQ.EVOLVE_LEVEL);
       kicker = 'CONTRACT PREVIEW';
       title = contractPet ? AQ.petDisplayName(ui.modal.petId, contractJoinedEvolved) + ' · 契约预览' : '契约精灵预览';
       body = shopPetPreviewContent(ui.modal.petId);
@@ -977,10 +1070,15 @@
       kicker = 'STAR GOD CODEX';
       title = '星神图鉴';
       body = starCodexContent();
+    } else if (ui.modal.type === 'star-synthesize') {
+      size = 'modal-lg';
+      kicker = 'STAR GOD SYNTHESIS';
+      title = '星神合成';
+      body = starGodSynthesizeContent(ui.modal.picked || [], ui.modal.targetGodId || null);
     } else if (ui.modal.type === 'star-draw-result') {
       size = (ui.modal.results && ui.modal.results.length > 1) ? 'modal-lg' : 'modal-md';
       kicker = 'STAR GOD HUNT';
-      title = '猎取结果 · 获得星神';
+      title = '猎取结果 · 获得奖励';
       body = starDrawResultContent(ui.modal.results);
     } else if (ui.modal.type === 'menu') {
       size = 'modal-md';
@@ -1000,7 +1098,7 @@
     root.innerHTML =
       '<div class="modal-overlay">' +
         '<section class="modal ' + size + (footer ? ' prep-modal' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-          '<div class="modal-head"><div><div class="modal-kicker">' + kicker + '</div><h2>' + esc(title) + '</h2></div>' +
+          '<div class="modal-head"><div><div class="modal-kicker">' + kicker + '</div><div class="modal-title-line"><h2>' + esc(title) + '</h2>' + headInline + '</div></div>' +
           closeBtn + '</div>' +
           '<div class="modal-scroll' + (footer ? ' prep-scroll' : '') + '">' + body + '</div>' + footer +
         '</section>' +
@@ -1035,6 +1133,31 @@
     }, 0);
   }
 
+  // 战前准备里点敌方精灵时，用敌方实际成长参数临时拼出只读宠物面板。
+  function enemyPetView(stageId, slot) {
+    const stage = AQ.STAGE_BY_ID[Number(stageId)];
+    if (!stage) return null;
+    const enemy = stage.enemies.find(e => Number(e.slot) === Number(slot));
+    if (!enemy) return null;
+    const member = AQ.enemyMember(enemy);
+    const def = AQ.PETS[member.petId];
+    if (!def) return null;
+    const talents = {};
+    AQ.STAT_KEYS.forEach(k => { talents[k] = AQ.clamp(Number(member.talent) || 0, 0, 100); });
+    const learning = {};
+    AQ.LEARN_KEYS.forEach(k => { learning[k] = Math.max(0, Number(member.learning && member.learning[k]) || 0); });
+    const starGods = [0, 1, 2].map(i => member.starGods && member.starGods[i] ? Object.assign({}, member.starGods[i]) : null);
+    return {
+      petId: member.petId,
+      name: enemy.bossName || AQ.petDisplayName(member.petId, member.evolved),
+      pet: {
+        petId: member.petId, level: member.level, exp: 0, evolved: !!member.evolved,
+        talents, talentPity: 0, learning, learningCap: AQ.MAX_LEARNING_TOTAL, starGods,
+        scale: member.scale, attackScale: member.attackScale, hpScale: member.hpScale
+      }
+    };
+  }
+
   function enemyBoardHtml(stage) {
     const f = AQ.FORMATIONS[stage.formation];
     const bySlot = {};
@@ -1050,10 +1173,10 @@
         const usable = f.slots.includes(slot);
         if (e) {
           const def = AQ.PETS[e.petId];
-          const evolved = e.evolved == null ? e.level > AQ.MAX_LEVEL_BASE : !!e.evolved;
+          const evolved = e.evolved == null ? e.level >= AQ.EVOLVE_LEVEL : !!e.evolved;
           const ep = AQ.powerWithFormation(e.petId, AQ.enemyMember(e), stage.formation);
           const displayName = e.bossName || AQ.petDisplayName(e.petId, evolved);
-          return '<div class="enemy-board-cell occupied elem-' + def.element + (e.isBoss ? ' is-boss' : '') + '" data-enemy-slot="' + slot + '" title="' + esc(displayName + ' · Lv.' + e.level + ' · ' + AQ.ROLE_LABEL[def.role] + ' · 战力 ' + fmt(ep)) + '">' +
+          return '<div class="enemy-board-cell occupied elem-' + def.element + (e.isBoss ? ' is-boss' : '') + '" role="button" tabindex="0" data-action="open-enemy-pet" data-stage="' + stage.id + '" data-enemy-slot="' + slot + '" title="点击查看 · ' + esc(displayName + ' · Lv.' + e.level + ' · ' + AQ.ROLE_LABEL[def.role] + ' · 战力 ' + fmt(ep)) + '">' +
             '<span class="cell-number">' + slot + '</span>' + spriteMarkup(e.petId, evolved, 'enemy-board-canvas') +
             '<span class="enemy-board-name">' + displayName + '</span>' +
             '<span class="enemy-board-meta">Lv.' + e.level + ' · 战' + shortNum(ep) + '</span>' +
@@ -1079,19 +1202,16 @@
     }).join('') + '</div>';
   }
 
-  // 一条“作战数值栏”：左侧只给推荐战力，右侧是双方全员速度与先手方。
-  function prepVitalsHtml(stage) {
+  // 双方全员速度与先手方，置于敌方布阵面板的阵型信息位置。
+  function prepSpeedHtml(stage) {
     const enemySpeed = enemySpeedFor(stage);
     const mySpeed = teamSpeedTotal();
     const myFirst = mySpeed >= enemySpeed;
-    return '<div class="prep-vitals">' +
-      '<div class="prep-recommend"><span class="prep-vitals-label">推荐战力</span><b>' + fmt(AQ.recommendedPowerFor(stage)) + '</b></div>' +
-      '<div class="prep-speed' + (myFirst ? '' : ' is-second') + '">' +
-        '<span class="prep-speed-side"><span>我方全员速度</span><b>' + fmt(mySpeed) + '</b></span>' +
-        '<span class="prep-speed-vs">VS</span>' +
-        '<span class="prep-speed-side enemy"><span>敌方全员速度</span><b>' + fmt(enemySpeed) + '</b></span>' +
-        '<span class="first-badge">' + (myFirst ? '我方先手' : '敌方先手') + '</span>' +
-      '</div>' +
+    return '<div class="prep-speed' + (myFirst ? '' : ' is-second') + '">' +
+      '<span class="prep-speed-side"><span>我方全员速度</span><b>' + fmt(mySpeed) + '</b></span>' +
+      '<span class="prep-speed-vs">VS</span>' +
+      '<span class="prep-speed-side enemy"><span>敌方全员速度</span><b>' + fmt(enemySpeed) + '</b></span>' +
+      '<span class="first-badge">' + (myFirst ? '我方先手' : '敌方先手') + '</span>' +
     '</div>';
   }
 
@@ -1109,6 +1229,7 @@
       '<div class="prep-deploy-foot">' +
         '<span class="prep-team-count">上阵 <b>' + members.length + '</b> / 5</span>' +
         '<span class="prep-deploy-actions">' +
+          '<button type="button" class="btn btn-small btn-ghost" disabled title="布阵功能暂未开放">布阵</button>' +
           '<button type="button" class="btn btn-small btn-primary" data-action="auto-fill">自动上阵</button>' +
           '<button type="button" class="btn btn-small btn-ghost" data-action="clear-lineup">清空</button>' +
         '</span>' +
@@ -1119,16 +1240,17 @@
   function prepEnemyHtml(stage) {
     const formation = AQ.FORMATIONS[stage.formation];
     const boss = stage.enemies.find(e => e.isBoss);
-    // 标题下保留一条和左侧阵型页签等高的阵型条（或首领条），让敌我两个九宫格从同一高度开始、尺寸一致。
+    const speed = prepSpeedHtml(stage);
+    // 标题下保留和左侧阵型页签等高的速度条（或首领条），让敌我两个九宫格从同一高度开始、尺寸一致。
     const subbar = boss
-      ? '<div class="prep-boss"><span class="prep-boss-tag">BOSS</span><div><small>' + esc(boss.bossTitle || '章节首领') + '</small><b>' +
-        esc(boss.bossName || AQ.petDisplayName(boss.petId, boss.level > AQ.MAX_LEVEL_BASE)) + '</b></div>' +
-        '<span class="prep-boss-form">' + formation.name + ' · ' + formation.effectText + '</span></div>'
-      : '<div class="prep-enemy-rail"><b>' + formation.name + '</b><span>' + formation.effectText + '</span></div>';
+      ? '<div class="prep-boss prep-boss-speed"><span class="prep-boss-tag">BOSS</span><div class="prep-boss-info"><small>' + esc(boss.bossTitle || '章节首领') + '</small><b>' +
+        esc(boss.bossName || AQ.petDisplayName(boss.petId, boss.level >= AQ.EVOLVE_LEVEL)) + '</b></div>' + speed + '</div>'
+      : '<div class="prep-enemy-rail">' + speed + '</div>';
     return '<section class="prep-panel prep-enemy-box">' +
       '<div class="prep-panel-head">' +
-        '<div class="prep-panel-title"><span class="prep-panel-index">02</span><h3>敌方布阵</h3></div>' +
-        '<span class="prep-enemy-form">' + stage.enemies.length + ' 名对手</span>' +
+        '<div class="prep-panel-title"><span class="prep-panel-index">02</span><h3>敌方布阵</h3>' +
+          '<span class="prep-team-power" title="推荐战力（含敌方阵型加成）"><span>推荐战力</span><b>' + fmt(AQ.recommendedPowerFor(stage)) + '</b></span></div>' +
+        '<span class="prep-enemy-form">' + formation.name + ' · ' + formation.effectText + '</span>' +
       '</div>' +
       subbar + enemyBoardHtml(stage) +
     '</section>';
@@ -1137,11 +1259,11 @@
   function prepRareDropsHtml(stage) {
     const c = AQ.rareDropChances(stage);
     const pct = v => Math.round(v * 100) + '%';
-    const firstClear = !state.cleared.includes(stage.id);
     const drops = [
-      { cls: 'is-god', glyph: '星', name: '紫色星神', rate: pct(c.starGod), tip: '14 种星神中随机出现 1 种；首通必定掉落随机星神' }
+      { cls: 'is-god', glyph: '星', name: '紫色星神', rate: pct(c.starGod), tip: '14 种星神中随机出现 1 种' }
     ];
     if (stage.isBossStage) {
+      drops.push({ cls: 'is-maxfruit', glyph: '满', name: '满级经验果', rate: pct(c.maxExpFruit), tip: '直接让一只精灵升到 Lv.100；未进化会先在 50 级自动进化' });
       const petPool = AQ.EXTRA_SHOP_IDS.filter(id =>
         !state.pets[id] && (AQ.PETS[id].rarity === 'rare' || AQ.PETS[id].rarity === 'epic'));
       drops.push(petPool.length
@@ -1155,7 +1277,6 @@
     drops.push({ cls: 'is-learning', glyph: '学', name: '学习力药水', rate: pct(c.learningPotion), tip: '每次掉落 1–2 瓶' });
     return '<div class="prep-rare">' +
       '<div class="prep-rare-head"><h4>稀有掉落</h4><span class="prep-rare-note">概率掉落</span></div>' +
-      (firstClear ? '<div class="prep-guarantee">首通必掉：随机星神 ×1</div>' : '') +
       '<div class="rare-drop-list">' + drops.map(d =>
         '<div class="rare-drop ' + d.cls + '" title="' + esc(d.tip) + '">' +
           '<span class="rare-drop-glyph">' + d.glyph + '</span>' +
@@ -1165,32 +1286,45 @@
     '</div>';
   }
 
-  // 把一份关卡奖励渲染成等宽卡片：图标在上，名称与数值在下。
+  // 把一份关卡奖励（含星元、首通随机星神）渲染成等宽卡片：图标在上，名称与数值在下。
   // 只用于战前准备；冒险页和结算仍使用紧凑的 rewardBits。
-  function prepRewardTiles(reward) {
+  function prepRewardTiles(reward, guaranteedStarGod) {
     const tiles = [
-      { cls: 'is-gold', glyph: '金', label: '金币', value: fmt(reward.coins) },
-      { cls: 'is-cyan', glyph: '验', label: '经验', value: fmt(reward.exp) }
+      { cls: 'is-gold', glyph: '金', label: '金币', value: fmt(reward.coins) }
     ];
+    if (guaranteedStarGod) {
+      tiles.push({ cls: 'is-god', glyph: '星', label: '随机星神', value: '×1' });
+    }
+    if (reward.expFruit) {
+      AQ.EXP_FRUITS.forEach(f => {
+        const count = Number(reward.expFruit[f.id]) || 0;
+        if (!count) return;
+        tiles.push({
+          cls: 'is-fruit-' + f.id, glyph: f.glyph, label: f.name, value: fmt(count)
+        });
+      });
+    }
     if (reward.learningPotion) tiles.push({ cls: 'is-green', glyph: '学', label: '学习力药水', value: fmt(reward.learningPotion) });
     if (reward.peerlessPotion) tiles.push({ cls: 'is-violet', glyph: '瞩', label: '万众瞩目药', value: fmt(reward.peerlessPotion) });
     if (reward.kingPotion) tiles.push({ cls: 'is-rose', glyph: '王', label: '王者无敌药', value: fmt(reward.kingPotion) });
+    if (reward.starEssence) {
+      AQ.STAR_ESSENCES.forEach(e => {
+        const count = Number(reward.starEssence[e.id]) || 0;
+        if (!count) return;
+        tiles.push({
+          cls: 'is-essence is-essence-' + e.id,
+          label: e.name,
+          value: '×' + fmt(count),
+          icon: '<img class="prep-reward-img" src="assets/star-gods/essence-' + e.id + '.png" alt="' + esc(e.name) + '图标" draggable="false">'
+        });
+      });
+    }
     return '<div class="prep-reward-tiles">' + tiles.map(t =>
       '<div class="prep-reward-tile ' + t.cls + '">' +
-        '<span class="prep-reward-glyph">' + t.glyph + '</span>' +
+        (t.icon || '<span class="prep-reward-glyph">' + t.glyph + '</span>') +
         '<small>' + t.label + '</small>' +
         '<b>' + t.value + '</b>' +
       '</div>').join('') + '</div>';
-  }
-
-  function prepStarEssencesHtml(reward) {
-    const essence = reward && reward.starEssence;
-    if (!essence) return '';
-    const chips = AQ.STAR_ESSENCES.filter(e => Number(essence[e.id]) > 0).map(e =>
-      '<span class="prep-essence-chip" title="' + esc(e.desc) + '">' + starEssenceIconHtml(e.id) +
-      '<b>' + esc(e.name) + '</b><em>×' + fmt(essence[e.id]) + '</em></span>').join('');
-    if (!chips) return '';
-    return '<div class="prep-essence-row"><span class="prep-essence-title">星元掉落</span><div class="prep-essence-list">' + chips + '</div></div>';
   }
 
   function prepRewardHtml(stage) {
@@ -1206,27 +1340,27 @@
         '<div class="prep-panel-title"><span class="prep-panel-index">03</span><h3>' + (isFirst ? '首通奖励' : '重复奖励') + '</h3></div>' +
         '<span class="prep-reward-note">' + (isFirst ? '含首通额外奖励' : '已领取过首通') + '</span>' +
       '</div>' +
-      prepRewardTiles(reward) + prepStarEssencesHtml(reward) + unlockLine +
+      prepRewardTiles(reward, isFirst) +
+      unlockLine +
       prepRareDropsHtml(stage) +
     '</section>';
   }
 
-  function prepModalContent(stageId) {
+  function prepHeadInlineHtml(stageId) {
     const stage = AQ.STAGE_BY_ID[stageId];
-    if (!stage) return '<p>关卡不存在。</p>';
+    if (!stage) return '';
     const tags = '<div class="prep-tags">' +
       '<span class="prep-tag is-level">推荐等级 Lv.' + stage.recommended + '</span>' +
       '<span class="prep-tag">第 ' + stage.chapter + ' 章 · ' + esc(stage.chapterName) + '</span>' +
       (stage.isBossStage ? '<span class="prep-tag is-boss">BOSS</span>' : '') +
     '</div>';
-    return '<div class="prep-top"><p class="prep-blurb">' + esc(AQ.STAGE_BLURB[stageId]) + '</p>' + tags + '</div>' +
-      prepVitalsHtml(stage) +
-      '<div class="prep-grid">' + prepDeployHtml() + prepEnemyHtml(stage) + prepRewardHtml(stage) + '</div>' +
-      '<section class="prep-panel prep-bench">' +
-        '<div class="prep-bench-head"><div class="prep-panel-title"><h3>可用精灵</h3></div>' +
-          '<span class="prep-bench-count">共 ' + Object.keys(state.pets).length + ' 只</span></div>' +
-        trayHtml(true) +
-      '</section>';
+    return '<div class="prep-head-inline"><p class="prep-blurb">' + esc(AQ.STAGE_BLURB[stageId]) + '</p>' + tags + '</div>';
+  }
+
+  function prepModalContent(stageId) {
+    const stage = AQ.STAGE_BY_ID[stageId];
+    if (!stage) return '<p>关卡不存在。</p>';
+    return '<div class="prep-grid">' + prepDeployHtml() + prepEnemyHtml(stage) + prepRewardHtml(stage) + '</div>';
   }
 
   function prepActionsHtml(stageId) {
@@ -1237,20 +1371,19 @@
       '<button type="button" class="btn btn-primary btn-lg" data-action="start-battle" data-stage="' + stageId + '"' + (members.length ? '' : ' disabled') + '>开始战斗 <span class="btn-arrow">→</span></button></div>';
   }
 
-  function shopPetPreviewFormHtml(petId, evolved, context) {
+  function petFormTagsHtml(petId) {
     const def = AQ.PETS[petId];
-    const single = !!context.single;
-    const formEvolved = !single && !!evolved;
-    const form = AQ.skillOf(petId, formEvolved) || def.forms[def.forms.length - 1];
-    const sample = AQ.newPetState(petId, context.previewLevel, { source: 'shop', evolved: formEvolved });
-    const stats = AQ.computeStats(petId, sample);
-    const joinHere = single || context.joinedEvolved === formEvolved;
-    const flagText = joinHere ? '加入时为此形态' : (formEvolved ? '完成进化后' : 'Lv.' + AQ.EVOLVE_LEVEL + ' 可进化');
-    const stepLabel = single ? '最终形态' : (formEvolved ? '进化形态' : '初始形态');
-    const tiles = AQ.STAT_KEYS.map(k =>
-      '<div class="contract-stat-tile"><span>' + AQ.STAT_LABEL[k] + '</span><b>' + fmt(stats[k]) + '</b></div>'
-    ).join('');
-    const baseForm = context.baseForm;
+    return elemChip(def.element) + rarityChip(petId) +
+      '<span class="role-chip">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + '</span>' +
+      (def.group && def.group !== '经典' ? '<span class="role-chip">' + esc(def.group) + '</span>' : '');
+  }
+
+  function formComparisonCardHtml(petId, formEvolved, opts) {
+    opts = opts || {};
+    const def = AQ.PETS[petId];
+    const evolved = !!formEvolved;
+    const form = AQ.skillOf(petId, evolved) || def.forms[def.forms.length - 1];
+    const baseForm = AQ.skillOf(petId, false) || def.forms[0];
     const skillRows = [
       { key: 'normal', tag: '普攻', cls: '' },
       { key: 'super', tag: '超杀', cls: 'super' },
@@ -1258,26 +1391,52 @@
     ].map(s => {
       const nameField = s.key + 'Name';
       const descField = s.key + 'Desc';
-      const changed = formEvolved && baseForm && baseForm[nameField] !== form[nameField];
+      const changed = evolved && baseForm && baseForm[nameField] !== form[nameField];
       return '<div class="skill-item"><span class="skill-tag ' + s.cls + '">' + s.tag + '</span><div>' +
         '<b>' + esc(form[nameField] || '') + (changed ? ' <span class="contract-skill-changed">变化</span>' : '') + '</b>' +
         '<p>' + esc(form[descField] || '') + '</p></div></div>';
     }).join('');
-    return '<article class="contract-form-card elem-' + def.element + (formEvolved ? ' is-evolved' : ' is-base') + '">' +
-      '<div class="contract-form-head"><span class="contract-form-step">' + stepLabel + '</span><span class="contract-form-flag' + (joinHere ? ' is-join' : '') + '">' + flagText + '</span></div>' +
+    const stepLabel = opts.stepLabel || (evolved ? '进化形态' : '初始形态');
+    const flag = opts.flagText
+      ? '<span class="contract-form-flag' + (opts.joinHere ? ' is-join' : '') + '">' + esc(opts.flagText) + '</span>'
+      : '';
+    return '<article class="contract-form-card elem-' + def.element + (evolved ? ' is-evolved' : ' is-base') + '">' +
+      '<div class="contract-form-head"><span class="contract-form-step">' + esc(stepLabel) + '</span>' + flag + '</div>' +
       '<div class="contract-form-main">' +
-        '<div class="contract-form-art">' + spriteMarkup(petId, formEvolved, 'contract-form-canvas') + '</div>' +
+        '<div class="contract-form-visual">' +
+          '<div class="contract-form-tags">' + petFormTagsHtml(petId) + '</div>' +
+          '<div class="contract-form-art">' + spriteMarkup(petId, evolved, 'contract-form-canvas') + '</div>' +
+        '</div>' +
         '<div class="contract-form-info">' +
-          '<h3>' + esc(form.name) + '</h3>' +
-          '<p class="contract-form-meta">Lv.' + context.previewLevel + ' · 战力 ' + fmt(AQ.powerOfStats(stats)) + '<br>初始天赋 · ' + AQ.talentTierName(sample) + '</p>' +
-          '<div class="contract-form-stats">' + tiles + '</div>' +
+          '<div class="contract-form-name-row">' +
+            '<h3>' + esc(form.name) + '</h3>' +
+            '<div class="contract-form-peak"><small>极限战力</small><b>' + fmt(AQ.maxPetPower(petId, evolved)) + '</b></div>' +
+          '</div>' +
+          '<div class="contract-form-skills">' +
+            '<div class="skill-list">' + skillRows + '</div>' +
+          '</div>' +
         '</div>' +
       '</div>' +
-      '<div class="contract-form-skills">' +
-        '<div class="contract-skill-title"><b>形态技能</b><span>普攻 / 超杀 / 被动</span></div>' +
-        '<div class="skill-list">' + skillRows + '</div>' +
-      '</div>' +
     '</article>';
+  }
+
+  function shopPetPreviewFormHtml(petId, evolved, context) {
+    const single = !!context.single;
+    const formEvolved = !single && !!evolved;
+    const joinHere = single || context.joinedEvolved === formEvolved;
+    const flagText = joinHere ? '加入时为此形态' : (formEvolved ? '完成进化后' : '');
+    return formComparisonCardHtml(petId, formEvolved, {
+      stepLabel: single ? '最终形态' : (formEvolved ? '进化形态' : '初始形态'),
+      flagText, joinHere
+    });
+  }
+
+  function evolutionCompareHtml(petId) {
+    return '<div class="contract-forms">' +
+      formComparisonCardHtml(petId, false, { stepLabel: '进化前' }) +
+      '<div class="contract-form-arrow" aria-hidden="true">→</div>' +
+      formComparisonCardHtml(petId, true, { stepLabel: '进化后' }) +
+    '</div>';
   }
 
   function shopPetPreviewContent(petId) {
@@ -1285,10 +1444,8 @@
     if (!def) return '<p>这只精灵不存在。</p>';
     const shopLevel = AQ.shopPetLevel(state);
     const single = !!def.noEvolution;
-    const joinedEvolved = !single && shopLevel > AQ.MAX_LEVEL_BASE;
-    const previewLevel = single ? shopLevel : Math.min(AQ.MAX_LEVEL_BASE, Math.max(AQ.EVOLVE_LEVEL, shopLevel));
-    const baseForm = AQ.skillOf(petId, false) || def.forms[0];
-    const context = { previewLevel, joinedEvolved, single, baseForm };
+    const joinedEvolved = !single && shopLevel >= AQ.EVOLVE_LEVEL;
+    const context = { joinedEvolved, single };
     const baseCard = shopPetPreviewFormHtml(petId, false, context);
     const evolvedCard = single ? '' : shopPetPreviewFormHtml(petId, true, context);
     const forms = single
@@ -1296,47 +1453,36 @@
       : '<div class="contract-forms">' + baseCard + '<div class="contract-form-arrow" aria-hidden="true">→</div>' + evolvedCard + '</div>';
     const item = AQ.SHOP_ITEMS.find(entry => entry.kind === 'pet' && entry.petId === petId);
     const affordable = !item || state.coins >= item.price;
-    const summaryBadges = elemChip(def.element) + rarityChip(petId) +
-      '<span class="role-chip">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + '</span>' +
-      '<span class="role-chip">原系 · ' + esc(def.originElement) + '</span>' +
-      (def.group && def.group !== '经典' ? '<span class="role-chip">' + esc(def.group) + '</span>' : '');
-    const compareTitle = single
-      ? '单形态精灵 · 已是最终形态'
-      : '同等级对照 · Lv.' + previewLevel + (previewLevel !== shopLevel ? '（加入时 Lv.' + shopLevel + '）' : '');
-    const compareHint = single
-      ? '按加入时等级与初始天赋预览'
-      : '同一等级 · 契约初始天赋 · 不计星神与学习力';
-    const summaryCopy = single
-      ? '按契约初始天赋查看技能与属性；加入后可在精灵页继续培养。'
-      : '按契约初始天赋查看形态差异；加入后可在精灵页继续升级、进化、改造天赋和装备星神。';
-    const note = single
-      ? '已是最终形态，不存在进化形态；这里按加入时的等级和初始天赋展示，加入后可在精灵页继续培养。'
-      : '达到 Lv.' + AQ.EVOLVE_LEVEL + ' 可免费进化，属性 ×' + Number(AQ.evolutionMultiplier(petId, true)).toFixed(2) +
-        '，等级上限提升到 Lv.' + AQ.MAX_LEVEL_EVOLVED + '，并解锁进化形态的技能与立绘；加入后可在精灵页继续培养。';
+    const buyButton = item
+      ? '<button type="button" class="btn btn-primary btn-small" data-action="buy" data-key="' + esc(item.key) + '"' + (affordable ? '' : ' disabled') + '>' +
+        (affordable ? '签约 · ' + fmt(item.price) + ' 金币' : '金币不足 · ' + fmt(item.price)) + '</button>'
+      : '';
+    const joinText = '加入时 Lv.' + shopLevel + ' · ' + (single ? '最终形态' : (joinedEvolved ? '已进化' : '初始形态'));
     return '<div class="contract-preview">' +
-      '<section class="contract-summary">' +
-        '<div class="contract-summary-copy"><div class="contract-summary-badges">' + summaryBadges + '</div>' +
-          '<p>' + summaryCopy + '</p></div>' +
-        '<div class="contract-join-box"><span>加入时</span><b>Lv.' + shopLevel + ' · ' + (single ? '最终形态' : (joinedEvolved ? '已进化' : '初始形态')) + '</b>' +
-          '<small>契约价 ' + (item ? fmt(item.price) + ' 金币' : '—') + (affordable ? '' : ' · 金币不足') + '</small></div>' +
-      '</section>' +
-      '<div class="contract-compare-head"><b>' + compareTitle + '</b><span>' + compareHint + '</span></div>' +
       forms +
-      '<p class="contract-preview-note">' + note + '</p>' +
-      '<div class="contract-preview-actions"><span>回到契约页点击「签约」，伙伴就会加入队伍。</span><button type="button" class="btn btn-primary btn-small" data-action="close-modal">返回契约</button></div>' +
+      '<div class="contract-preview-actions"><span class="contract-preview-join">' + joinText + '</span>' + buyButton + '</div>' +
     '</div>';
   }
 
-  function petModalContent(petId) {
+  function petModalContent(petId, options) {
+    options = options || {};
     const def = AQ.PETS[petId];
-    const pet = state.pets[petId];
+    const pet = options.pet || state.pets[petId];
     if (!def || !pet) return '<p>还没有遇到这只精灵。</p>';
-    const name = AQ.petDisplayName(petId, pet.evolved);
+    const readOnly = !!options.readOnly;
+    const name = (options.namePrefix || '') + (options.displayName || AQ.petDisplayName(petId, pet.evolved));
     const stats = AQ.computeStats(petId, pet);
     const maxLv = AQ.maxLevelFor(pet);
     const need = AQ.expNeeded(pet.level);
     const expPct = pet.level >= maxLv ? 100 : Math.min(100, pet.exp / need * 100);
     const expText = pet.level >= maxLv ? '已达当前上限' : pet.exp + ' / ' + need;
+    const fruitButtons = AQ.EXP_FRUITS.map(f => {
+      const count = AQ.expFruitOwned(state, f.id);
+      const atMax = pet.level >= maxLv;
+      const maxBlocked = pet.level >= AQ.MAX_LEVEL_EVOLVED && (pet.evolved || def.noEvolution);
+      const disabled = count <= 0 || (f.id === 'max' ? maxBlocked : atMax);
+      return '<button type="button" class="btn btn-xs ' + (disabled ? 'btn-ghost' : 'btn-primary') + '" data-action="use-exp-fruit" data-pet="' + petId + '" data-fruit="' + f.id + '" title="' + esc(f.desc) + '"' + (disabled ? ' disabled' : '') + '>' + esc(f.name) + ' ×' + fmt(count) + '</button>';
+    }).join('');
     const totalLearn = AQ.LEARN_KEYS.reduce((sum, k) => sum + (pet.learning[k] || 0), 0);
     const learningCap = Number.isFinite(pet.learningCap) ? pet.learningCap : AQ.MAX_LEARNING_TOTAL;
 
@@ -1348,19 +1494,6 @@
       '<div class="skill-item"><span class="skill-tag">普攻</span><div><b>' + form.normalName + '</b><p>' + form.normalDesc + '</p></div></div>' +
       '<div class="skill-item"><span class="skill-tag super">超杀</span><div><b>' + form.superName + '</b><p>' + form.superDesc + '</p></div></div>' +
       '<div class="skill-item"><span class="skill-tag passive">被动</span><div><b>' + form.passiveName + '</b><p>' + form.passiveDesc + '</p></div></div>';
-
-    // 进化：只保留一个紧凑的按钮条，不再占一张大卡片。
-    let evoHint, evoDisabled;
-    if (def.noEvolution) {
-      evoHint = '已是最终形态，无需进化'; evoDisabled = true;
-    } else if (pet.evolved) {
-      evoHint = '已完成唯一一次进化'; evoDisabled = true;
-    } else if (pet.level < AQ.EVOLVE_LEVEL) {
-      evoHint = '需要达到 Lv.' + AQ.EVOLVE_LEVEL + '（当前 Lv.' + pet.level + '）'; evoDisabled = true;
-    } else {
-      evoHint = '等级已满足：点击即可进化，不消耗金币或材料。属性 ×1.35，等级上限提升到 40。'; evoDisabled = false;
-    }
-    const evoButton = '<button type="button" class="pet-evolve-inline btn btn-small ' + (evoDisabled ? 'btn-ghost' : 'btn-primary') + '" data-action="pet-action" data-op="evolve" data-pet="' + petId + '" title="' + esc(evoHint) + '"' + (evoDisabled ? ' disabled' : '') + '>' + (def.noEvolution ? '最终形态' : (pet.evolved ? '已进化' : '进化')) + '</button>';
 
     // 天赋：金币随机改造八项，有升有降，带保底；天赋药可一次抬高下限。
     const tScore = AQ.talentScore(pet);
@@ -1451,30 +1584,37 @@
         '<div class="gr-cell gr-talent"><div class="gr-bar talent-bar"><em style="width:' + talentValue + '%"></em></div><b class="gr-value">' + talentValue + '</b></div>' +
         learnCell + '</div>';
     }).join('');
-    const growthControls = '<div class="growth-controls">' +
-      '<div class="gc-block gc-talent"><div class="gc-head"><span>天赋改造</span><b>' + tTier.name + ' ' + tScore + '</b></div>' +
+    const learningUnallocated = Math.max(0, learningCap - totalLearn);
+    const learningPct = learningCap > 0 ? Math.min(100, totalLearn / learningCap * 100) : 0;
+    const growthPanel = '<div class="growth-panel pet-growth-stack">' +
+      '<section class="growth-unified"><div class="growth-unified-head"><span>属性</span><span>面板</span><div><span>天赋</span></div><div><span>学习力</span></div></div>' + growthRows + '</section>' +
+      '<div class="growth-controls">' +
+      '<section class="gc-block gc-talent"><div class="gc-head"><span>天赋改造</span><b>' + tTier.name + ' ' + tScore + '</b></div>' +
         '<div class="gc-bar"><i style="width:' + tScore + '%"></i></div>' +
         '<div class="gc-actions"><button type="button" class="btn btn-small ' + (canRollTalent ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="roll-talent" data-pet="' + petId + '" title="' + (allTalentsMax ? '天赋已满' : '连续 ' + AQ.TALENT_PITY_LIMIT + ' 次未提升，下一次至少 +2') + '"' + (canRollTalent ? '' : ' disabled') + '>改造一次 · ' + fmt(tCost) + ' 金币</button>' +
           '<button type="button" class="btn btn-small ' + (canRollTalentFive ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="roll-talent-five" data-pet="' + petId + '" title="连续改造五次，每次 ' + fmt(tCost) + ' 金币"' + (canRollTalentFive ? '' : ' disabled') + '>改造五次 · ' + fmt(fiveCost) + ' 金币</button>' +
           '<button type="button" class="btn btn-small ' + (canPeerless ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="use-talent-peerless" data-pet="' + petId + '" title="八项低于 ' + AQ.PEERLESS_TALENT_FLOOR + ' 的抬到 ' + AQ.PEERLESS_TALENT_FLOOR + '"' + (canPeerless ? '' : ' disabled') + '>万众瞩目药 ×' + (state.peerlessPotion || 0) + '</button>' +
-          '<button type="button" class="btn btn-small ' + (canKing ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="use-talent-king" data-pet="' + petId + '" title="八项直接抬到 100"' + (canKing ? '' : ' disabled') + '>王者无敌药 ×' + (state.kingPotion || 0) + '</button></div></div>' +
-      '<div class="gc-block gc-learning"><div class="gc-head"><span>学习力</span><b>' + totalLearn + ' / ' + learningCap + '</b></div>' +
-        '<div class="gc-actions"><button type="button" class="btn btn-small ' + ((state.learningPotion || 0) > 0 && learningCap < AQ.MAX_LEARNING_TOTAL ? 'btn-primary' : 'btn-ghost') + '" data-action="use-learning-potion" data-pet="' + petId + '" title="上限 +' + AQ.LEARNING_POTION_GAIN + '，最高 ' + AQ.MAX_LEARNING_TOTAL + '"' + ((state.learningPotion || 0) > 0 && learningCap < AQ.MAX_LEARNING_TOTAL ? '' : ' disabled') + '>学习力药水 +' + AQ.LEARNING_POTION_GAIN + ' ×' + (state.learningPotion || 0) + '</button>' +
+          '<button type="button" class="btn btn-small ' + (canKing ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="use-talent-king" data-pet="' + petId + '" title="八项直接抬到 100"' + (canKing ? '' : ' disabled') + '>王者无敌药 ×' + (state.kingPotion || 0) + '</button></div></section>' +
+      '<section class="gc-block gc-learning"><div class="gc-head gc-head-learning"><span>学习力</span><b>已分配 ' + totalLearn + ' / ' + learningCap + '</b><small class="gc-unallocated' + (learningUnallocated <= 0 ? ' is-zero' : '') + '">未分配 ' + learningUnallocated + '</small></div>' +
+        '<div class="gc-bar learn-gc-bar"><i style="width:' + learningPct + '%"></i></div>' +
+         '<div class="gc-actions"><button type="button" class="btn btn-small gc-action-wide ' + ((state.learningPotion || 0) > 0 && learningCap < AQ.MAX_LEARNING_TOTAL ? 'btn-primary' : 'btn-ghost') + '" data-action="use-learning-potion" data-pet="' + petId + '" title="上限 +' + AQ.LEARNING_POTION_GAIN + '，最高 ' + AQ.MAX_LEARNING_TOTAL + '"' + ((state.learningPotion || 0) > 0 && learningCap < AQ.MAX_LEARNING_TOTAL ? '' : ' disabled') + '>学习力药水 +' + AQ.LEARNING_POTION_GAIN + ' ×' + (state.learningPotion || 0) + '</button>' +
           '<button type="button" class="btn btn-small ' + (learningCap > 0 ? 'btn-primary' : 'btn-ghost') + '" data-action="pet-action" data-op="apply-plan" data-pet="' + petId + '"' + (learningCap > 0 ? '' : ' disabled') + '>推荐分配</button>' +
-          '<button type="button" class="btn btn-small btn-ghost" data-action="pet-action" data-op="reset-learning" data-pet="' + petId + '">重置</button></div></div>' +
+          '<button type="button" class="btn btn-small btn-ghost" data-action="pet-action" data-op="reset-learning" data-pet="' + petId + '">重置</button></div></section>' +
+      '</div>' +
     '</div>';
-    const growthPanel = '<section class="panel-box growth-panel"><div class="panel-title-row"><div><h4>面板属性</h4></div></div>' +
-      '<div class="growth-unified"><div class="growth-unified-head"><span>属性</span><span>面板</span><div><span>天赋</span></div><div><span>学习力</span></div></div>' + growthRows + '</div>' +
-      growthControls + '</section>';
 
-    return '<div class="pet-modal-top">' +
+    const html = '<div class="pet-modal-top' + (readOnly ? ' is-readonly' : '') + '">' +
       '<section class="pet-portrait elem-' + def.element + '">' +
-        '<div class="pet-portrait-top"><div class="pet-portrait-chips">' + elemChip(def.element) + rarityChip(petId) + '<span class="role-chip">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + '</span><span class="role-chip origin-chip">原系 · ' + esc(def.originElement) + '</span>' + (def.group && def.group !== '经典' ? '<span class="role-chip group-chip">' + esc(def.group) + '</span>' : '') + '</div>' + evoButton + '</div>' +
+        '<div class="pet-portrait-top"><div class="pet-portrait-chips">' + elemChip(def.element) + rarityChip(petId) + '<span class="role-chip">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + '</span>' + (def.group && def.group !== '经典' ? '<span class="role-chip group-chip">' + esc(def.group) + '</span>' : '') + '</div></div>' +
+        '<div class="pet-power-pair">' +
+          '<span class="pet-power-chip" title="当前战力：等级、进化、天赋、学习力与已装备星神合计"><small>当前战力</small><b>' + fmt(AQ.petPower(petId, pet)) + '</b></span>' +
+          '<span class="pet-power-chip is-peak" title="极限战力：Lv.100、最终形态、八项天赋 100、510 学习力与三格满级星神的最优搭配"><small>极限战力</small><b>' + fmt(AQ.maxPetPower(petId)) + '</b></span>' +
+        '</div>' +
         '<div class="pet-portrait-art">' + spriteMarkup(petId, pet.evolved, 'pet-portrait-canvas') + (pet.evolved ? '<span class="evolved-ribbon">已进化</span>' : '') + '</div>' +
         '<h3 class="pet-big-name">' + name + '</h3>' +
-        '<p class="pet-chain-line">' + (def.chain && def.chain.length > 1 ? def.chain.map(c => esc(c.name)).join(' → ') : '单形态经典精灵') + ' · 原型：奥奇传说早期图鉴</p>' +
-        '<div class="hero-mini-stats"><div><small>等级</small><b>Lv.' + pet.level + ' <span>/ ' + maxLv + '</span></b></div><div><small>天赋</small><b class="talent-tier-text">' + AQ.talentTierName(pet) + ' <span>' + AQ.talentScore(pet) + '</span></b></div><div><small>战力</small><b>' + fmt(AQ.petPower(petId, pet)) + '</b></div></div>' +
+        '<div class="hero-mini-stats"><div><small>等级</small><b>Lv.' + pet.level + ' <span>/ ' + maxLv + '</span></b></div><div><small>天赋</small><b class="talent-tier-text">' + AQ.talentTierName(pet) + ' <span>' + AQ.talentScore(pet) + '</span></b></div></div>' +
         '<div class="exp-row"><span>经验</span><div class="expbar"><i style="width:' + expPct + '%"></i></div><span>' + expText + '</span></div>' +
+        '<div class="exp-fruit-row">' + fruitButtons + '</div>' +
       '</section>' +
       '<section class="pet-mid-panel panel-box">' +
         '<div class="sg-orbs-head"><b>星神</b></div>' +
@@ -1483,14 +1623,23 @@
       '</section>' +
       growthPanel +
     '</div>';
+    if (!readOnly) return html;
+    return html.replace(/<button\b([^>]*)>/g, function (tag, attrs) {
+      return /\bdisabled\b/.test(attrs) ? tag : '<button' + attrs + ' disabled>';
+    });
   }
 
   function backpackModalContent() {
-    const items = [
+    const potionItems = [
       { key: 'learningPotion', name: '学习力药水', glyph: '学', tone: 'green', count: state.learningPotion || 0, desc: '学习力上限 +30（最高 510）' },
       { key: 'peerlessPotion', name: '万众瞩目药', glyph: '瞩', tone: 'violet', count: state.peerlessPotion || 0, desc: '八项天赋至少 72' },
       { key: 'kingPotion', name: '王者无敌药', glyph: '王', tone: 'gold', count: state.kingPotion || 0, desc: '八项天赋直接 100' }
-    ];
+    ].concat(AQ.EXP_FRUITS.map(f => ({
+      key: 'fruit-' + f.id, name: f.name, glyph: f.glyph,
+      tone: f.id === 'small' ? 'green' : (f.id === 'big' ? 'gold' : 'violet'),
+      count: AQ.expFruitOwned(state, f.id), desc: f.desc
+    })));
+    const items = potionItems;
     return '<p class="modal-intro">全部药水</p>' +
       '<div class="backpack-grid">' + items.map(item =>
         '<div class="bag-card bag-' + item.tone + '"><div class="bag-icon">' + item.glyph + '</div>' +
@@ -1498,7 +1647,7 @@
           '<p>' + item.desc + '</p></div></div>'
       ).join('') + '</div>' +
       '<div class="bag-god-note"><span class="bag-god-mark">星</span><div><b>星神</b><small>每一份星神独立升级，可在星神馆查看已获得的星神与星元。</small></div></div>' +
-      '<div class="modal-actions"><span class="modal-action-note">药水在精灵详情中使用</span>' +
+      '<div class="modal-actions"><span class="modal-action-note">药水与经验果在精灵详情中使用</span>' +
         '<button type="button" class="btn btn-ghost" data-action="tab" data-tab="stargods">去星神馆</button>' +
         '<button type="button" class="btn btn-primary" data-action="close-modal">关闭</button></div>';
   }
@@ -1756,7 +1905,16 @@
       small.textContent = tag;
       el.appendChild(small);
     }
-    el.style.left = 'calc(50% + ' + Math.round(Math.random() * 26 - 13) + 'px)';
+    // 同一只精灵同时可能收到伤害、护盾扣除、回血、增益/减益等多个气泡。
+    // 按现有气泡的实际高度向下排，避免它们共用同一个位置。
+    let top = 1;
+    area.querySelectorAll('.float-text').forEach(other => {
+      const otherTop = Number(other.dataset.stackTop) || 0;
+      top = Math.max(top, otherTop + (other.offsetHeight || 24) + 4);
+    });
+    el.dataset.stackTop = String(top);
+    el.style.left = '50%';
+    el.style.top = top + 'px';
     area.appendChild(el);
     window.setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1600);
   }
@@ -2411,6 +2569,8 @@
     if (winner === 'player') {
       summary = AQ.grantVictory(state, b.stageId);
       saveState();
+      const wonStage = AQ.STAGE_BY_ID[b.stageId];
+      if (wonStage && wonStage.isBossStage) ui.chapter = defaultChapterId();
     }
     sfx(winner === 'player' ? 'win' : 'lose');
     clearBattleResult();
@@ -2431,7 +2591,7 @@
       }
       if (summary.levelUps.length) {
         inner += '<div class="result-levelups"><span class="result-section-title">等级提升</span>' +
-          summary.levelUps.map(x => '<span class="levelup-chip">' + x.name + ' +' + x.ups + ' 级 → Lv.' + x.level + '</span>').join('') + '</div>';
+          summary.levelUps.map(x => '<span class="levelup-chip">' + x.name + ' +' + x.ups + ' 级 → Lv.' + x.level + (x.evolvedNow ? ' · 已自动进化' : '') + '</span>').join('') + '</div>';
       }
       if (summary.randomDrops && summary.randomDrops.length) {
         const dropChips = summary.randomDrops.map(d => {
@@ -2455,20 +2615,21 @@
     panel.innerHTML = '<div class="result-card ' + winner + '">' + inner + '</div>';
     $('#battle-root').appendChild(panel);
     paintSprites(panel);
-    const levelSpec = summary ? makeLevelUpPopupSpec(summary) : null;
-    if (levelSpec) openGrowthPopup(levelSpec);
+    if (summary) openGrowthPopupQueue(makePostBattlePopups(summary));
   }
 
   function leaveBattle() {
     if (battle && battle.playing) return;
     battle = null;
     growthPopup = null;
+    growthQueue = [];
     renderGrowthPopup();
     const root = $('#battle-root');
     root.innerHTML = '';
     root.classList.add('hidden');
     document.body.classList.remove('in-battle');
     ui.tab = 'adventure';
+    ui.chapter = defaultChapterId();
     renderGame();
     window.scrollTo(0, 0);
   }
@@ -2479,6 +2640,7 @@
     clearBattleResult();
     battle = null;
     growthPopup = null;
+    growthQueue = [];
     renderGrowthPopup();
     startBattle(id);
   }
@@ -2521,7 +2683,9 @@
   function switchTab(tab) {
     if (!TABS.some(t => t.key === tab)) tab = 'adventure';
     if (battle && battle.playing) return;
+    const returningToAdventure = tab === 'adventure' && ui.tab !== 'adventure';
     ui.tab = tab;
+    if (returningToAdventure) ui.chapter = defaultChapterId();
     ui.returnModal = null;
     if (ui.modal) { ui.modal = null; renderModal(); }
     renderGame();
@@ -2649,11 +2813,7 @@
       visual = '<div class="growth-levelup-art">' + spriteMarkup(g.heroPetId, !!g.heroEvolved, 'growth-canvas') + '</div>' +
         '<div class="growth-entry-list">' + g.entries.map(growthEntryHtml).join('') + '</div>';
     } else if (g.kind === 'evolve') {
-      visual = '<div class="growth-transform">' +
-        '<div class="growth-transform-side"><div class="growth-sprite-frame"><span class="growth-sprite-halo"></span>' + spriteMarkup(g.petId, false, 'growth-canvas growth-before') + '</div><b class="growth-before-name">' + esc(g.beforeName) + '</b><small>进化前</small></div>' +
-        '<div class="growth-transform-arrow">→</div>' +
-        '<div class="growth-transform-side"><div class="growth-sprite-frame is-evolved"><span class="growth-sprite-halo"></span>' + spriteMarkup(g.petId, true, 'growth-canvas growth-after') + '</div><b class="growth-after-name">' + esc(g.afterName) + '</b><small>进化后</small></div>' +
-      '</div>';
+      visual = '<div class="growth-evolve-compare">' + evolutionCompareHtml(g.petId) + '</div>';
     } else if (g.kind === 'talent' && g.oldTalents && g.newTalents) {
       visual = '<div class="growth-solo growth-solo-talent"><div class="growth-sprite-frame is-evolved"><span class="growth-sprite-halo"></span>' + spriteMarkup(g.petId, !!g.evolved, 'growth-canvas') + '</div></div>' +
         talentCompareHtml(g);
@@ -2666,7 +2826,7 @@
     }
     const lines = (g.lines || []).map(line => '<div class="growth-line">' + line + '</div>').join('');
     root.innerHTML =
-      '<div class="growth-overlay"><section class="growth-popup-card growth-' + g.kind + '" role="dialog" aria-modal="true" aria-label="' + esc(g.title) + '">' +
+      '<div class="growth-overlay"><section class="growth-popup-card growth-' + g.kind + (g.wide ? ' growth-wide' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(g.title) + '">' +
         '<div class="growth-burst-wrap" aria-hidden="true"><div class="growth-burst"></div></div>' +
         '<div class="growth-kicker">' + g.kicker + '</div>' +
         '<h2>' + g.title + '</h2>' +
@@ -2681,17 +2841,35 @@
   }
 
   function openGrowthPopup(spec) {
+    growthQueue = [];
     growthPopup = spec;
     renderGrowthPopup();
   }
 
-  function closeGrowthPopup() {
-    growthPopup = null;
+  function openGrowthPopupQueue(specs) {
+    growthQueue = (specs || []).filter(Boolean);
+    growthPopup = growthQueue.shift() || null;
     renderGrowthPopup();
   }
 
-  function makeLevelUpPopupSpec(summary) {
-    const entries = (summary.levelUps || []).map(lu => {
+  function closeGrowthPopup() {
+    growthPopup = growthQueue.length ? growthQueue.shift() : null;
+    renderGrowthPopup();
+  }
+
+  function makeAutoEvolutionPopup(petId, beforeLevel, afterLevel) {
+    const levelText = beforeLevel && afterLevel && beforeLevel !== afterLevel
+      ? 'Lv.' + beforeLevel + ' → Lv.' + afterLevel
+      : 'Lv.' + afterLevel;
+    return {
+      kind: 'evolve', kicker: 'EVOLUTION', title: '自动进化！', petId, wide: true,
+      subtitle: levelText + ' · 达到 Lv.' + AQ.EVOLVE_LEVEL + ' 自动解锁进化形态。'
+    };
+  }
+
+  function makeLevelUpPopupSpec(summary, excludeEvolved) {
+    const levelUps = (summary.levelUps || []).filter(lu => !(excludeEvolved && lu.evolvedNow));
+    const entries = levelUps.map(lu => {
       const p = state.pets[lu.petId];
       return {
         petId: lu.petId, name: lu.name, evolved: p ? p.evolved : false,
@@ -2703,16 +2881,27 @@
       entries.push({ petId: np.petId, name: np.name, evolved: !!np.evolved, level: np.level, isNew: true });
     }
     (summary.randomDrops || []).filter(d => d.type === 'pet').forEach(d => {
-      entries.push({ petId: d.petId, name: d.name, evolved: d.level > AQ.MAX_LEVEL_BASE && !AQ.PETS[d.petId].noEvolution, level: d.level, isNew: true });
+      entries.push({ petId: d.petId, name: d.name, evolved: d.level >= AQ.EVOLVE_LEVEL && !AQ.PETS[d.petId].noEvolution, level: d.level, isNew: true });
     });
     if (!entries.length) return null;
     const first = entries[0];
     const hasNewPartner = !!summary.unlockedPet || (summary.randomDrops || []).some(d => d.type === 'pet');
     return {
-      kind: 'levelup', kicker: 'LEVEL UP', title: hasNewPartner && !summary.levelUps.length ? '新的伙伴加入了！' : '升级啦！',
+      kind: 'levelup', kicker: 'LEVEL UP', title: hasNewPartner && !levelUps.length ? '新的伙伴加入了！' : '升级啦！',
       heroPetId: first.petId, heroEvolved: !!first.evolved, entries,
-      subtitle: hasNewPartner && summary.levelUps.length ? '一场战斗同时带来了等级提升和新伙伴。' : ''
+      subtitle: hasNewPartner && levelUps.length ? '一场战斗同时带来了等级提升和新伙伴。' : ''
     };
+  }
+
+  function makePostBattlePopups(summary) {
+    const specs = [];
+    (summary.levelUps || []).forEach(lu => {
+      if (!lu.evolvedNow) return;
+      specs.push(makeAutoEvolutionPopup(lu.petId, lu.level - lu.ups, lu.level));
+    });
+    const levelSpec = makeLevelUpPopupSpec(summary, true);
+    if (levelSpec) specs.push(levelSpec);
+    return specs;
   }
 
   function handlePetAction(op, petId) {
@@ -2749,12 +2938,7 @@
       AQ.STAT_KEYS.forEach(k => { talentDiffs[k] = (afterTalents[k] || 0) - (before.talents[k] || 0); });
     }
     if (op === 'evolve') {
-      openGrowthPopup({
-        kind: 'evolve', kicker: 'EVOLUTION', title: '进化成功！', petId,
-        beforeName: before.name, afterName,
-        lines: ['等级上限 ' + AQ.MAX_LEVEL_BASE + ' → ' + AQ.MAX_LEVEL_EVOLVED, '战力 ' + fmt(before.power) + ' → ' + fmt(afterPower)],
-        note: '新的形象、新的等级上限、更高的成长空间。'
-      });
+      openGrowthPopup(makeAutoEvolutionPopup(petId, before.level, afterPet.level));
     } else if (op === 'roll-talent' || op === 'roll-talent-five') {
       const isFive = op === 'roll-talent-five';
       openGrowthPopup({
@@ -2784,6 +2968,65 @@
     afterGameChange();
     sfx('upgrade');
     toast('学习力上限提升到 ' + res.cap + '。可以继续加点或点“推荐分配”。', 'success');
+  }
+
+  function handleUseExpFruit(petId, kind) {
+    const fruit = AQ.EXP_FRUIT_BY_ID[kind];
+    const res = AQ.useExpFruit(state, petId, kind);
+    if (!res.ok) { toast(res.message || '现在不能使用这个经验果。', 'warn'); return; }
+    afterGameChange();
+    sfx('upgrade');
+    let msg = '使用了' + (fruit ? fruit.name : '经验果') + '。';
+    if (res.levelsGained > 0) msg += ' 提升 ' + res.levelsGained + ' 级，当前 Lv.' + res.level + '。';
+    else if (res.expGain > 0) msg += ' 获得 ' + fmt(res.expGain) + ' 经验。';
+    if (res.evolvedNow) msg += ' 已自动进化。';
+    toast(msg, 'success');
+    if (res.evolvedNow) {
+      openGrowthPopup(makeAutoEvolutionPopup(petId, res.level - res.levelsGained, res.level));
+    }
+  }
+
+  function handleSynthToggleSource(uid) {
+    const m = ui.modal;
+    if (!m || m.type !== 'star-synthesize') return;
+    if (!Array.isArray(m.picked)) m.picked = [];
+    const i = m.picked.indexOf(uid);
+    if (i >= 0) m.picked.splice(i, 1);
+    else if (m.picked.length < 2) m.picked.push(uid);
+    else return;
+    rerenderModalKeepScroll();
+    sfx('click');
+  }
+
+  function handleSynthPickTarget(godId) {
+    const m = ui.modal;
+    if (!m || m.type !== 'star-synthesize' || !AQ.STAR_GOD_BY_ID[godId]) return;
+    m.targetGodId = godId;
+    rerenderModalKeepScroll();
+    sfx('click');
+  }
+
+  function handleConfirmStarSynthesize() {
+    const m = ui.modal;
+    if (!m || m.type !== 'star-synthesize') return;
+    if (!Array.isArray(m.picked) || m.picked.length !== 2) {
+      toast('请先选择 2 份材料星神。', 'warn');
+      return;
+    }
+    if (!m.targetGodId) {
+      toast('请选择要合成的星神。', 'warn');
+      return;
+    }
+    const res = AQ.synthesizeStarGod(state, m.picked[0], m.picked[1], m.targetGodId);
+    if (!res.ok) {
+      toast(res.message || '星神合成失败。', 'warn');
+      return;
+    }
+    ui.modal = null;
+    renderModal();
+    afterGameChange();
+    sfx('upgrade');
+    toast('星神合成成功：' + res.name + ' Lv.1 已加入星神馆。', 'success');
   }
 
   function handleDrawStarGod(count) {
@@ -2837,6 +3080,10 @@
     const res = AQ.buyItem(state, key);
     if (!res.ok) { toast(res.message || '购买失败。', 'warn'); return; }
     saveState();
+    if (item && item.kind === 'pet' && ui.modal && ui.modal.type === 'shop-pet') {
+      ui.modal = null;
+      renderModal();
+    }
     renderGame();
     sfx('coin');
     if (item && item.kind === 'pet') {
@@ -2987,6 +3234,14 @@
           sfx('click');
         }
         break;
+      case 'open-enemy-pet':
+        if (enemyPetView(ds.stage, ds.enemySlot)) {
+          if (ui.modal && ui.modal.type === 'prep') ui.returnModal = { type: 'prep', stageId: ui.modal.stageId };
+          else ui.returnModal = null;
+          openModal({ type: 'enemy-pet', stageId: Number(ds.stage), slot: Number(ds.enemySlot) });
+          sfx('click');
+        }
+        break;
       case 'open-shop-pet':
         if (AQ.PETS[ds.pet]) {
           ui.returnModal = null;
@@ -3003,6 +3258,9 @@
         }
         sfx('click');
         break;
+      case 'goto-star-god-hall':
+        switchTab('stargods');
+        break;
       case 'open-star-upgrade':
         openModal({ type: 'star-upgrade', petId: ds.pet, slot: Number(ds.slot) });
         sfx('click');
@@ -3010,6 +3268,19 @@
       case 'open-star-codex':
         openModal({ type: 'star-codex' });
         sfx('click');
+        break;
+      case 'open-star-synthesize':
+        openModal({ type: 'star-synthesize', picked: [], targetGodId: null });
+        sfx('click');
+        break;
+      case 'synth-source':
+        handleSynthToggleSource(ds.uid);
+        break;
+      case 'synth-target':
+        handleSynthPickTarget(ds.god);
+        break;
+      case 'confirm-star-synthesize':
+        handleConfirmStarSynthesize();
         break;
       case 'back-to-pet':
         openModal({ type: 'pet', petId: ds.pet });
@@ -3023,6 +3294,9 @@
         break;
       case 'use-learning-potion':
         handleUseLearningPotion(ds.pet);
+        break;
+      case 'use-exp-fruit':
+        handleUseExpFruit(ds.pet, ds.fruit);
         break;
       case 'draw-star-god':
         handleDrawStarGod(Number(ds.count));

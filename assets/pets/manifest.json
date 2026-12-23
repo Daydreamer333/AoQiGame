@@ -486,7 +486,7 @@
   ],
   "sourceUrls": [
    "http://img3.a0bi.com/upload/old/web/1356005306009_.jpg",
-   "http://img3.a0bi.com/upload/old/web/1356610212937_.jpg"
+   "http://img2.a0bi.com/upload/old/web/1356623023874_.jpg"
   ],
   "baseSource": {
    "page": "54616",
@@ -507,22 +507,22 @@
   },
   "evolvedSource": {
    "page": "55985",
-   "index": 0,
-   "sourceImage": "00_1356610212937_.jpg",
-   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1356610212937_.jpg",
-   "layout": "黄底合成横幅",
+   "index": 2,
+   "sourceImage": "02_1356623023874_.jpg",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1356623023874_.jpg",
+   "layout": "独立白底大图",
    "bboxPx": [
-    387,
-    88,
-    452,
-    206
+    3,
+    13,
+    151,
+    181
    ],
    "contentSizePx": [
-    65,
-    118
+    148,
+    168
    ]
   },
-  "note": "base 取 54616 单格横幅（小诺，白身金饰，保留纯白的泛洪）；evolved 取 55985 两格横幅右格“诺亚”（同为白/金配色，改用保留纯白的泛洪，恢复白身；金色诺亚仍带轻微描边损耗）。",
+  "note": "base 取 54616 单格横幅（小诺，白身金饰，保留纯白的泛洪）；evolved 改用 55985 页第 3 张官方白底大图（02_1356623023874_.jpg），保留完整身体、双臂与尾巴，去除星形背景和阴影。",
   "facing": "right"
  },
  "xiuer": {
@@ -590,7 +590,7 @@
   ],
   "sourceUrls": [
    "http://img2.a0bi.com/upload/old/web/1377675447089.png",
-   "http://img3.a0bi.com/upload/old/web/1380533527049.png"
+   "http://img2.a0bi.com/upload/old/web/1380020422698.png"
   ],
   "baseSource": {
    "page": "93497",
@@ -611,23 +611,27 @@
   },
   "evolvedSource": {
    "page": "113529",
-   "index": 0,
-   "sourceImage": "00_1380533527049.png",
-   "sourceUrl": "http://img3.a0bi.com/upload/old/web/1380533527049.png",
-   "layout": "黄底合成横幅",
+   "index": 1,
+   "sourceImage": "01_1380020422698.png",
+   "sourceUrl": "http://img2.a0bi.com/upload/old/web/1380020422698.png",
+   "layout": "独立透明小图",
    "bboxPx": [
-    209,
-    69,
-    368,
-    245
+    1,
+    0,
+    102,
+    102
    ],
    "contentSizePx": [
-    159,
-    176
+    101,
+    102
    ]
   },
-  "note": "base 为 93497 页“精灵速递”推荐位第 2 张 104×102 透明 PNG（按正文推荐顺序“魔能机甲/小炎/灵影喵…”确认为小炎，原页没有小炎横幅，清楚度有限、已 Lanczos 放大 2.3×）；evolved 取 113529 单格横幅“龙炎”，金环已去除。",
-  "facing": "right"
+  "note": "base 为 93497 页“精灵速递”推荐位第 2 张 104×102 透明 PNG（清楚度有限、已 Lanczos 放大）。evolved 改用 113529 页独立透明 PNG（01_1380020422698.png），保留完整身体并放大到 240；已水平翻转，使默认朝向统一朝右。",
+  "facing": "right",
+  "flippedForms": [
+   "evolved"
+  ],
+  "flipped": true
  },
  "arui": {
   "id": "arui",
