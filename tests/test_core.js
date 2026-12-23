@@ -1411,7 +1411,7 @@ test('每个宠物有战斗力；阵型加成计入阵容战力；战斗快照�
   assert.ok(sim.initialUnits.every(u => u.power > 0));
 });
 
-test('极限战斗力：满级满天赋满学习力并装备三格满级星神，不低于同样满配的当前战力', () => {
+test('极限战斗力：任意三格满级星神都等于极限，学习力只算两项 255', () => {
   const g = AQ.createGame('kula');
   const base = AQ.petPower('kula', g.pets.kula);
   const peak = AQ.maxPetPower('kula');
@@ -1430,8 +1430,23 @@ test('极限战斗力：满级满天赋满学习力并装备三格满级星神�
     learning: build.learning, starGods: build.starGods.map(god => ({ id: god.id, level: god.level }))
   };
   assert.equal(AQ.petPower('kula', rebuilt), peak, '按极限配置重建后应正好达到极限战力');
+  assert.equal(build.godPower, 3 * 3 * AQ.STAR_GOD_POWER_PER_LEVEL, '三格满级星神战力按数量等级计');
+  assert.equal(build.statPower + build.godPower, peak);
   const attackGods = ['warsaint', 'starmoon', 'longlife'].map(id => ({ id, level: 3 }));
-  assert.ok(AQ.petPower('kula', { ...rebuilt, starGods: attackGods }) < peak, '带加攻星神的三格满级仍低于极限配置');
+  assert.equal(AQ.petPower('kula', { ...rebuilt, starGods: attackGods }), peak, '带加攻星神的三格满级同样达到极限');
+  assert.ok(AQ.STAR_GODS.every(god => AQ.starGodPowerBonus([{ id: god.id, level: 3 }]) === 3000), '任意 Lv.3 星神的战力都是 3000');
+  assert.equal(AQ.starGodPowerBonus([{ id: 'warsaint', level: 1 }]), 1000);
+  assert.equal(AQ.starGodPowerBonus([{ id: 'warsaint', level: 2 }]), 2000);
+  assert.ok(AQ.petPower('kula', { ...rebuilt, starGods: attackGods.slice(0, 2) }) < peak, '少装一格星神达不到极限');
+  assert.ok(AQ.petPower('kula', { ...rebuilt, starGods: [{ id: 'warsaint', level: 2 }, { id: 'starmoon', level: 3 }, { id: 'longlife', level: 3 }] }) < peak, '有星神未满级达不到极限');
+  for (let a = 0; a < AQ.STAR_GODS.length; a++) {
+    for (let b = a + 1; b < AQ.STAR_GODS.length; b++) {
+      for (let c = b + 1; c < AQ.STAR_GODS.length; c++) {
+        const trio = [AQ.STAR_GODS[a], AQ.STAR_GODS[b], AQ.STAR_GODS[c]].map(god => ({ id: god.id, level: 3 }));
+        assert.equal(AQ.petPower('kula', { ...rebuilt, starGods: trio }), peak, '任意三种不同的 Lv.3 星神都达到极限: ' + trio.map(god => god.id).join('+'));
+      }
+    }
+  }
   assert.ok(AQ.PET_ORDER.every(id => {
     const b = AQ.maxPetPowerBuild(id);
     for (const k of AQ.LEARN_KEYS) if ((b.learning[k] || 0) > AQ.MAX_LEARNING_STAT) return false;
@@ -1445,7 +1460,7 @@ test('极限战斗力：满级满天赋满学习力并装备三格满级星神�
   full.starGods = [
     { id: 'longlife', level: 3 }, { id: 'warsaint', level: 3 }, { id: 'starmoon', level: 3 }
   ];
-  assert.ok(peak >= AQ.petPower('kula', full));
+  assert.equal(peak, AQ.petPower('kula', full), '任意三格 Lv.3 星神 + 满养成正好等于极限');
   assert.ok(AQ.PET_ORDER.every(id => AQ.maxPetPower(id) > 0));
 });
 

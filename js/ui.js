@@ -39,7 +39,6 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const fmt = n => Number(n).toLocaleString('en-US');
-  const shortNum = n => n >= 10000 ? (Math.round(Number(n) / 100) / 10) + 'k' : fmt(n);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // 极限战力悬停说明：列出真正能达到该数字的具体配置，避免“都拉满了还差一截”的误解。
@@ -48,11 +47,11 @@
     if (!build) return '';
     const learn = AQ.LEARN_KEYS.filter(k => build.learning[k])
       .map(k => AQ.STAT_LABEL[k] + ' ' + build.learning[k]).join(' / ');
-    const gods = build.starGods.map(g => g.name + ' Lv.' + g.level).join(' + ');
     return '极限战力配置：Lv.' + build.level + (build.evolved ? ' 最终形态' : ' 初始形态') +
       ' · 八项天赋 100 · 学习力 ' + learn +
       '（合计 ' + AQ.learningTotal(build.learning) + '，最多两项各 ' + AQ.MAX_LEARNING_STAT + '）' +
-      ' · 星神 ' + gods + '（14 种中战力最高的三格满级组合）';
+      ' · 星神：任意 3 种不同星神均为 Lv.3（星神战力只按装配数量和等级计，每个 Lv.3 = ' +
+      (3 * AQ.STAR_GOD_POWER_PER_LEVEL).toLocaleString('en-US') + '，与种类无关）';
   }
 
   function starGodIconHtml(godId, cls) {
@@ -1192,7 +1191,7 @@
           return '<div class="enemy-board-cell occupied elem-' + def.element + (e.isBoss ? ' is-boss' : '') + '" role="button" tabindex="0" data-action="open-enemy-pet" data-stage="' + stage.id + '" data-enemy-slot="' + slot + '" title="点击查看 · ' + esc(displayName + ' · Lv.' + e.level + ' · ' + AQ.ROLE_LABEL[def.role] + ' · 战力 ' + fmt(ep)) + '">' +
             '<span class="cell-number">' + slot + '</span>' + spriteMarkup(e.petId, evolved, 'enemy-board-canvas') +
             '<span class="enemy-board-name">' + displayName + '</span>' +
-            '<span class="enemy-board-meta">Lv.' + e.level + ' · 战' + shortNum(ep) + '</span>' +
+            '<span class="enemy-board-meta">Lv.' + e.level + ' · 战' + fmt(ep) + '</span>' +
             (e.isBoss ? '<span class="enemy-board-boss">BOSS</span>' : '') + '</div>';
         }
         if (usable) {
@@ -1717,10 +1716,9 @@
     const shieldStyle = cur.shield > 0 ? '' : ' style="display:none"';
     const vfxColor = AQ.VFX_COLOR[u.vfx] || AQ.ELEMENT_COLOR[u.element] || '#f4c964';
     return '<div class="unit side-' + u.side + ' elem-' + u.element + (cur.alive ? '' : ' is-dead') + (u.isBoss ? ' is-boss' : '') + '" data-uid="' + u.id + '" style="--elem-color:' + vfxColor + '" data-motion="' + (u.motion || 'melee') + '" data-vfx="' + (u.vfx || 'normal') + '" title="' +
-      esc(u.name + ' · Lv.' + u.level + ' · 战力 ' + fmt(u.power) + ' · 生命 ' + cur.hp + '/' + u.maxHp + ' · 气势 ' + cur.rage + ' · 护盾 ' + cur.shield) + '">' +
+      esc(u.name + ' · Lv.' + u.level + ' · 生命 ' + cur.hp + '/' + u.maxHp + ' · 气势 ' + cur.rage + ' · 护盾 ' + cur.shield) + '">' +
       '<div class="unit-sprite">' + spriteMarkup(u.petId, u.evolved, 'battle-canvas') +
         '<span class="shield-badge"' + shieldStyle + '>盾 ' + cur.shield + '</span>' +
-        '<span class="unit-power-badge">' + shortNum(u.power) + '</span>' +
         (u.isBoss ? '<span class="unit-boss-mark">BOSS</span>' : '') + '</div>' +
       '<div class="unit-meta"><span class="unit-name">' + u.name + '</span><span class="unit-lv">Lv.' + u.level + '</span></div>' +
       '<div class="unit-hp"><i style="width:' + hpPct + '%"></i><span class="unit-hp-text">' + cur.hp + '/' + u.maxHp + '</span></div>' +
@@ -1771,9 +1769,9 @@
       '<div class="battle-legend" aria-label="伤害数字颜色图例"><span><i class="legend-dot"></i>普通</span><span><i class="legend-dot super"></i>超杀</span><span><i class="legend-dot advantage"></i>克制 ×1.5</span><span><i class="legend-dot resist"></i>抵抗 ×0.75</span><span><i class="legend-dot crit"></i>暴击 ×1.5</span><span><i class="legend-dot blocked"></i>格挡 减半</span><span><i class="legend-dot reflect"></i>反伤</span><span><i class="legend-dot shield"></i>护盾</span></div>' +
       '<div class="battle-arena" id="battle-arena"><div class="battle-arena-glow"></div>' +
         '<div class="battle-field player-field"><div class="field-label"><span>我方队伍</span><b>' + myF.name + '</b><small>' + myF.effectText + '</small></div>' + battleGridHtml('player') + '</div>' +
-        '<div class="battle-center-mark"><span>VS</span><small>' + AQ.lineupMembers(state).length + ' 对 ' + (stage.enemies.length) + '</small></div>' +
+        '<div class="battle-center-mark"><span>VS</span></div>' +
         '<div class="battle-field enemy-field"><div class="field-label"><span>对方队伍</span><b>' + enF.name + '</b><small>' + enF.effectText + '</small></div>' +
-          (bossUnit ? '<div class="boss-ribbon"><span>BOSS</span><b>' + esc(bossUnit.name) + '</b><small>Lv.' + bossUnit.level + ' · 战力 ' + fmt(bossUnit.power) + '</small></div>' : '') +
+          (bossUnit ? '<div class="boss-ribbon"><span>BOSS</span><b>' + esc(bossUnit.name) + '</b><small>Lv.' + bossUnit.level + '</small></div>' : '') +
           battleGridHtml('enemy') + '</div>' +
       '</div>' +
       '<div class="battle-fx-layer" id="battle-fx-layer" aria-hidden="true"></div>' +
@@ -1807,7 +1805,7 @@
     if (rageText) rageText.textContent = '势 ' + u.rage;
     const rageBar = card.querySelector('.unit-rage');
     if (rageBar) rageBar.classList.toggle('is-full', u.rage >= 100);
-    card.title = u.name + ' · Lv.' + u.level + ' · 战力 ' + fmt(u.power) + ' · 生命 ' + u.hp + '/' + u.maxHp + ' · 气势 ' + u.rage + ' · 护盾 ' + u.shield;
+    card.title = u.name + ' · Lv.' + u.level + ' · 生命 ' + u.hp + '/' + u.maxHp + ' · 气势 ' + u.rage + ' · 护盾 ' + u.shield;
   }
 
   function refreshAllUnits() {

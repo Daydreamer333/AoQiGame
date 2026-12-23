@@ -52,7 +52,7 @@ node tests/test_progression.js
 node tests/test_music.js
 ```
 
-- 当前基线：`test_core.js` 为 **74 项通过**；`test_progression.js` 三个初始档都能通关（当前固定种子回刷约 5 / 15 / 5 轮）；`test_music.js` **8 项通过**（8 首场景曲、每首 16 小节、星神馆三拍子、战斗/首领速度、加载顺序）。改测试数量或平衡结果时，同步更新这里、README 和 RULES 的 1.8 节。
+- 当前基线：`test_core.js` 为 **78 项通过**；`test_progression.js` 三个初始档都能通关（当前固定种子回刷约 5 / 15 / 5 轮）；`test_music.js` **8 项通过**（8 首场景曲、每首 16 小节、星神馆三拍子、战斗/首领速度、加载顺序）。改测试数量或平衡结果时，同步更新这里、README 和 RULES 的 1.8 节。
 - 数据生成：修改 `tools/classic_ops.js`（技能动作）或 `log/roster_raw.json` 后运行 `node tools/build_classic_data.js` 重新生成 `js/classic_data.js` 与 `log/skills_review.md`；`js/classic_data.js` 是生成文件，不要手改。
 - 本文件创建时使用 Node v24 验证通过。如果 PATH 里没有 `node`，用本机 Node 的绝对路径或 DSH 自带的 Node 运行时，不要为此引入 npm 依赖。
 - 改了 `core.js` 就两个测试都跑；改了界面还要做浏览器检查：
@@ -88,6 +88,7 @@ node tests/test_music.js
 每完成一次非平凡任务，在下面追加一条（最新的放最上面），让另一台设备的 AI 能快速接手。
 格式：`YYYY-MM-DD｜改动摘要｜验证命令与结果｜遗留问题/下一步`。保持简短，不写流水账。
 
+- 2026-12-23｜**星神战力按数量等级计 + 战斗界面精简**：`starGodPowerBonus` 改为每份每级 +1,000（单个 Lv.3=3,000，三格 Lv.3=9,000），与种类无关；`petPower`/`powerWithFormation`/`makeBattleUnit`/极限均以“剔除星神面板加成的基础面板 + 星神战力”计分（星神面板与命中/防暴等效果仍照常生效）。因此任意三种 Lv.3 星神都等于极限（小酷 20265），`maxPetPowerBuild` 不再遍历搭配。战斗界面删掉中央“5 对 5”、每个单位战力角标/悬浮战力、BOSS 条战力；敌方布阵的“战”改为 `fmt` 详细数字，与我方一致，删除 `shortNum`。极限悬停改为“任意 3 种不同星神均 Lv.3”。｜`test_core.js` 78 项通过（含 364 种三神组合全等、少一格/未满级更低、每级 1000 的断言）；`node --check js/core.js`、`js/ui.js` 通过；未跑 browser_check。｜未推送；极限仍按推荐学习力而非全局最优分配。
 - 2026-12-23｜**极限战力口径说明**：`maxPetPower` 拆出并导出 `maxPetPowerBuild`，返回达到极限的具体配置（等级/学习力/三格星神等），`maxPetPower` 仍返回数字。核实学习力按推荐只分配两项各 255（合计 510），**不是七项全满**；达不到极限的真因是极限星神取 14 种里战力最高的「百发百中 + 刚武不屈 + 破尽天下」三格 Lv.3（战力加成 8400），换成战圣/星月辉煌/长生诀等加攻星神即使满级也只有 13865 而非 19665（小酷）。精灵详情与伙伴契约预览的极限战力悬停现在列出该配置；RULES 1.6、README 同步；协作偏好补上“简单修改简单测，复杂修改关键测”。｜`test_core.js` 78 项通过（含按 build 重建=极限、两项 255 上限、换加攻星神低于极限的断言）；`node --check js/core.js`、`js/ui.js` 通过。｜git.exe 不在本机 PATH，用临时脚本提交；未推送。`maxPetPower` 仍按推荐学习力（非全局最优学习力分配）。
 - 2026-12-23｜**冒险页单章视图与章节主题配色**：`ui.js` 新增 `CHAPTER_META` / `defaultChapterId()` / `chapterSwitchHtml()` / `stageCardHtml()` / `selectChapter()`；`renderAdventure()` 只渲染当前查看的一章（新档=第一章），地图下新增 7 枚章节书签，默认停在第 1 个未全通章节，切章只改 `ui.chapter` 不改存档。`map-art.js` 的 `adventureMap(state, AQ, selectedChapterId)` 接收当前章、加 `is-selected` + 主题色虚线框，节点改为 `data-action="select-chapter"`（`href` 留作无 JS 兜底）；`styles-aoki.css` 第 09 节新增七章 `--ch-*` token，书签/章节抬头/已解锁关卡卡的边框与底色随章节变，顶部状态条固定 `--stage-top`（可挑战橙/已通过绿/未解锁灰），未解锁整卡灰底，BOSS 用深色边、斜纹底、主题 BOSS 徽章区分，并覆盖旧 `.is-boss::before` 使已通过 BOSS 仍为绿顶条。`browser_check.js` 新增初始只 1 章 4 卡、书签/地图切章与滚动、主题色变化、三态顶条、BOSS 卡断言；刷新 `03-adventure.png` / `08-adventure-after-win.png` / `15-continued.png`，README/RULES/ART_STYLE 同步。｜`test_core.js` 74 项、`test_music.js` 8 项、`test_progression.js` kula 5 / baobao 15 / lanlan 5 轮、`orientation_check.js` 14 项、`browser_check.js` 全流程通过（1440×1000、reduce-motion、console error 0）；1440 宽 7 枚书签同排、1024 需内部横滚、390 宽书签内部滚动且整页无横溢、地图切章后章节条在顶栏下可见且当前书签自动回视口。｜无。
 - 2026-12-23｜**GitHub 首次上传**：以远程 `Initial commit`（`c9e9dbe`）为基线初始化 `main`，把完整项目提交为 `c3e8313` 并推送到 `origin/main`；本地完整 README 替换远程占位 README。仓库本地使用远程原提交作者身份，并配置 `http.sslBackend=schannel` 解决 Git TLS 证书链问题。｜`git status` 干净且 `main...origin/main` 同步；远程树 239 个文件、无 `log/`；暂存核对 239 个文件（238 新增 / 1 修改）；`test_core.js` 74 项、`test_music.js` 8 项、`test_progression.js` 5 / 15 / 5 轮通过。｜`log/` 未上传（README 中 log 链接仍会 404）；后续修改先 pull。

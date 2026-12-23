@@ -283,12 +283,20 @@
     return out;
   }
 
+  // 星神战力只看装配数量和等级：每份每级 +1,000，单个 Lv.3 = 3,000，三格满级共 9,000。
+  // 与星神种类无关，因此任意三种不同的 Lv.3 星神都能达到同一个极限战力；
+  // 命中、防暴、攻击、生命等效果仍照常进入战斗与面板，只是不再折算成不同的战力数值。
+  const STAR_GOD_POWER_PER_LEVEL = 1000;
   function starGodPowerBonus(equipped) {
-    const b = starGodBonuses(equipped);
-    return Math.round(
-      (b.hitChance + b.dodgeChance + b.blockChance + b.critChance + b.critResist + b.breakChance) * 10000 +
-      b.startRage * 15
-    );
+    let total = 0;
+    (equipped || []).forEach(item => {
+      if (!item || !item.id) return;
+      const god = STAR_GOD_BY_ID[item.id];
+      if (!god) return;
+      const level = clamp(Math.floor(Number(item.level) || 1), 1, god.maxLevel);
+      total += level * STAR_GOD_POWER_PER_LEVEL;
+    });
+    return total;
   }
 
   function talentScore(petState) {
@@ -1036,7 +1044,7 @@
     if (!def) throw new Error('未知精灵: ' + member.petId);
     const evolved = !!member.evolved;
     const form = formOf(member.petId, evolved) || def.forms[0];
-    const stats = computeStats(member.petId, {
+    const statOpts = {
       level: member.level || 1,
       talents: member.talents || null,
       talent: member.talent || 0,
@@ -1046,7 +1054,10 @@
       attackScale: member.attackScale == null ? 1 : member.attackScale,
       hpScale: member.hpScale == null ? 1 : member.hpScale,
       starGods: member.starGods || []
-    });
+    };
+    const stats = computeStats(member.petId, statOpts);
+    // 星神战力按数量/等级单独计，这里留一份不含星神面板加成的基础面板算战力。
+    const statsNoGods = computeStats(member.petId, { ...statOpts, starGods: [] });
     const godBonuses = starGodBonuses(member.starGods || []);
     const godPower = starGodPowerBonus(member.starGods || []);
     return {
@@ -1070,7 +1081,8 @@
       motion: def.motion || 'melee',
       vfx: def.vfx || 'normal',
       ...stats,
-      power: powerOfStats(stats) + godPower,
+      statsNoGods,
+      power: powerOfStats(statsNoGods) + godPower,
       starGodPowerBonus: godPower,
       maxHp: stats.hp,
       hp: stats.hp,
@@ -1122,7 +1134,9 @@
   }
 
   function powerWithFormation(petId, petState, formationKey) {
-    return powerOfStats(statsWithFormation(petId, petState, formationKey)) + starGodPowerBonus(petState.starGods || []);
+    // 阵型只加成基础面板，星神部分按数量/等级固定计入，不随种类或阵型浮动。
+    const baseState = { ...petState, starGods: [] };
+    return powerOfStats(statsWithFormation(petId, baseState, formationKey)) + starGodPowerBonus(petState.starGods || []);
   }
 
   function validateTeamSetup(sideSetup, sideName) {
@@ -1778,7 +1792,9 @@
       units.forEach(u => {
         if (!f.slots.includes(u.slot)) throw new Error('位置不合法');
         applyFormationBonus(u, f);
-        u.power = powerOfStats(u) + (u.starGodPowerBonus || 0);
+        const baseStats = { ...u.statsNoGods, critChance: u.critChance, dodgeChance: u.dodgeChance, blockChance: u.blockChance };
+        applyFormationBonus(baseStats, f);
+        u.power = powerOfStats(baseStats) + (u.starGodPowerBonus || 0);
       });
       sides[side].units = units;
       sides[side].order = units.slice().sort((a, b) => a.slot - b.slot);
@@ -2011,11 +2027,12 @@
   }
 
   function petPower(petId, petState) {
-    return powerOfStats(computeStats(petId, petState)) + starGodPowerBonus(petState.starGods || []);
+    const baseState = petState ? { ...petState, starGods: [] } : petState;
+    return powerOfStats(computeStats(petId, baseState)) + starGodPowerBonus((petState && petState.starGods) || []);
   }
 
   // 极限战力：Lv.100、指定形态、八项天赋 100、510 学习力按推荐分配（最多两项各 255），
-  // 三个星神槽装满 Lv.3 星神，并从 14 种中选出战力最高且不重复的 3 种。
+  // 三个星神槽装满 3 种不同的 Lv.3 星神（星神战力只按数量与等级计，与种类无关）。
   // 返回具体配置，界面据此把“怎么才能达到极限”说清楚（学习力不是七项全满）。
   const MAX_PET_POWER_CACHE = {};
   function maxPetPowerBuild(petId, evolved) {
@@ -2028,33 +2045,20 @@
     STAT_KEYS.forEach(k => { talents[k] = 100; });
     const learning = {};
     LEARN_KEYS.forEach(k => { learning[k] = Number(def.learningPlan && def.learningPlan[k]) || 0; });
-    let best = null;
-    for (let a = 0; a < STAR_GODS.length; a++) {
-      for (let b = a + 1; b < STAR_GODS.length; b++) {
-        for (let c = b + 1; c < STAR_GODS.length; c++) {
-          const starGods = [STAR_GODS[a], STAR_GODS[b], STAR_GODS[c]]
-            .map(god => ({ id: god.id, level: god.maxLevel }));
-          const stats = computeStats(petId, {
-            level: MAX_LEVEL_EVOLVED, evolved: formEvolved, talents, learning, starGods
-          });
-          const statPower = powerOfStats(stats);
-          const godPower = starGodPowerBonus(starGods);
-          const power = statPower + godPower;
-          if (!best || power > best.power) {
-            best = {
-              power, statPower, godPower,
-              level: MAX_LEVEL_EVOLVED, evolved: formEvolved,
-              talents: { ...talents }, learning: { ...learning },
-              starGods: starGods.map(g => ({
-                id: g.id, name: STAR_GOD_BY_ID[g.id].name, level: g.level
-              }))
-            };
-          }
-        }
-      }
-    }
-    MAX_PET_POWER_CACHE[cacheKey] = best;
-    return best;
+    const starGods = STAR_GODS.slice(0, 3).map(god => ({ id: god.id, level: god.maxLevel }));
+    const stats = computeStats(petId, {
+      level: MAX_LEVEL_EVOLVED, evolved: formEvolved, talents, learning, starGods: []
+    });
+    const statPower = powerOfStats(stats);
+    const godPower = starGodPowerBonus(starGods);
+    const build = {
+      power: statPower + godPower, statPower, godPower,
+      level: MAX_LEVEL_EVOLVED, evolved: formEvolved,
+      talents: { ...talents }, learning: { ...learning },
+      starGods: starGods.map(g => ({ id: g.id, name: STAR_GOD_BY_ID[g.id].name, level: g.level }))
+    };
+    MAX_PET_POWER_CACHE[cacheKey] = build;
+    return build;
   }
   function maxPetPower(petId, evolved) {
     const build = maxPetPowerBuild(petId, evolved);
@@ -3070,7 +3074,7 @@
     STAR_GOD_TEN_DRAW_COST, STAR_GODS, STAR_GOD_BY_ID, starGodValueAt, starGodBonuses, STAR_GOD_HUNT_TABLE,
     STAR_ESSENCES, STAR_ESSENCE_BY_ID, STAR_GOD_EXP_STEP, emptyStarEssence,
     starEssenceOwned, addStarEssence, starGodExp, starGodExpNeeded, useStarEssence,
-    starGodPowerBonus, starGodOwnedCount, starGodLevel, starGodSpareCount,
+    starGodPowerBonus, STAR_GOD_POWER_PER_LEVEL, starGodOwnedCount, starGodLevel, starGodSpareCount,
     starGodCopy, starGodEquippedInfo,
     talentScore, talentTierIndexForScore, talentTierIndex, talentTierName, initialTalents,
     talentRerollCost, rollTalent, rollTalentBatch, applyTalentPotion, useLearningPotion, addStarGod, synthesizeStarGod,
