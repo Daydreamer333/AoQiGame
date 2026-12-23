@@ -42,6 +42,19 @@
   const shortNum = n => n >= 10000 ? (Math.round(Number(n) / 100) / 10) + 'k' : fmt(n);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // 极限战力悬停说明：列出真正能达到该数字的具体配置，避免“都拉满了还差一截”的误解。
+  function peakPowerTitle(petId, evolved) {
+    const build = AQ.maxPetPowerBuild(petId, evolved);
+    if (!build) return '';
+    const learn = AQ.LEARN_KEYS.filter(k => build.learning[k])
+      .map(k => AQ.STAT_LABEL[k] + ' ' + build.learning[k]).join(' / ');
+    const gods = build.starGods.map(g => g.name + ' Lv.' + g.level).join(' + ');
+    return '极限战力配置：Lv.' + build.level + (build.evolved ? ' 最终形态' : ' 初始形态') +
+      ' · 八项天赋 100 · 学习力 ' + learn +
+      '（合计 ' + AQ.learningTotal(build.learning) + '，最多两项各 ' + AQ.MAX_LEARNING_STAT + '）' +
+      ' · 星神 ' + gods + '（14 种中战力最高的三格满级组合）';
+  }
+
   function starGodIconHtml(godId, cls) {
     const god = AQ.STAR_GOD_BY_ID[godId];
     if (!god) return '';
@@ -1410,7 +1423,7 @@
         '<div class="contract-form-info">' +
           '<div class="contract-form-name-row">' +
             '<h3>' + esc(form.name) + '</h3>' +
-            '<div class="contract-form-peak"><small>极限战力</small><b>' + fmt(AQ.maxPetPower(petId, evolved)) + '</b></div>' +
+            '<div class="contract-form-peak" title="' + esc(peakPowerTitle(petId, evolved)) + '"><small>极限战力</small><b>' + fmt(AQ.maxPetPower(petId, evolved)) + '</b></div>' +
           '</div>' +
           '<div class="contract-form-skills">' +
             '<div class="skill-list">' + skillRows + '</div>' +
@@ -1608,7 +1621,7 @@
         '<div class="pet-portrait-top"><div class="pet-portrait-chips">' + elemChip(def.element) + rarityChip(petId) + '<span class="role-chip">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + '</span>' + (def.group && def.group !== '经典' ? '<span class="role-chip group-chip">' + esc(def.group) + '</span>' : '') + '</div></div>' +
         '<div class="pet-power-pair">' +
           '<span class="pet-power-chip" title="当前战力：等级、进化、天赋、学习力与已装备星神合计"><small>当前战力</small><b>' + fmt(AQ.petPower(petId, pet)) + '</b></span>' +
-          '<span class="pet-power-chip is-peak" title="极限战力：Lv.100、最终形态、八项天赋 100、510 学习力与三格满级星神的最优搭配"><small>极限战力</small><b>' + fmt(AQ.maxPetPower(petId)) + '</b></span>' +
+          '<span class="pet-power-chip is-peak" title="' + esc(peakPowerTitle(petId)) + '"><small>极限战力</small><b>' + fmt(AQ.maxPetPower(petId)) + '</b></span>' +
         '</div>' +
         '<div class="pet-portrait-art">' + spriteMarkup(petId, pet.evolved, 'pet-portrait-canvas') + (pet.evolved ? '<span class="evolved-ribbon">已进化</span>' : '') + '</div>' +
         '<h3 class="pet-big-name">' + name + '</h3>' +

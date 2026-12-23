@@ -1417,6 +1417,26 @@ test('极限战斗力：满级满天赋满学习力并装备三格满级星神�
   const peak = AQ.maxPetPower('kula');
   assert.ok(peak > base);
   assert.equal(AQ.maxPetPower('kula'), peak, '极限战力可缓存复用');
+  const build = AQ.maxPetPowerBuild('kula');
+  assert.equal(build.power, peak, '极限配置与极限战力一致');
+  assert.equal(AQ.learningTotal(build.learning), AQ.MAX_LEARNING_TOTAL, '极限学习力合计 510');
+  assert.ok(AQ.LEARN_KEYS.every(k => (build.learning[k] || 0) <= AQ.MAX_LEARNING_STAT), '极限学习力单项不超过 255');
+  assert.equal(AQ.LEARN_KEYS.filter(k => build.learning[k] > 0).length, 2, '510 学习力最多只能拉满两项');
+  assert.equal(build.starGods.length, 3);
+  assert.equal(new Set(build.starGods.map(god => god.id)).size, 3, '三个星神不能同名');
+  assert.ok(build.starGods.every(god => god.level === 3), '星神均为满级');
+  const rebuilt = {
+    level: build.level, evolved: build.evolved, talents: build.talents,
+    learning: build.learning, starGods: build.starGods.map(god => ({ id: god.id, level: god.level }))
+  };
+  assert.equal(AQ.petPower('kula', rebuilt), peak, '按极限配置重建后应正好达到极限战力');
+  const attackGods = ['warsaint', 'starmoon', 'longlife'].map(id => ({ id, level: 3 }));
+  assert.ok(AQ.petPower('kula', { ...rebuilt, starGods: attackGods }) < peak, '带加攻星神的三格满级仍低于极限配置');
+  assert.ok(AQ.PET_ORDER.every(id => {
+    const b = AQ.maxPetPowerBuild(id);
+    for (const k of AQ.LEARN_KEYS) if ((b.learning[k] || 0) > AQ.MAX_LEARNING_STAT) return false;
+    return AQ.learningTotal(b.learning) <= AQ.MAX_LEARNING_TOTAL && AQ.LEARN_KEYS.filter(k => b.learning[k] > 0).length <= 2;
+  }), '全部精灵的极限学习力都是合法的两项分配');
   const full = AQ.newPetState('kula', 100, { evolved: true });
   full.talents = {};
   AQ.STAT_KEYS.forEach(k => { full.talents[k] = 100; });

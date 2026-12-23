@@ -2014,20 +2014,21 @@
     return powerOfStats(computeStats(petId, petState)) + starGodPowerBonus(petState.starGods || []);
   }
 
-  // 极限战力：Lv.100、指定形态、八项天赋 100、510 学习力全部按推荐分配，
+  // 极限战力：Lv.100、指定形态、八项天赋 100、510 学习力按推荐分配（最多两项各 255），
   // 三个星神槽装满 Lv.3 星神，并从 14 种中选出战力最高且不重复的 3 种。
+  // 返回具体配置，界面据此把“怎么才能达到极限”说清楚（学习力不是七项全满）。
   const MAX_PET_POWER_CACHE = {};
-  function maxPetPower(petId, evolved) {
+  function maxPetPowerBuild(petId, evolved) {
     const def = PETS[petId];
-    if (!def) return 0;
+    if (!def) return null;
     const formEvolved = evolved !== false || !!def.noEvolution;
     const cacheKey = petId + (formEvolved ? ':evolved' : ':base');
-    if (MAX_PET_POWER_CACHE[cacheKey] != null) return MAX_PET_POWER_CACHE[cacheKey];
+    if (MAX_PET_POWER_CACHE[cacheKey]) return MAX_PET_POWER_CACHE[cacheKey];
     const talents = {};
     STAT_KEYS.forEach(k => { talents[k] = 100; });
     const learning = {};
     LEARN_KEYS.forEach(k => { learning[k] = Number(def.learningPlan && def.learningPlan[k]) || 0; });
-    let best = 0;
+    let best = null;
     for (let a = 0; a < STAR_GODS.length; a++) {
       for (let b = a + 1; b < STAR_GODS.length; b++) {
         for (let c = b + 1; c < STAR_GODS.length; c++) {
@@ -2036,13 +2037,28 @@
           const stats = computeStats(petId, {
             level: MAX_LEVEL_EVOLVED, evolved: formEvolved, talents, learning, starGods
           });
-          const power = powerOfStats(stats) + starGodPowerBonus(starGods);
-          if (power > best) best = power;
+          const statPower = powerOfStats(stats);
+          const godPower = starGodPowerBonus(starGods);
+          const power = statPower + godPower;
+          if (!best || power > best.power) {
+            best = {
+              power, statPower, godPower,
+              level: MAX_LEVEL_EVOLVED, evolved: formEvolved,
+              talents: { ...talents }, learning: { ...learning },
+              starGods: starGods.map(g => ({
+                id: g.id, name: STAR_GOD_BY_ID[g.id].name, level: g.level
+              }))
+            };
+          }
         }
       }
     }
     MAX_PET_POWER_CACHE[cacheKey] = best;
     return best;
+  }
+  function maxPetPower(petId, evolved) {
+    const build = maxPetPowerBuild(petId, evolved);
+    return build ? build.power : 0;
   }
 
   function lineupMembers(state) {
@@ -3061,7 +3077,7 @@
     drawStarGod, equipStarGod, unequipStarGod, migrateSave,
     learningTotal,
     mulberry32, hashSeed, clamp, laneOf, rowOf, elementMultiplier,
-    expNeeded, maxLevelFor, computeStats, powerOfStats, petPower, maxPetPower, petDisplayName,
+    expNeeded, maxLevelFor, computeStats, powerOfStats, petPower, maxPetPower, maxPetPowerBuild, petDisplayName,
     formOf, petFormIndex, skillDef, skillOf, petArt, evolutionMultiplier,
     powerWithFormation, statsWithFormation, enemyPowerFor, recommendedPowerFor,
     bossDropChances, normalDropChances, rareDropChances, enemyMember, shopPetLevel,
