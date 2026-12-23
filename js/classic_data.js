@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   return {
- "generatedAt": "2026-12-22T15:08:00.930Z",
+ "generatedAt": "2026-12-23T13:24:25.089Z",
  "source": "奥奇传说早期页游图鉴（100bt.com 精灵大全）",
  "note": "形态名、技能名与特效原文来自 100bt 早期图鉴页；数值、五属性映射与技能动作由本作规则适配。",
  "starters": [
@@ -37,24 +37,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 517,
-    "patk": 170,
-    "matk": 36,
-    "pdef": 65,
-    "mdef": 63,
-    "satk": 142,
-    "sdef": 67,
-    "spd": 96
+    "hp": 493,
+    "patk": 162,
+    "matk": 35,
+    "pdef": 62,
+    "mdef": 60,
+    "satk": 135,
+    "sdef": 64,
+    "spd": 91
    },
    "growth": {
-    "hp": 33.11,
-    "patk": 14.88,
-    "matk": 2.07,
-    "pdef": 4.22,
-    "mdef": 4.09,
-    "satk": 10.62,
-    "sdef": 4.32,
-    "spd": 3.06
+    "hp": 31.54,
+    "patk": 14.17,
+    "matk": 1.97,
+    "pdef": 4.02,
+    "mdef": 3.9,
+    "satk": 10.12,
+    "sdef": 4.11,
+    "spd": 2.92
    },
    "learningPlan": {
     "hp": 0,
@@ -247,7 +247,7 @@
    "originElement": "火",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "fire",
    "flavor": "奥奇大陆的初始伙伴，陪伴小奥奇踏上冒险的经典精灵。",
@@ -259,24 +259,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 510,
-    "patk": 172,
-    "matk": 36,
-    "pdef": 64,
-    "mdef": 64,
-    "satk": 144,
-    "sdef": 64,
-    "spd": 100
+    "hp": 485,
+    "patk": 164,
+    "matk": 34,
+    "pdef": 61,
+    "mdef": 61,
+    "satk": 137,
+    "sdef": 61,
+    "spd": 96
    },
    "growth": {
-    "hp": 32.61,
-    "patk": 15.08,
-    "matk": 2.05,
-    "pdef": 4.15,
-    "mdef": 4.14,
-    "satk": 10.79,
-    "sdef": 4.11,
-    "spd": 3.21
+    "hp": 31.06,
+    "patk": 14.36,
+    "matk": 1.95,
+    "pdef": 3.96,
+    "mdef": 3.95,
+    "satk": 10.28,
+    "sdef": 3.92,
+    "spd": 3.05
    },
    "learningPlan": {
     "hp": 0,
@@ -433,7 +433,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23923.html"
    ],
-   "shopPrice": 628,
+   "shopPrice": 968,
    "normalName": "热爪",
    "superName": "火球",
    "passiveName": "爆裂",
@@ -493,7 +493,7 @@
    "originElement": "水",
    "role": "support",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "common",
    "motion": "support",
    "vfx": "water",
    "flavor": "奥奇大陆的初始伙伴，陪伴小奥奇踏上冒险的经典精灵。",
@@ -505,24 +505,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 553,
-    "patk": 34,
-    "matk": 122,
-    "pdef": 67,
-    "mdef": 85,
-    "satk": 161,
-    "sdef": 79,
-    "spd": 94
+    "hp": 527,
+    "patk": 32,
+    "matk": 117,
+    "pdef": 64,
+    "mdef": 81,
+    "satk": 153,
+    "sdef": 75,
+    "spd": 89
    },
    "growth": {
-    "hp": 35.84,
-    "patk": 2.1,
-    "matk": 10.37,
-    "pdef": 4.09,
-    "mdef": 5.16,
-    "satk": 12.44,
-    "sdef": 5.31,
-    "spd": 2.85
+    "hp": 34.13,
+    "patk": 2,
+    "matk": 9.88,
+    "pdef": 3.89,
+    "mdef": 4.91,
+    "satk": 11.85,
+    "sdef": 5.06,
+    "spd": 2.72
    },
    "learningPlan": {
     "hp": 255,
@@ -699,7 +699,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23925.html"
    ],
-   "shopPrice": 636,
+   "shopPrice": 376,
    "normalName": "拍水",
    "superName": "浪花",
    "passiveName": "浪花护体",
@@ -769,7 +769,7 @@
    "originElement": "火",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "fire",
    "flavor": "梦之队成员，守护梦之岛的经典伙伴。",
@@ -781,24 +781,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 529,
-    "patk": 167,
-    "matk": 38,
-    "pdef": 66,
-    "mdef": 66,
-    "satk": 139,
-    "sdef": 65,
-    "spd": 101
+    "hp": 665,
+    "patk": 210,
+    "matk": 47,
+    "pdef": 83,
+    "mdef": 83,
+    "satk": 174,
+    "sdef": 81,
+    "spd": 127
    },
    "growth": {
-    "hp": 33.87,
-    "patk": 14.59,
-    "matk": 2.15,
-    "pdef": 4.24,
-    "mdef": 4.28,
-    "satk": 10.39,
-    "sdef": 4.18,
-    "spd": 3.22
+    "hp": 42.58,
+    "patk": 18.35,
+    "matk": 2.7,
+    "pdef": 5.34,
+    "mdef": 5.38,
+    "satk": 13.06,
+    "sdef": 5.25,
+    "spd": 4.04
    },
    "learningPlan": {
     "hp": 0,
@@ -943,7 +943,7 @@
     "http://aoqi.100bt.com/jingling/24635.html",
     "http://aoqi.100bt.com/jingling/89793.html"
    ],
-   "shopPrice": 644,
+   "shopPrice": 984,
    "normalName": "飞火流星",
    "superName": "热血战魂",
    "passiveName": "浴火重生",
@@ -996,7 +996,7 @@
    "originElement": "水",
    "role": "support",
    "atkType": "matk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "support",
    "vfx": "water",
    "flavor": "梦之队成员，守护梦之岛的经典伙伴。",
@@ -1008,24 +1008,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 560,
-    "patk": 33,
-    "matk": 127,
-    "pdef": 69,
-    "mdef": 85,
-    "satk": 160,
-    "sdef": 76,
-    "spd": 97
+    "hp": 703,
+    "patk": 42,
+    "matk": 160,
+    "pdef": 87,
+    "mdef": 107,
+    "satk": 201,
+    "sdef": 95,
+    "spd": 121
    },
    "growth": {
-    "hp": 36.27,
-    "patk": 2.09,
-    "matk": 10.77,
-    "pdef": 4.2,
-    "mdef": 5.19,
-    "satk": 12.38,
-    "sdef": 5.1,
-    "spd": 2.94
+    "hp": 45.59,
+    "patk": 2.62,
+    "matk": 13.54,
+    "pdef": 5.28,
+    "mdef": 6.53,
+    "satk": 15.56,
+    "sdef": 6.42,
+    "spd": 3.69
    },
    "learningPlan": {
     "hp": 255,
@@ -1191,7 +1191,7 @@
     "http://aoqi.100bt.com/jingling/24973.html",
     "http://aoqi.100bt.com/jingling/92396.html"
    ],
-   "shopPrice": 652,
+   "shopPrice": 992,
    "normalName": "灵动水环",
    "superName": "圣水祈福",
    "passiveName": "守护天使",
@@ -1255,7 +1255,7 @@
    "originElement": "土",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "earth",
    "flavor": "梦之队成员，守护梦之岛的经典伙伴。",
@@ -1267,24 +1267,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 752,
-    "patk": 103,
-    "matk": 37,
-    "pdef": 106,
-    "mdef": 95,
-    "satk": 117,
-    "sdef": 93,
-    "spd": 68
+    "hp": 1017,
+    "patk": 139,
+    "matk": 50,
+    "pdef": 143,
+    "mdef": 128,
+    "satk": 159,
+    "sdef": 126,
+    "spd": 92
    },
    "growth": {
-    "hp": 51.18,
-    "patk": 7.18,
-    "matk": 2.12,
-    "pdef": 6.88,
-    "mdef": 6.32,
-    "satk": 8.44,
-    "sdef": 6.49,
-    "spd": 1.97
+    "hp": 69.22,
+    "patk": 9.72,
+    "matk": 2.86,
+    "pdef": 9.31,
+    "mdef": 8.55,
+    "satk": 11.42,
+    "sdef": 8.77,
+    "spd": 2.66
    },
    "learningPlan": {
     "hp": 255,
@@ -1486,7 +1486,7 @@
     "http://aoqi.100bt.com/jingling/25263.html",
     "http://aoqi.100bt.com/jingling/92401.html"
    ],
-   "shopPrice": 660,
+   "shopPrice": 1000,
    "normalName": "强力一击",
    "superName": "破盾神力",
    "passiveName": "百炼金刚",
@@ -1569,7 +1569,7 @@
    "originElement": "暗",
    "role": "attacker",
    "atkType": "matk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "magic",
    "vfx": "dark",
    "flavor": "梦之队成员，守护梦之岛的经典伙伴。",
@@ -1581,24 +1581,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 522,
-    "patk": 37,
-    "matk": 166,
-    "pdef": 66,
-    "mdef": 64,
-    "satk": 140,
-    "sdef": 64,
-    "spd": 102
+    "hp": 656,
+    "patk": 47,
+    "matk": 209,
+    "pdef": 83,
+    "mdef": 80,
+    "satk": 176,
+    "sdef": 80,
+    "spd": 128
    },
    "growth": {
-    "hp": 33.39,
-    "patk": 2.13,
-    "matk": 14.54,
-    "pdef": 4.24,
-    "mdef": 4.13,
-    "satk": 10.49,
-    "sdef": 4.12,
-    "spd": 3.24
+    "hp": 41.97,
+    "patk": 2.68,
+    "matk": 18.28,
+    "pdef": 5.34,
+    "mdef": 5.19,
+    "satk": 13.19,
+    "sdef": 5.18,
+    "spd": 4.08
    },
    "learningPlan": {
     "hp": 0,
@@ -1757,7 +1757,7 @@
     "http://aoqi.100bt.com/jingling/25629.html",
     "http://aoqi.100bt.com/jingling/93691.html"
    ],
-   "shopPrice": 668,
+   "shopPrice": 1008,
    "normalName": "暗黑狂暴",
    "superName": "吞噬苍穹",
    "passiveName": "灵魂汲取",
@@ -1816,7 +1816,7 @@
    "originElement": "机械",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "metal",
    "flavor": "梦之队成员，守护梦之岛的经典伙伴。",
@@ -1828,24 +1828,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 736,
-    "patk": 102,
-    "matk": 37,
-    "pdef": 106,
-    "mdef": 96,
-    "satk": 121,
-    "sdef": 90,
-    "spd": 68
+    "hp": 995,
+    "patk": 138,
+    "matk": 49,
+    "pdef": 144,
+    "mdef": 130,
+    "satk": 164,
+    "sdef": 122,
+    "spd": 91
    },
    "growth": {
-    "hp": 50.07,
-    "patk": 7.13,
-    "matk": 2.09,
-    "pdef": 6.91,
-    "mdef": 6.43,
-    "satk": 8.74,
-    "sdef": 6.28,
-    "spd": 1.95
+    "hp": 67.71,
+    "patk": 9.65,
+    "matk": 2.83,
+    "pdef": 9.35,
+    "mdef": 8.69,
+    "satk": 11.81,
+    "sdef": 8.49,
+    "spd": 2.63
    },
    "learningPlan": {
     "hp": 255,
@@ -2023,7 +2023,7 @@
     "http://aoqi.100bt.com/jingling/24636.html",
     "http://aoqi.100bt.com/jingling/88233.html"
    ],
-   "shopPrice": 676,
+   "shopPrice": 1016,
    "normalName": "铁甲钢拳",
    "superName": "变形金刚",
    "passiveName": "钢铁意志",
@@ -2092,7 +2092,7 @@
    "originElement": "超能",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "psychic",
    "flavor": "梦之队成员，守护梦之岛的经典伙伴。",
@@ -2104,24 +2104,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 526,
-    "patk": 168,
-    "matk": 37,
-    "pdef": 66,
-    "mdef": 65,
-    "satk": 144,
-    "sdef": 66,
-    "spd": 99
+    "hp": 662,
+    "patk": 211,
+    "matk": 46,
+    "pdef": 83,
+    "mdef": 81,
+    "satk": 181,
+    "sdef": 83,
+    "spd": 125
    },
    "growth": {
-    "hp": 33.7,
-    "patk": 14.7,
-    "matk": 2.1,
-    "pdef": 4.24,
-    "mdef": 4.17,
-    "satk": 10.78,
-    "sdef": 4.25,
-    "spd": 3.17
+    "hp": 42.36,
+    "patk": 18.48,
+    "matk": 2.63,
+    "pdef": 5.33,
+    "mdef": 5.24,
+    "satk": 13.55,
+    "sdef": 5.34,
+    "spd": 3.98
    },
    "learningPlan": {
     "hp": 0,
@@ -2289,7 +2289,7 @@
     "http://aoqi.100bt.com/jingling/117667.html",
     "http://aoqi.100bt.com/jingling/119301.html"
    ],
-   "shopPrice": 684,
+   "shopPrice": 1024,
    "normalName": "威力光波",
    "superName": "震荡风暴",
    "passiveName": "超梦归来",
@@ -2357,7 +2357,7 @@
    "originElement": "超能",
    "role": "attacker",
    "atkType": "matk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "magic",
    "vfx": "psychic",
    "flavor": "五王之一，奥奇大陆的传说精灵。",
@@ -2369,24 +2369,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 536,
-    "patk": 38,
-    "matk": 166,
-    "pdef": 66,
-    "mdef": 65,
-    "satk": 147,
-    "sdef": 64,
-    "spd": 100
+    "hp": 638,
+    "patk": 45,
+    "matk": 197,
+    "pdef": 78,
+    "mdef": 78,
+    "satk": 175,
+    "sdef": 77,
+    "spd": 119
    },
    "growth": {
-    "hp": 34.28,
-    "patk": 2.16,
-    "matk": 14.5,
-    "pdef": 4.23,
-    "mdef": 4.21,
-    "satk": 11.03,
-    "sdef": 4.15,
-    "spd": 3.18
+    "hp": 40.81,
+    "patk": 2.57,
+    "matk": 17.27,
+    "pdef": 5.04,
+    "mdef": 5.01,
+    "satk": 13.13,
+    "sdef": 4.94,
+    "spd": 3.79
    },
    "learningPlan": {
     "hp": 0,
@@ -2555,7 +2555,7 @@
     "http://aoqi.100bt.com/jingling/54616.html",
     "http://aoqi.100bt.com/jingling/55985.html"
    ],
-   "shopPrice": 692,
+   "shopPrice": 1032,
    "normalName": "流光破晓",
    "superName": "传奇星印",
    "passiveName": "星之印记",
@@ -2624,7 +2624,7 @@
    "originElement": "恶魔",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "normal",
    "flavor": "五王之一，奥奇大陆的传说精灵。",
@@ -2636,24 +2636,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 532,
-    "patk": 171,
-    "matk": 37,
-    "pdef": 63,
-    "mdef": 64,
-    "satk": 146,
-    "sdef": 65,
-    "spd": 101
+    "hp": 633,
+    "patk": 204,
+    "matk": 44,
+    "pdef": 75,
+    "mdef": 76,
+    "satk": 173,
+    "sdef": 78,
+    "spd": 120
    },
    "growth": {
-    "hp": 34.02,
-    "patk": 14.99,
-    "matk": 2.12,
-    "pdef": 4.08,
-    "mdef": 4.12,
-    "satk": 10.92,
-    "sdef": 4.22,
-    "spd": 3.23
+    "hp": 40.5,
+    "patk": 17.85,
+    "matk": 2.53,
+    "pdef": 4.86,
+    "mdef": 4.9,
+    "satk": 13,
+    "sdef": 5.03,
+    "spd": 3.85
    },
    "learningPlan": {
     "hp": 0,
@@ -2834,7 +2834,7 @@
     "http://aoqi.100bt.com/jingling/54619.html",
     "http://aoqi.100bt.com/jingling/55988.html"
    ],
-   "shopPrice": 700,
+   "shopPrice": 1040,
    "normalName": "暗刃裂穿",
    "superName": "瞬息星芒",
    "passiveName": "利爪克星",
@@ -2903,7 +2903,7 @@
    "originElement": "火",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "fire",
    "flavor": "五王之一，奥奇大陆的传说精灵。",
@@ -2915,24 +2915,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 522,
-    "patk": 163,
-    "matk": 37,
-    "pdef": 64,
-    "mdef": 64,
-    "satk": 144,
-    "sdef": 65,
-    "spd": 101
+    "hp": 621,
+    "patk": 194,
+    "matk": 44,
+    "pdef": 76,
+    "mdef": 76,
+    "satk": 171,
+    "sdef": 77,
+    "spd": 120
    },
    "growth": {
-    "hp": 33.39,
-    "patk": 14.27,
-    "matk": 2.13,
-    "pdef": 4.14,
-    "mdef": 4.12,
-    "satk": 10.79,
-    "sdef": 4.17,
-    "spd": 3.22
+    "hp": 39.75,
+    "patk": 16.99,
+    "matk": 2.53,
+    "pdef": 4.93,
+    "mdef": 4.91,
+    "satk": 12.85,
+    "sdef": 4.96,
+    "spd": 3.84
    },
    "learningPlan": {
     "hp": 0,
@@ -3124,7 +3124,7 @@
     "http://aoqi.100bt.com/jingling/93497.html",
     "http://aoqi.100bt.com/jingling/113529.html"
    ],
-   "shopPrice": 708,
+   "shopPrice": 1048,
    "normalName": "火炎爆",
    "superName": "炎灭火舞",
    "passiveName": "战神之血",
@@ -3203,7 +3203,7 @@
    "originElement": "草",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "grass",
    "flavor": "五王之一，奥奇大陆的传说精灵。",
@@ -3215,24 +3215,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 516,
-    "patk": 164,
-    "matk": 37,
-    "pdef": 64,
-    "mdef": 65,
-    "satk": 143,
-    "sdef": 65,
-    "spd": 99
+    "hp": 614,
+    "patk": 195,
+    "matk": 44,
+    "pdef": 76,
+    "mdef": 77,
+    "satk": 170,
+    "sdef": 77,
+    "spd": 118
    },
    "growth": {
-    "hp": 33.03,
-    "patk": 14.35,
-    "matk": 2.12,
-    "pdef": 4.13,
-    "mdef": 4.17,
-    "satk": 10.7,
-    "sdef": 4.16,
-    "spd": 3.16
+    "hp": 39.32,
+    "patk": 17.08,
+    "matk": 2.53,
+    "pdef": 4.91,
+    "mdef": 4.97,
+    "satk": 12.74,
+    "sdef": 4.96,
+    "spd": 3.76
    },
    "learningPlan": {
     "hp": 0,
@@ -3428,7 +3428,7 @@
     "http://aoqi.100bt.com/jingling/93589.html",
     "http://aoqi.100bt.com/jingling/120785.html"
    ],
-   "shopPrice": 716,
+   "shopPrice": 1056,
    "normalName": "绿藤拳",
    "superName": "无极叶旋",
    "passiveName": "吃货",
@@ -3509,7 +3509,7 @@
    "originElement": "光",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "light",
    "flavor": "五王之一，奥奇大陆的传说精灵。",
@@ -3521,24 +3521,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 527,
-    "patk": 173,
-    "matk": 36,
-    "pdef": 66,
-    "mdef": 65,
-    "satk": 144,
-    "sdef": 66,
-    "spd": 99
+    "hp": 627,
+    "patk": 206,
+    "matk": 43,
+    "pdef": 79,
+    "mdef": 77,
+    "satk": 171,
+    "sdef": 78,
+    "spd": 118
    },
    "growth": {
-    "hp": 33.72,
-    "patk": 15.12,
-    "matk": 2.04,
-    "pdef": 4.26,
-    "mdef": 4.17,
-    "satk": 10.8,
-    "sdef": 4.25,
-    "spd": 3.16
+    "hp": 40.14,
+    "patk": 18,
+    "matk": 2.43,
+    "pdef": 5.08,
+    "mdef": 4.97,
+    "satk": 12.86,
+    "sdef": 5.06,
+    "spd": 3.76
    },
    "learningPlan": {
     "hp": 0,
@@ -3715,7 +3715,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/81048.html"
    ],
-   "shopPrice": 724,
+   "shopPrice": 1064,
    "normalName": "潜能爆发",
    "superName": "冲天疾风破",
    "passiveName": "天神之翼",
@@ -3785,7 +3785,7 @@
    "originElement": "光",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "light",
    "flavor": "神兽团队成员，镇守一方的远古神兽。",
@@ -3797,24 +3797,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 741,
-    "patk": 105,
-    "matk": 36,
-    "pdef": 105,
-    "mdef": 97,
-    "satk": 119,
-    "sdef": 89,
-    "spd": 69
+    "hp": 945,
+    "patk": 135,
+    "matk": 46,
+    "pdef": 134,
+    "mdef": 124,
+    "satk": 152,
+    "sdef": 113,
+    "spd": 88
    },
    "growth": {
-    "hp": 50.41,
-    "patk": 7.38,
-    "matk": 2.07,
-    "pdef": 6.83,
-    "mdef": 6.46,
-    "satk": 8.58,
-    "sdef": 6.19,
-    "spd": 1.99
+    "hp": 64.34,
+    "patk": 9.42,
+    "matk": 2.65,
+    "pdef": 8.72,
+    "mdef": 8.24,
+    "satk": 10.95,
+    "sdef": 7.89,
+    "spd": 2.54
    },
    "learningPlan": {
     "hp": 255,
@@ -3906,7 +3906,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/186941.html"
    ],
-   "shopPrice": 732,
+   "shopPrice": 1072,
    "normalName": "麟压四方",
    "superName": "神圣麒麟破",
    "passiveName": "麒麟之躯",
@@ -3971,7 +3971,7 @@
    "originElement": "火",
    "role": "attacker",
    "atkType": "matk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "magic",
    "vfx": "fire",
    "flavor": "神兽团队成员，镇守一方的远古神兽。",
@@ -3983,24 +3983,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 521,
-    "patk": 36,
-    "matk": 169,
-    "pdef": 66,
-    "mdef": 66,
-    "satk": 139,
-    "sdef": 66,
-    "spd": 101
+    "hp": 575,
+    "patk": 40,
+    "matk": 187,
+    "pdef": 73,
+    "mdef": 73,
+    "satk": 154,
+    "sdef": 73,
+    "spd": 111
    },
    "growth": {
-    "hp": 33.31,
-    "patk": 2.08,
-    "matk": 14.8,
-    "pdef": 4.27,
-    "mdef": 4.28,
-    "satk": 10.46,
-    "sdef": 4.29,
-    "spd": 3.21
+    "hp": 36.8,
+    "patk": 2.3,
+    "matk": 16.35,
+    "pdef": 4.72,
+    "mdef": 4.73,
+    "satk": 11.56,
+    "sdef": 4.74,
+    "spd": 3.55
    },
    "learningPlan": {
     "hp": 0,
@@ -4121,7 +4121,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/177478.html"
    ],
-   "shopPrice": 740,
+   "shopPrice": 1080,
    "normalName": "炎袭",
    "superName": "天炎真火噬",
    "passiveName": "真炎",
@@ -4215,7 +4215,7 @@
    "originElement": "水",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "water",
    "flavor": "神兽团队成员，镇守一方的远古神兽。",
@@ -4227,24 +4227,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 772,
-    "patk": 108,
-    "matk": 38,
-    "pdef": 106,
-    "mdef": 94,
-    "satk": 120,
-    "sdef": 88,
-    "spd": 68
+    "hp": 985,
+    "patk": 138,
+    "matk": 48,
+    "pdef": 135,
+    "mdef": 120,
+    "satk": 154,
+    "sdef": 112,
+    "spd": 87
    },
    "growth": {
-    "hp": 52.51,
-    "patk": 7.57,
-    "matk": 2.16,
-    "pdef": 6.89,
-    "mdef": 6.29,
-    "satk": 8.66,
-    "sdef": 6.12,
-    "spd": 1.96
+    "hp": 67.01,
+    "patk": 9.66,
+    "matk": 2.76,
+    "pdef": 8.79,
+    "mdef": 8.03,
+    "satk": 11.05,
+    "sdef": 7.81,
+    "spd": 2.5
    },
    "learningPlan": {
     "hp": 255,
@@ -4323,7 +4323,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/171947.html"
    ],
-   "shopPrice": 748,
+   "shopPrice": 1088,
    "normalName": "荆棘玄甲",
    "superName": "真武镇山河",
    "passiveName": "荆棘玄甲",
@@ -4375,7 +4375,7 @@
    "originElement": "龙",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "dragon",
    "flavor": "神兽团队成员，镇守一方的远古神兽。",
@@ -4387,24 +4387,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 519,
-    "patk": 168,
-    "matk": 37,
-    "pdef": 65,
-    "mdef": 65,
-    "satk": 142,
-    "sdef": 67,
-    "spd": 97
+    "hp": 574,
+    "patk": 185,
+    "matk": 41,
+    "pdef": 72,
+    "mdef": 72,
+    "satk": 157,
+    "sdef": 74,
+    "spd": 107
    },
    "growth": {
-    "hp": 33.24,
-    "patk": 14.69,
-    "matk": 2.1,
-    "pdef": 4.21,
-    "mdef": 4.19,
-    "satk": 10.65,
-    "sdef": 4.32,
-    "spd": 3.11
+    "hp": 36.72,
+    "patk": 16.23,
+    "matk": 2.32,
+    "pdef": 4.65,
+    "mdef": 4.63,
+    "satk": 11.77,
+    "sdef": 4.77,
+    "spd": 3.43
    },
    "learningPlan": {
     "hp": 0,
@@ -4508,7 +4508,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/181509.html"
    ],
-   "shopPrice": 756,
+   "shopPrice": 1096,
    "normalName": "青龙之怒",
    "superName": "龙啸九天",
    "passiveName": "青龙之怒",
@@ -4585,7 +4585,7 @@
    "originElement": "光",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "light",
    "flavor": "神兽团队成员，镇守一方的远古神兽。",
@@ -4597,24 +4597,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 514,
-    "patk": 163,
-    "matk": 37,
-    "pdef": 67,
-    "mdef": 63,
-    "satk": 140,
-    "sdef": 65,
-    "spd": 97
+    "hp": 567,
+    "patk": 181,
+    "matk": 40,
+    "pdef": 74,
+    "mdef": 70,
+    "satk": 154,
+    "sdef": 72,
+    "spd": 107
    },
    "growth": {
-    "hp": 32.87,
-    "patk": 14.3,
-    "matk": 2.09,
-    "pdef": 4.3,
-    "mdef": 4.09,
-    "satk": 10.48,
-    "sdef": 4.21,
-    "spd": 3.08
+    "hp": 36.31,
+    "patk": 15.8,
+    "matk": 2.31,
+    "pdef": 4.75,
+    "mdef": 4.51,
+    "satk": 11.58,
+    "sdef": 4.65,
+    "spd": 3.41
    },
    "learningPlan": {
     "hp": 0,
@@ -4713,7 +4713,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/156068.html"
    ],
-   "shopPrice": 764,
+   "shopPrice": 1104,
    "normalName": "虎王风影",
    "superName": "虎啸山河动",
    "passiveName": "虎王风影",
@@ -4785,7 +4785,7 @@
    "originElement": "武",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "martial",
    "flavor": "奥奇大陆早期的经典精灵，原系武。",
@@ -4797,24 +4797,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 534,
-    "patk": 171,
-    "matk": 38,
-    "pdef": 69,
-    "mdef": 70,
-    "satk": 150,
-    "sdef": 70,
-    "spd": 103
+    "hp": 485,
+    "patk": 156,
+    "matk": 35,
+    "pdef": 63,
+    "mdef": 63,
+    "satk": 137,
+    "sdef": 63,
+    "spd": 93
    },
    "growth": {
-    "hp": 34.18,
-    "patk": 14.99,
-    "matk": 2.2,
-    "pdef": 4.48,
-    "mdef": 4.5,
-    "satk": 11.28,
-    "sdef": 4.49,
-    "spd": 3.28
+    "hp": 31.07,
+    "patk": 13.63,
+    "matk": 2,
+    "pdef": 4.07,
+    "mdef": 4.09,
+    "satk": 10.26,
+    "sdef": 4.08,
+    "spd": 2.98
    },
    "learningPlan": {
     "hp": 0,
@@ -4988,7 +4988,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/71041.html"
    ],
-   "shopPrice": 1112,
+   "shopPrice": 772,
    "normalName": "小虎踏",
    "superName": "虎吼",
    "passiveName": "群殴",
@@ -5057,7 +5057,7 @@
    "originElement": "草",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "melee",
    "vfx": "grass",
    "flavor": "奥奇大陆早期的经典精灵，原系草。",
@@ -5069,24 +5069,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 776,
-    "patk": 112,
-    "matk": 39,
-    "pdef": 108,
-    "mdef": 99,
-    "satk": 122,
-    "sdef": 94,
-    "spd": 73
+    "hp": 706,
+    "patk": 101,
+    "matk": 36,
+    "pdef": 98,
+    "mdef": 90,
+    "satk": 111,
+    "sdef": 85,
+    "spd": 66
    },
    "growth": {
-    "hp": 52.83,
-    "patk": 7.81,
-    "matk": 2.24,
-    "pdef": 7.03,
-    "mdef": 6.57,
-    "satk": 8.78,
-    "sdef": 6.55,
-    "spd": 2.09
+    "hp": 48.03,
+    "patk": 7.1,
+    "matk": 2.04,
+    "pdef": 6.39,
+    "mdef": 5.98,
+    "satk": 7.98,
+    "sdef": 5.95,
+    "spd": 1.9
    },
    "learningPlan": {
     "hp": 255,
@@ -5265,7 +5265,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23907.html"
    ],
-   "shopPrice": 1120,
+   "shopPrice": 520,
    "normalName": "坏笑",
    "superName": "木鼓鸣风",
    "passiveName": "鼓魂",
@@ -5336,7 +5336,7 @@
    "originElement": "水",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "water",
    "flavor": "奥奇大陆早期的经典精灵，原系水。",
@@ -5348,24 +5348,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 540,
-    "patk": 175,
-    "matk": 39,
-    "pdef": 67,
-    "mdef": 70,
-    "satk": 149,
-    "sdef": 70,
-    "spd": 103
+    "hp": 491,
+    "patk": 160,
+    "matk": 35,
+    "pdef": 61,
+    "mdef": 64,
+    "satk": 135,
+    "sdef": 63,
+    "spd": 94
    },
    "growth": {
-    "hp": 34.56,
-    "patk": 15.36,
-    "matk": 2.23,
-    "pdef": 4.31,
-    "mdef": 4.51,
-    "satk": 11.15,
-    "sdef": 4.51,
-    "spd": 3.29
+    "hp": 31.41,
+    "patk": 13.96,
+    "matk": 2.02,
+    "pdef": 3.92,
+    "mdef": 4.1,
+    "satk": 10.14,
+    "sdef": 4.1,
+    "spd": 2.99
    },
    "learningPlan": {
     "hp": 0,
@@ -5508,7 +5508,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23912.html"
    ],
-   "shopPrice": 1128,
+   "shopPrice": 788,
    "normalName": "水炮一击",
    "superName": "聚水炮",
    "passiveName": "星能",
@@ -5573,24 +5573,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 557,
-    "patk": 177,
-    "matk": 38,
-    "pdef": 66,
-    "mdef": 69,
-    "satk": 147,
-    "sdef": 67,
-    "spd": 106
+    "hp": 506,
+    "patk": 161,
+    "matk": 35,
+    "pdef": 60,
+    "mdef": 63,
+    "satk": 134,
+    "sdef": 61,
+    "spd": 96
    },
    "growth": {
-    "hp": 35.66,
-    "patk": 15.49,
-    "matk": 2.17,
-    "pdef": 4.28,
-    "mdef": 4.45,
-    "satk": 11.04,
-    "sdef": 4.33,
-    "spd": 3.38
+    "hp": 32.41,
+    "patk": 14.08,
+    "matk": 1.98,
+    "pdef": 3.89,
+    "mdef": 4.04,
+    "satk": 10.04,
+    "sdef": 3.94,
+    "spd": 3.07
    },
    "learningPlan": {
     "hp": 0,
@@ -5840,7 +5840,7 @@
    "originElement": "平衡",
    "role": "support",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "support",
    "vfx": "normal",
    "flavor": "奥奇大陆早期的经典精灵，原系平衡。",
@@ -5852,24 +5852,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 596,
-    "patk": 34,
-    "matk": 126,
-    "pdef": 73,
-    "mdef": 92,
-    "satk": 175,
-    "sdef": 83,
-    "spd": 103
+    "hp": 542,
+    "patk": 31,
+    "matk": 115,
+    "pdef": 67,
+    "mdef": 83,
+    "satk": 159,
+    "sdef": 75,
+    "spd": 94
    },
    "growth": {
-    "hp": 38.62,
-    "patk": 2.14,
-    "matk": 10.72,
-    "pdef": 4.44,
-    "mdef": 5.6,
-    "satk": 13.55,
-    "sdef": 5.59,
-    "spd": 3.14
+    "hp": 35.11,
+    "patk": 1.94,
+    "matk": 9.74,
+    "pdef": 4.03,
+    "mdef": 5.09,
+    "satk": 12.32,
+    "sdef": 5.08,
+    "spd": 2.85
    },
    "learningPlan": {
     "hp": 255,
@@ -6038,7 +6038,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23946.html"
    ],
-   "shopPrice": 1144,
+   "shopPrice": 544,
    "normalName": "星灵幻",
    "superName": "星灵流转",
    "passiveName": "星愿",
@@ -6114,24 +6114,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 555,
-    "patk": 179,
-    "matk": 39,
-    "pdef": 69,
-    "mdef": 67,
-    "satk": 148,
-    "sdef": 70,
-    "spd": 102
+    "hp": 505,
+    "patk": 162,
+    "matk": 35,
+    "pdef": 63,
+    "mdef": 61,
+    "satk": 135,
+    "sdef": 64,
+    "spd": 92
    },
    "growth": {
-    "hp": 35.52,
-    "patk": 15.62,
-    "matk": 2.22,
-    "pdef": 4.47,
-    "mdef": 4.35,
-    "satk": 11.1,
-    "sdef": 4.53,
-    "spd": 3.24
+    "hp": 32.29,
+    "patk": 14.2,
+    "matk": 2.02,
+    "pdef": 4.06,
+    "mdef": 3.95,
+    "satk": 10.09,
+    "sdef": 4.12,
+    "spd": 2.94
    },
    "learningPlan": {
     "hp": 0,
@@ -6391,24 +6391,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 557,
-    "patk": 38,
-    "matk": 179,
-    "pdef": 69,
-    "mdef": 68,
-    "satk": 154,
-    "sdef": 68,
-    "spd": 105
+    "hp": 507,
+    "patk": 35,
+    "matk": 163,
+    "pdef": 63,
+    "mdef": 62,
+    "satk": 140,
+    "sdef": 62,
+    "spd": 96
    },
    "growth": {
-    "hp": 35.67,
-    "patk": 2.19,
-    "matk": 15.68,
-    "pdef": 4.46,
-    "mdef": 4.41,
-    "satk": 11.56,
-    "sdef": 4.4,
-    "spd": 3.36
+    "hp": 32.43,
+    "patk": 1.99,
+    "matk": 14.26,
+    "pdef": 4.05,
+    "mdef": 4.01,
+    "satk": 10.51,
+    "sdef": 4,
+    "spd": 3.05
    },
    "learningPlan": {
     "hp": 0,
@@ -6673,24 +6673,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 773,
-    "patk": 112,
-    "matk": 38,
-    "pdef": 110,
-    "mdef": 101,
-    "satk": 129,
-    "sdef": 92,
-    "spd": 72
+    "hp": 1019,
+    "patk": 147,
+    "matk": 51,
+    "pdef": 145,
+    "mdef": 133,
+    "satk": 170,
+    "sdef": 121,
+    "spd": 95
    },
    "growth": {
-    "hp": 52.61,
-    "patk": 7.81,
-    "matk": 2.19,
-    "pdef": 7.14,
-    "mdef": 6.73,
-    "satk": 9.27,
-    "sdef": 6.42,
-    "spd": 2.07
+    "hp": 69.35,
+    "patk": 10.29,
+    "matk": 2.89,
+    "pdef": 9.41,
+    "mdef": 8.87,
+    "satk": 12.22,
+    "sdef": 8.46,
+    "spd": 2.73
    },
    "learningPlan": {
     "hp": 255,
@@ -6955,24 +6955,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 559,
-    "patk": 178,
-    "matk": 38,
-    "pdef": 67,
-    "mdef": 69,
-    "satk": 152,
-    "sdef": 67,
-    "spd": 104
+    "hp": 509,
+    "patk": 162,
+    "matk": 35,
+    "pdef": 61,
+    "mdef": 62,
+    "satk": 138,
+    "sdef": 60,
+    "spd": 95
    },
    "growth": {
-    "hp": 35.81,
-    "patk": 15.56,
-    "matk": 2.19,
-    "pdef": 4.3,
-    "mdef": 4.43,
-    "satk": 11.37,
-    "sdef": 4.29,
-    "spd": 3.32
+    "hp": 32.55,
+    "patk": 14.15,
+    "matk": 1.99,
+    "pdef": 3.91,
+    "mdef": 4.02,
+    "satk": 10.34,
+    "sdef": 3.9,
+    "spd": 3.02
    },
    "learningPlan": {
     "hp": 0,
@@ -7197,7 +7197,7 @@
    "originElement": "火",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "melee",
    "vfx": "fire",
    "flavor": "奥奇大陆早期的经典精灵，原系火。",
@@ -7209,24 +7209,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 784,
-    "patk": 109,
-    "matk": 38,
-    "pdef": 109,
-    "mdef": 102,
-    "satk": 126,
-    "sdef": 97,
-    "spd": 71
+    "hp": 713,
+    "patk": 99,
+    "matk": 34,
+    "pdef": 99,
+    "mdef": 93,
+    "satk": 115,
+    "sdef": 88,
+    "spd": 64
    },
    "growth": {
-    "hp": 53.38,
-    "patk": 7.65,
-    "matk": 2.16,
-    "pdef": 7.09,
-    "mdef": 6.79,
-    "satk": 9.09,
-    "sdef": 6.75,
-    "spd": 2.03
+    "hp": 48.53,
+    "patk": 6.95,
+    "matk": 1.96,
+    "pdef": 6.45,
+    "mdef": 6.18,
+    "satk": 8.27,
+    "sdef": 6.13,
+    "spd": 1.85
    },
    "learningPlan": {
     "hp": 255,
@@ -7400,7 +7400,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/93688.html"
    ],
-   "shopPrice": 1184,
+   "shopPrice": 584,
    "normalName": "小钳",
    "superName": "钳杀",
    "passiveName": "星辉护甲",
@@ -7484,24 +7484,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 557,
-    "patk": 178,
-    "matk": 37,
-    "pdef": 66,
-    "mdef": 70,
-    "satk": 151,
-    "sdef": 69,
-    "spd": 102
+    "hp": 506,
+    "patk": 162,
+    "matk": 34,
+    "pdef": 60,
+    "mdef": 64,
+    "satk": 137,
+    "sdef": 63,
+    "spd": 93
    },
    "growth": {
-    "hp": 35.66,
-    "patk": 15.57,
-    "matk": 2.14,
-    "pdef": 4.28,
-    "mdef": 4.51,
-    "satk": 11.3,
-    "sdef": 4.46,
-    "spd": 3.27
+    "hp": 32.41,
+    "patk": 14.15,
+    "matk": 1.94,
+    "pdef": 3.89,
+    "mdef": 4.1,
+    "satk": 10.27,
+    "sdef": 4.05,
+    "spd": 2.97
    },
    "learningPlan": {
     "hp": 0,
@@ -7652,7 +7652,7 @@
    "originElement": "超能",
    "role": "control",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "magic",
    "vfx": "psychic",
    "flavor": "奥奇大陆早期的经典精灵，原系超能。",
@@ -7664,24 +7664,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 623,
-    "patk": 36,
-    "matk": 146,
-    "pdef": 73,
-    "mdef": 91,
-    "satk": 160,
-    "sdef": 80,
-    "spd": 99
+    "hp": 567,
+    "patk": 33,
+    "matk": 133,
+    "pdef": 66,
+    "mdef": 83,
+    "satk": 145,
+    "sdef": 73,
+    "spd": 90
    },
    "growth": {
-    "hp": 40.46,
-    "patk": 2.25,
-    "matk": 11.82,
-    "pdef": 4.3,
-    "mdef": 5.54,
-    "satk": 12.4,
-    "sdef": 5.42,
-    "spd": 3.15
+    "hp": 36.78,
+    "patk": 2.05,
+    "matk": 10.75,
+    "pdef": 3.91,
+    "mdef": 5.03,
+    "satk": 11.27,
+    "sdef": 4.93,
+    "spd": 2.86
    },
    "learningPlan": {
     "hp": 255,
@@ -7837,7 +7837,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/91278.html"
    ],
-   "shopPrice": 1200,
+   "shopPrice": 860,
    "normalName": "爆破",
    "superName": "禁忌法杖",
    "passiveName": "禁忌学识",
@@ -7912,24 +7912,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 550,
-    "patk": 171,
-    "matk": 37,
-    "pdef": 67,
-    "mdef": 67,
-    "satk": 148,
-    "sdef": 70,
-    "spd": 101
+    "hp": 625,
+    "patk": 194,
+    "matk": 43,
+    "pdef": 76,
+    "mdef": 76,
+    "satk": 168,
+    "sdef": 80,
+    "spd": 115
    },
    "growth": {
-    "hp": 35.21,
-    "patk": 14.95,
-    "matk": 2.14,
-    "pdef": 4.32,
-    "mdef": 4.29,
-    "satk": 11.12,
-    "sdef": 4.52,
-    "spd": 3.23
+    "hp": 40.01,
+    "patk": 16.99,
+    "matk": 2.43,
+    "pdef": 4.91,
+    "mdef": 4.88,
+    "satk": 12.63,
+    "sdef": 5.14,
+    "spd": 3.67
    },
    "learningPlan": {
     "hp": 0,
@@ -8143,7 +8143,7 @@
    "originElement": "土",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "melee",
    "vfx": "earth",
    "flavor": "奥奇大陆早期的经典精灵，原系土。",
@@ -8155,24 +8155,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 790,
-    "patk": 109,
-    "matk": 37,
-    "pdef": 111,
-    "mdef": 96,
-    "satk": 123,
-    "sdef": 94,
-    "spd": 72
+    "hp": 718,
+    "patk": 99,
+    "matk": 34,
+    "pdef": 101,
+    "mdef": 87,
+    "satk": 112,
+    "sdef": 86,
+    "spd": 65
    },
    "growth": {
-    "hp": 53.77,
-    "patk": 7.6,
-    "matk": 2.14,
-    "pdef": 7.23,
-    "mdef": 6.4,
-    "satk": 8.88,
-    "sdef": 6.56,
-    "spd": 2.07
+    "hp": 48.88,
+    "patk": 6.91,
+    "matk": 1.94,
+    "pdef": 6.58,
+    "mdef": 5.82,
+    "satk": 8.07,
+    "sdef": 5.97,
+    "spd": 1.88
    },
    "learningPlan": {
     "hp": 255,
@@ -8341,7 +8341,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/33025.html"
    ],
-   "shopPrice": 1216,
+   "shopPrice": 616,
    "normalName": "石震",
    "superName": "震地功",
    "passiveName": "沙之守护",
@@ -8407,7 +8407,7 @@
    "originElement": "超能",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "psychic",
    "flavor": "奥奇大陆早期的经典精灵，原系超能。",
@@ -8419,24 +8419,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 540,
-    "patk": 173,
-    "matk": 39,
-    "pdef": 67,
-    "mdef": 67,
-    "satk": 148,
-    "sdef": 70,
-    "spd": 106
+    "hp": 491,
+    "patk": 157,
+    "matk": 35,
+    "pdef": 61,
+    "mdef": 61,
+    "satk": 134,
+    "sdef": 63,
+    "spd": 97
    },
    "growth": {
-    "hp": 34.58,
-    "patk": 15.15,
-    "matk": 2.2,
-    "pdef": 4.32,
-    "mdef": 4.35,
-    "satk": 11.07,
-    "sdef": 4.49,
-    "spd": 3.4
+    "hp": 31.43,
+    "patk": 13.77,
+    "matk": 2,
+    "pdef": 3.93,
+    "mdef": 3.96,
+    "satk": 10.06,
+    "sdef": 4.09,
+    "spd": 3.09
    },
    "learningPlan": {
     "hp": 0,
@@ -8609,7 +8609,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/33400.html"
    ],
-   "shopPrice": 1224,
+   "shopPrice": 884,
    "normalName": "虎啸",
    "superName": "铁尾鞭击",
    "passiveName": "迅捷",
@@ -8689,24 +8689,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 586,
-    "patk": 34,
-    "matk": 137,
-    "pdef": 70,
-    "mdef": 88,
-    "satk": 155,
-    "sdef": 79,
-    "spd": 91
+    "hp": 558,
+    "patk": 33,
+    "matk": 130,
+    "pdef": 67,
+    "mdef": 84,
+    "satk": 148,
+    "sdef": 75,
+    "spd": 87
    },
    "growth": {
-    "hp": 38.05,
-    "patk": 2.15,
-    "matk": 11.03,
-    "pdef": 4.14,
-    "mdef": 5.37,
-    "satk": 12.08,
-    "sdef": 5.34,
-    "spd": 2.89
+    "hp": 36.24,
+    "patk": 2.05,
+    "matk": 10.5,
+    "pdef": 3.94,
+    "mdef": 5.12,
+    "satk": 11.51,
+    "sdef": 5.09,
+    "spd": 2.75
    },
    "learningPlan": {
     "hp": 255,
@@ -8956,7 +8956,7 @@
    "originElement": "飞行",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "epic",
    "motion": "ranged",
    "vfx": "wind",
    "flavor": "奥奇大陆早期的经典精灵，原系飞行。",
@@ -9156,7 +9156,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/32512.html"
    ],
-   "shopPrice": 640,
+   "shopPrice": 1240,
    "normalName": "短尾击",
    "superName": "电波",
    "passiveName": "蓄电",
@@ -9223,7 +9223,7 @@
    "originElement": "水",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "water",
    "flavor": "奥奇大陆早期的经典精灵，原系水。",
@@ -9409,7 +9409,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/33357.html"
    ],
-   "shopPrice": 648,
+   "shopPrice": 1248,
    "normalName": "门牙",
    "superName": "震地功",
    "passiveName": "跳伞",
@@ -9469,7 +9469,7 @@
    "originElement": "冰",
    "role": "support",
    "atkType": "matk",
-   "rarity": "rare",
+   "rarity": "common",
    "motion": "support",
    "vfx": "ice",
    "flavor": "奥奇大陆早期的经典精灵，原系冰。",
@@ -9481,24 +9481,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 572,
-    "patk": 34,
-    "matk": 122,
-    "pdef": 71,
-    "mdef": 86,
-    "satk": 162,
-    "sdef": 76,
-    "spd": 97
+    "hp": 545,
+    "patk": 33,
+    "matk": 116,
+    "pdef": 67,
+    "mdef": 81,
+    "satk": 154,
+    "sdef": 72,
+    "spd": 92
    },
    "growth": {
-    "hp": 37.1,
-    "patk": 2.15,
-    "matk": 10.37,
-    "pdef": 4.28,
-    "mdef": 5.22,
-    "satk": 12.53,
-    "sdef": 5.14,
-    "spd": 2.95
+    "hp": 35.34,
+    "patk": 2.05,
+    "matk": 9.87,
+    "pdef": 4.08,
+    "mdef": 4.97,
+    "satk": 11.94,
+    "sdef": 4.89,
+    "spd": 2.81
    },
    "learningPlan": {
     "hp": 255,
@@ -9660,7 +9660,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/38875.html"
    ],
-   "shopPrice": 916,
+   "shopPrice": 656,
    "normalName": "拍拍爪",
    "superName": "净冰落",
    "passiveName": "寒冰不寒",
@@ -9724,7 +9724,7 @@
    "originElement": "暗",
    "role": "attacker",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "magic",
    "vfx": "dark",
    "flavor": "奥奇大陆早期的经典精灵，原系暗。",
@@ -9736,24 +9736,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 541,
-    "patk": 38,
-    "matk": 173,
-    "pdef": 70,
-    "mdef": 67,
-    "satk": 153,
-    "sdef": 67,
-    "spd": 100
+    "hp": 492,
+    "patk": 35,
+    "matk": 157,
+    "pdef": 64,
+    "mdef": 61,
+    "satk": 139,
+    "sdef": 61,
+    "spd": 91
    },
    "growth": {
-    "hp": 34.6,
-    "patk": 2.18,
-    "matk": 15.11,
-    "pdef": 4.52,
-    "mdef": 4.35,
-    "satk": 11.48,
-    "sdef": 4.34,
-    "spd": 3.2
+    "hp": 31.46,
+    "patk": 1.98,
+    "matk": 13.74,
+    "pdef": 4.11,
+    "mdef": 3.95,
+    "satk": 10.44,
+    "sdef": 3.94,
+    "spd": 2.91
    },
    "learningPlan": {
     "hp": 0,
@@ -9947,7 +9947,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/38878.html"
    ],
-   "shopPrice": 1264,
+   "shopPrice": 924,
    "normalName": "恶魔拳",
    "superName": "恶魔缠身",
    "passiveName": "暗夜魔王",
@@ -10034,24 +10034,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 517,
-    "patk": 172,
-    "matk": 38,
-    "pdef": 64,
-    "mdef": 64,
-    "satk": 141,
-    "sdef": 66,
-    "spd": 96
+    "hp": 493,
+    "patk": 164,
+    "matk": 36,
+    "pdef": 61,
+    "mdef": 61,
+    "satk": 134,
+    "sdef": 63,
+    "spd": 92
    },
    "growth": {
-    "hp": 33.12,
-    "patk": 15.06,
-    "matk": 2.16,
-    "pdef": 4.14,
-    "mdef": 4.15,
-    "satk": 10.57,
-    "sdef": 4.27,
-    "spd": 3.07
+    "hp": 31.54,
+    "patk": 14.35,
+    "matk": 2.06,
+    "pdef": 3.94,
+    "mdef": 3.95,
+    "satk": 10.06,
+    "sdef": 4.07,
+    "spd": 2.92
    },
    "learningPlan": {
     "hp": 0,
@@ -10287,24 +10287,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 544,
-    "patk": 176,
-    "matk": 39,
-    "pdef": 68,
-    "mdef": 69,
-    "satk": 149,
-    "sdef": 69,
-    "spd": 105
+    "hp": 494,
+    "patk": 160,
+    "matk": 36,
+    "pdef": 61,
+    "mdef": 63,
+    "satk": 136,
+    "sdef": 62,
+    "spd": 96
    },
    "growth": {
-    "hp": 34.8,
-    "patk": 15.42,
-    "matk": 2.24,
-    "pdef": 4.36,
-    "mdef": 4.44,
-    "satk": 11.18,
-    "sdef": 4.42,
-    "spd": 3.36
+    "hp": 31.64,
+    "patk": 14.02,
+    "matk": 2.04,
+    "pdef": 3.96,
+    "mdef": 4.04,
+    "satk": 10.17,
+    "sdef": 4.02,
+    "spd": 3.05
    },
    "learningPlan": {
     "hp": 0,
@@ -10512,24 +10512,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 520,
-    "patk": 165,
-    "matk": 37,
-    "pdef": 65,
-    "mdef": 67,
-    "satk": 139,
-    "sdef": 67,
-    "spd": 100
+    "hp": 495,
+    "patk": 157,
+    "matk": 35,
+    "pdef": 62,
+    "mdef": 64,
+    "satk": 132,
+    "sdef": 64,
+    "spd": 95
    },
    "growth": {
-    "hp": 33.26,
-    "patk": 14.4,
-    "matk": 2.12,
-    "pdef": 4.21,
-    "mdef": 4.31,
-    "satk": 10.4,
-    "sdef": 4.32,
-    "spd": 3.2
+    "hp": 31.67,
+    "patk": 13.71,
+    "matk": 2.02,
+    "pdef": 4.01,
+    "mdef": 4.11,
+    "satk": 9.9,
+    "sdef": 4.11,
+    "spd": 3.05
    },
    "learningPlan": {
     "hp": 0,
@@ -10778,24 +10778,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 612,
-    "patk": 34,
-    "matk": 138,
-    "pdef": 70,
-    "mdef": 85,
-    "satk": 155,
-    "sdef": 76,
-    "spd": 91
+    "hp": 583,
+    "patk": 32,
+    "matk": 132,
+    "pdef": 67,
+    "mdef": 81,
+    "satk": 147,
+    "sdef": 72,
+    "spd": 86
    },
    "growth": {
-    "hp": 39.71,
-    "patk": 2.1,
-    "matk": 11.17,
-    "pdef": 4.14,
-    "mdef": 5.2,
-    "satk": 12.01,
-    "sdef": 5.11,
-    "spd": 2.89
+    "hp": 37.82,
+    "patk": 2,
+    "matk": 10.64,
+    "pdef": 3.94,
+    "mdef": 4.96,
+    "satk": 11.44,
+    "sdef": 4.87,
+    "spd": 2.75
    },
    "learningPlan": {
     "hp": 255,
@@ -11022,7 +11022,7 @@
    "originElement": "武",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "melee",
    "vfx": "martial",
    "flavor": "奥奇大陆早期的经典精灵，原系武。",
@@ -11034,24 +11034,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 771,
-    "patk": 111,
-    "matk": 39,
-    "pdef": 110,
-    "mdef": 97,
-    "satk": 123,
-    "sdef": 94,
-    "spd": 72
+    "hp": 701,
+    "patk": 101,
+    "matk": 36,
+    "pdef": 100,
+    "mdef": 88,
+    "satk": 111,
+    "sdef": 85,
+    "spd": 65
    },
    "growth": {
-    "hp": 52.5,
-    "patk": 7.8,
-    "matk": 2.25,
-    "pdef": 7.13,
-    "mdef": 6.49,
-    "satk": 8.81,
-    "sdef": 6.56,
-    "spd": 2.07
+    "hp": 47.72,
+    "patk": 7.09,
+    "matk": 2.04,
+    "pdef": 6.48,
+    "mdef": 5.9,
+    "satk": 8.01,
+    "sdef": 5.96,
+    "spd": 1.88
    },
    "learningPlan": {
     "hp": 255,
@@ -11221,7 +11221,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/36561.html"
    ],
-   "shopPrice": 1304,
+   "shopPrice": 704,
    "normalName": "正形拳",
    "superName": "霸体正气",
    "passiveName": "正气",
@@ -11303,24 +11303,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 554,
-    "patk": 39,
-    "matk": 176,
-    "pdef": 70,
-    "mdef": 70,
-    "satk": 154,
-    "sdef": 67,
-    "spd": 105
+    "hp": 504,
+    "patk": 36,
+    "matk": 160,
+    "pdef": 64,
+    "mdef": 63,
+    "satk": 140,
+    "sdef": 61,
+    "spd": 96
    },
    "growth": {
-    "hp": 35.46,
-    "patk": 2.23,
-    "matk": 15.4,
-    "pdef": 4.51,
-    "mdef": 4.5,
-    "satk": 11.53,
-    "sdef": 4.3,
-    "spd": 3.36
+    "hp": 32.23,
+    "patk": 2.03,
+    "matk": 14,
+    "pdef": 4.1,
+    "mdef": 4.09,
+    "satk": 10.49,
+    "sdef": 3.91,
+    "spd": 3.06
    },
    "learningPlan": {
     "hp": 0,
@@ -11579,7 +11579,7 @@
    "originElement": "美食",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "food",
    "flavor": "奥奇大陆早期的经典精灵，原系美食。",
@@ -11591,24 +11591,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 560,
-    "patk": 177,
-    "matk": 39,
-    "pdef": 67,
-    "mdef": 67,
-    "satk": 146,
-    "sdef": 67,
-    "spd": 104
+    "hp": 509,
+    "patk": 161,
+    "matk": 35,
+    "pdef": 61,
+    "mdef": 61,
+    "satk": 132,
+    "sdef": 61,
+    "spd": 94
    },
    "growth": {
-    "hp": 35.83,
-    "patk": 15.47,
-    "matk": 2.21,
-    "pdef": 4.34,
-    "mdef": 4.3,
-    "satk": 10.92,
-    "sdef": 4.32,
-    "spd": 3.3
+    "hp": 32.58,
+    "patk": 14.06,
+    "matk": 2.01,
+    "pdef": 3.94,
+    "mdef": 3.91,
+    "satk": 9.92,
+    "sdef": 3.92,
+    "spd": 3
    },
    "learningPlan": {
     "hp": 0,
@@ -11770,7 +11770,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/41037.html"
    ],
-   "shopPrice": 1320,
+   "shopPrice": 980,
    "normalName": "美食落",
    "superName": "石子弹",
    "passiveName": "冒险家",
@@ -11848,24 +11848,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 562,
-    "patk": 176,
-    "matk": 39,
-    "pdef": 70,
-    "mdef": 68,
-    "satk": 154,
-    "sdef": 67,
-    "spd": 104
+    "hp": 511,
+    "patk": 160,
+    "matk": 36,
+    "pdef": 64,
+    "mdef": 62,
+    "satk": 140,
+    "sdef": 61,
+    "spd": 94
    },
    "growth": {
-    "hp": 35.97,
-    "patk": 15.39,
-    "matk": 2.24,
-    "pdef": 4.53,
-    "mdef": 4.41,
-    "satk": 11.52,
-    "sdef": 4.35,
-    "spd": 3.3
+    "hp": 32.7,
+    "patk": 13.99,
+    "matk": 2.04,
+    "pdef": 4.12,
+    "mdef": 4.01,
+    "satk": 10.47,
+    "sdef": 3.95,
+    "spd": 3
    },
    "learningPlan": {
     "hp": 0,
@@ -12106,24 +12106,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 515,
-    "patk": 164,
-    "matk": 37,
-    "pdef": 66,
-    "mdef": 64,
-    "satk": 141,
-    "sdef": 64,
-    "spd": 99
+    "hp": 491,
+    "patk": 156,
+    "matk": 35,
+    "pdef": 63,
+    "mdef": 61,
+    "satk": 134,
+    "sdef": 61,
+    "spd": 94
    },
    "growth": {
-    "hp": 32.97,
-    "patk": 14.35,
-    "matk": 2.1,
-    "pdef": 4.28,
-    "mdef": 4.15,
-    "satk": 10.56,
-    "sdef": 4.13,
-    "spd": 3.16
+    "hp": 31.4,
+    "patk": 13.67,
+    "matk": 2,
+    "pdef": 4.07,
+    "mdef": 3.95,
+    "satk": 10.06,
+    "sdef": 3.93,
+    "spd": 3.01
    },
    "learningPlan": {
     "hp": 0,
@@ -12373,7 +12373,7 @@
    "originElement": "风",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "wind",
    "flavor": "奥奇大陆早期的经典精灵，原系风。",
@@ -12385,24 +12385,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 550,
-    "patk": 175,
-    "matk": 38,
-    "pdef": 67,
-    "mdef": 70,
-    "satk": 147,
-    "sdef": 70,
-    "spd": 105
+    "hp": 500,
+    "patk": 160,
+    "matk": 34,
+    "pdef": 61,
+    "mdef": 63,
+    "satk": 134,
+    "sdef": 63,
+    "spd": 96
    },
    "growth": {
-    "hp": 35.17,
-    "patk": 15.35,
-    "matk": 2.16,
-    "pdef": 4.33,
-    "mdef": 4.49,
-    "satk": 11.05,
-    "sdef": 4.49,
-    "spd": 3.36
+    "hp": 31.98,
+    "patk": 13.96,
+    "matk": 1.97,
+    "pdef": 3.93,
+    "mdef": 4.08,
+    "satk": 10.05,
+    "sdef": 4.08,
+    "spd": 3.05
    },
    "learningPlan": {
     "hp": 0,
@@ -12558,7 +12558,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/93689.html"
    ],
-   "shopPrice": 1344,
+   "shopPrice": 1004,
    "normalName": "突射",
    "superName": "神灭弓",
    "passiveName": "专注",
@@ -12621,7 +12621,7 @@
    "originElement": "武",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "rare",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "martial",
    "flavor": "奥奇大陆早期的经典精灵，原系武。",
@@ -12633,24 +12633,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 532,
-    "patk": 170,
-    "matk": 37,
-    "pdef": 67,
-    "mdef": 65,
-    "satk": 147,
-    "sdef": 66,
-    "spd": 97
+    "hp": 507,
+    "patk": 162,
+    "matk": 35,
+    "pdef": 63,
+    "mdef": 61,
+    "satk": 140,
+    "sdef": 63,
+    "spd": 93
    },
    "growth": {
-    "hp": 34.06,
-    "patk": 14.88,
-    "matk": 2.1,
-    "pdef": 4.3,
-    "mdef": 4.16,
-    "satk": 11.01,
-    "sdef": 4.24,
-    "spd": 3.11
+    "hp": 32.44,
+    "patk": 14.17,
+    "matk": 2,
+    "pdef": 4.09,
+    "mdef": 3.97,
+    "satk": 10.49,
+    "sdef": 4.04,
+    "spd": 2.96
    },
    "learningPlan": {
     "hp": 0,
@@ -12827,7 +12827,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/93690.html"
    ],
-   "shopPrice": 1012,
+   "shopPrice": 1352,
    "normalName": "叮咬",
    "superName": "飞针",
    "passiveName": "蜂毒",
@@ -12909,24 +12909,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 538,
-    "patk": 165,
-    "matk": 38,
-    "pdef": 64,
-    "mdef": 63,
-    "satk": 144,
-    "sdef": 63,
-    "spd": 100
+    "hp": 512,
+    "patk": 157,
+    "matk": 36,
+    "pdef": 61,
+    "mdef": 60,
+    "satk": 137,
+    "sdef": 60,
+    "spd": 96
    },
    "growth": {
-    "hp": 34.42,
-    "patk": 14.44,
-    "matk": 2.15,
-    "pdef": 4.14,
-    "mdef": 4.08,
-    "satk": 10.79,
-    "sdef": 4.09,
-    "spd": 3.2
+    "hp": 32.78,
+    "patk": 13.75,
+    "matk": 2.05,
+    "pdef": 3.94,
+    "mdef": 3.89,
+    "satk": 10.28,
+    "sdef": 3.89,
+    "spd": 3.05
    },
    "learningPlan": {
     "hp": 0,
@@ -13133,7 +13133,7 @@
    "originElement": "火",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "fire",
    "flavor": "奥奇大陆早期的经典精灵，原系火。",
@@ -13145,24 +13145,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 542,
-    "patk": 174,
-    "matk": 38,
-    "pdef": 70,
-    "mdef": 68,
-    "satk": 151,
-    "sdef": 68,
-    "spd": 104
+    "hp": 493,
+    "patk": 158,
+    "matk": 34,
+    "pdef": 63,
+    "mdef": 62,
+    "satk": 137,
+    "sdef": 62,
+    "spd": 94
    },
    "growth": {
-    "hp": 34.68,
-    "patk": 15.19,
-    "matk": 2.16,
-    "pdef": 4.5,
-    "mdef": 4.39,
-    "satk": 11.33,
-    "sdef": 4.4,
-    "spd": 3.32
+    "hp": 31.53,
+    "patk": 13.81,
+    "matk": 1.96,
+    "pdef": 4.09,
+    "mdef": 3.99,
+    "satk": 10.3,
+    "sdef": 4,
+    "spd": 3.02
    },
    "learningPlan": {
     "hp": 0,
@@ -13350,7 +13350,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/95172.html"
    ],
-   "shopPrice": 1368,
+   "shopPrice": 1028,
    "normalName": "火拳",
    "superName": "烈焰",
    "passiveName": "烈焰之心",
@@ -13441,24 +13441,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 547,
-    "patk": 178,
-    "matk": 40,
-    "pdef": 67,
-    "mdef": 66,
-    "satk": 148,
-    "sdef": 70,
-    "spd": 105
+    "hp": 498,
+    "patk": 162,
+    "matk": 36,
+    "pdef": 61,
+    "mdef": 60,
+    "satk": 135,
+    "sdef": 63,
+    "spd": 96
    },
    "growth": {
-    "hp": 35.04,
-    "patk": 15.56,
-    "matk": 2.26,
-    "pdef": 4.31,
-    "mdef": 4.27,
-    "satk": 11.12,
-    "sdef": 4.49,
-    "spd": 3.35
+    "hp": 31.85,
+    "patk": 14.14,
+    "matk": 2.06,
+    "pdef": 3.92,
+    "mdef": 3.89,
+    "satk": 10.11,
+    "sdef": 4.09,
+    "spd": 3.05
    },
    "learningPlan": {
     "hp": 0,
@@ -13686,7 +13686,7 @@
    "originElement": "冰",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "melee",
    "vfx": "ice",
    "flavor": "奥奇大陆早期的经典精灵，原系冰。",
@@ -13698,24 +13698,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 781,
-    "patk": 109,
-    "matk": 40,
-    "pdef": 112,
-    "mdef": 99,
-    "satk": 126,
-    "sdef": 92,
-    "spd": 71
+    "hp": 710,
+    "patk": 99,
+    "matk": 36,
+    "pdef": 102,
+    "mdef": 90,
+    "satk": 114,
+    "sdef": 84,
+    "spd": 64
    },
    "growth": {
-    "hp": 53.15,
-    "patk": 7.63,
-    "matk": 2.26,
-    "pdef": 7.29,
-    "mdef": 6.61,
-    "satk": 9.04,
-    "sdef": 6.41,
-    "spd": 2.04
+    "hp": 48.31,
+    "patk": 6.94,
+    "matk": 2.05,
+    "pdef": 6.63,
+    "mdef": 6.01,
+    "satk": 8.22,
+    "sdef": 5.83,
+    "spd": 1.85
    },
    "learningPlan": {
     "hp": 255,
@@ -13895,7 +13895,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/86814.html"
    ],
-   "shopPrice": 1384,
+   "shopPrice": 784,
    "normalName": "寒袭",
    "superName": "冰力十足",
    "passiveName": "冰甲",
@@ -13970,7 +13970,7 @@
    "originElement": "机械",
    "role": "control",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "magic",
    "vfx": "metal",
    "flavor": "奥奇大陆早期的经典精灵，原系机械。",
@@ -13982,24 +13982,24 @@
     "belly": "#e5dcff"
    },
    "base": {
-    "hp": 620,
-    "patk": 34,
-    "matk": 146,
-    "pdef": 75,
-    "mdef": 92,
-    "satk": 164,
-    "sdef": 80,
-    "spd": 95
+    "hp": 564,
+    "patk": 31,
+    "matk": 133,
+    "pdef": 68,
+    "mdef": 84,
+    "satk": 149,
+    "sdef": 72,
+    "spd": 86
    },
    "growth": {
-    "hp": 40.26,
-    "patk": 2.16,
-    "matk": 11.77,
-    "pdef": 4.39,
-    "mdef": 5.63,
-    "satk": 12.71,
-    "sdef": 5.38,
-    "spd": 3.01
+    "hp": 36.6,
+    "patk": 1.96,
+    "matk": 10.7,
+    "pdef": 3.99,
+    "mdef": 5.11,
+    "satk": 11.55,
+    "sdef": 4.89,
+    "spd": 2.74
    },
    "learningPlan": {
     "hp": 255,
@@ -14171,7 +14171,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/85169.html"
    ],
-   "shopPrice": 1392,
+   "shopPrice": 1052,
    "normalName": "力击",
    "superName": "发条飞旋",
    "passiveName": "发条",
@@ -14254,24 +14254,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 543,
-    "patk": 180,
-    "matk": 39,
-    "pdef": 69,
-    "mdef": 67,
-    "satk": 151,
-    "sdef": 67,
-    "spd": 104
+    "hp": 493,
+    "patk": 164,
+    "matk": 36,
+    "pdef": 63,
+    "mdef": 61,
+    "satk": 137,
+    "sdef": 61,
+    "spd": 94
    },
    "growth": {
-    "hp": 34.72,
-    "patk": 15.74,
-    "matk": 2.24,
-    "pdef": 4.48,
-    "mdef": 4.34,
-    "satk": 11.32,
-    "sdef": 4.31,
-    "spd": 3.31
+    "hp": 31.57,
+    "patk": 14.31,
+    "matk": 2.04,
+    "pdef": 4.07,
+    "mdef": 3.94,
+    "satk": 10.29,
+    "sdef": 3.92,
+    "spd": 3.01
    },
    "learningPlan": {
     "hp": 0,
@@ -14532,24 +14532,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 556,
-    "patk": 38,
-    "matk": 176,
-    "pdef": 67,
-    "mdef": 68,
-    "satk": 152,
-    "sdef": 69,
-    "spd": 102
+    "hp": 505,
+    "patk": 34,
+    "matk": 160,
+    "pdef": 61,
+    "mdef": 62,
+    "satk": 138,
+    "sdef": 63,
+    "spd": 93
    },
    "growth": {
-    "hp": 35.55,
-    "patk": 2.17,
-    "matk": 15.4,
-    "pdef": 4.35,
-    "mdef": 4.4,
-    "satk": 11.4,
-    "sdef": 4.45,
-    "spd": 3.25
+    "hp": 32.32,
+    "patk": 1.97,
+    "matk": 14,
+    "pdef": 3.96,
+    "mdef": 4,
+    "satk": 10.36,
+    "sdef": 4.05,
+    "spd": 2.96
    },
    "learningPlan": {
     "hp": 0,
@@ -14789,7 +14789,7 @@
    "originElement": "火",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "melee",
    "vfx": "fire",
    "flavor": "奥奇大陆早期的经典精灵，原系火。",
@@ -14801,24 +14801,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 812,
-    "patk": 109,
-    "matk": 38,
-    "pdef": 108,
-    "mdef": 101,
-    "satk": 129,
-    "sdef": 95,
-    "spd": 74
+    "hp": 738,
+    "patk": 99,
+    "matk": 34,
+    "pdef": 98,
+    "mdef": 91,
+    "satk": 117,
+    "sdef": 87,
+    "spd": 67
    },
    "growth": {
-    "hp": 55.24,
-    "patk": 7.61,
-    "matk": 2.16,
-    "pdef": 7.03,
-    "mdef": 6.7,
-    "satk": 9.26,
-    "sdef": 6.65,
-    "spd": 2.13
+    "hp": 50.22,
+    "patk": 6.92,
+    "matk": 1.96,
+    "pdef": 6.39,
+    "mdef": 6.09,
+    "satk": 8.42,
+    "sdef": 6.04,
+    "spd": 1.93
    },
    "learningPlan": {
     "hp": 255,
@@ -14989,7 +14989,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/62019.html"
    ],
-   "shopPrice": 1416,
+   "shopPrice": 816,
    "normalName": "火焰",
    "superName": "火焰旋风",
    "passiveName": "不死小强",
@@ -15058,7 +15058,7 @@
    "originElement": "龙",
    "role": "attacker",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "magic",
    "vfx": "dragon",
    "flavor": "奥奇大陆早期的经典精灵，原系龙。",
@@ -15070,24 +15070,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 566,
-    "patk": 40,
-    "matk": 174,
-    "pdef": 68,
-    "mdef": 68,
-    "satk": 146,
-    "sdef": 68,
-    "spd": 106
+    "hp": 514,
+    "patk": 36,
+    "matk": 158,
+    "pdef": 62,
+    "mdef": 62,
+    "satk": 133,
+    "sdef": 62,
+    "spd": 96
    },
    "growth": {
-    "hp": 36.21,
-    "patk": 2.26,
-    "matk": 15.19,
-    "pdef": 4.42,
-    "mdef": 4.37,
-    "satk": 10.98,
-    "sdef": 4.37,
-    "spd": 3.38
+    "hp": 32.92,
+    "patk": 2.05,
+    "matk": 13.81,
+    "pdef": 4.02,
+    "mdef": 3.97,
+    "satk": 9.99,
+    "sdef": 3.97,
+    "spd": 3.07
    },
    "learningPlan": {
     "hp": 0,
@@ -15266,7 +15266,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/62027.html"
    ],
-   "shopPrice": 1424,
+   "shopPrice": 1084,
    "normalName": "聚龙压",
    "superName": "龙之波涛",
    "passiveName": "星龙",
@@ -15349,24 +15349,24 @@
     "belly": "#fff8d8"
    },
    "base": {
-    "hp": 550,
-    "patk": 176,
-    "matk": 38,
-    "pdef": 70,
-    "mdef": 69,
-    "satk": 153,
-    "sdef": 68,
-    "spd": 102
+    "hp": 500,
+    "patk": 160,
+    "matk": 34,
+    "pdef": 63,
+    "mdef": 63,
+    "satk": 139,
+    "sdef": 62,
+    "spd": 93
    },
    "growth": {
-    "hp": 35.19,
-    "patk": 15.38,
-    "matk": 2.15,
-    "pdef": 4.5,
-    "mdef": 4.48,
-    "satk": 11.47,
-    "sdef": 4.37,
-    "spd": 3.25
+    "hp": 31.99,
+    "patk": 13.99,
+    "matk": 1.95,
+    "pdef": 4.09,
+    "mdef": 4.07,
+    "satk": 10.43,
+    "sdef": 3.97,
+    "spd": 2.95
    },
    "learningPlan": {
     "hp": 0,
@@ -15619,7 +15619,7 @@
    "originElement": "火",
    "role": "attacker",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "magic",
    "vfx": "fire",
    "flavor": "奥奇大陆早期的经典精灵，原系火。",
@@ -15631,24 +15631,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 547,
-    "patk": 38,
-    "matk": 179,
-    "pdef": 67,
-    "mdef": 68,
-    "satk": 147,
-    "sdef": 69,
-    "spd": 101
+    "hp": 497,
+    "patk": 35,
+    "matk": 162,
+    "pdef": 61,
+    "mdef": 62,
+    "satk": 133,
+    "sdef": 63,
+    "spd": 92
    },
    "growth": {
-    "hp": 34.98,
-    "patk": 2.17,
-    "matk": 15.62,
-    "pdef": 4.32,
-    "mdef": 4.37,
-    "satk": 11,
-    "sdef": 4.48,
-    "spd": 3.23
+    "hp": 31.8,
+    "patk": 1.97,
+    "matk": 14.2,
+    "pdef": 3.93,
+    "mdef": 3.98,
+    "satk": 10,
+    "sdef": 4.07,
+    "spd": 2.93
    },
    "learningPlan": {
     "hp": 0,
@@ -15817,7 +15817,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/65211.html"
    ],
-   "shopPrice": 1440,
+   "shopPrice": 1100,
    "normalName": "火滚击",
    "superName": "焰火落",
    "passiveName": "年兽",
@@ -15883,7 +15883,7 @@
    "originElement": "火",
    "role": "support",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "support",
    "vfx": "fire",
    "flavor": "奥奇大陆早期的经典精灵，原系火。",
@@ -15895,24 +15895,24 @@
     "belly": "#ffe2b0"
    },
    "base": {
-    "hp": 611,
-    "patk": 34,
-    "matk": 127,
-    "pdef": 71,
-    "mdef": 93,
-    "satk": 168,
-    "sdef": 82,
-    "spd": 103
+    "hp": 556,
+    "patk": 31,
+    "matk": 115,
+    "pdef": 65,
+    "mdef": 84,
+    "satk": 153,
+    "sdef": 74,
+    "spd": 94
    },
    "growth": {
-    "hp": 39.63,
-    "patk": 2.14,
-    "matk": 10.74,
-    "pdef": 4.31,
-    "mdef": 5.64,
-    "satk": 13.01,
-    "sdef": 5.53,
-    "spd": 3.15
+    "hp": 36.03,
+    "patk": 1.95,
+    "matk": 9.76,
+    "pdef": 3.92,
+    "mdef": 5.13,
+    "satk": 11.83,
+    "sdef": 5.02,
+    "spd": 2.86
    },
    "learningPlan": {
     "hp": 255,
@@ -16079,7 +16079,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/65207.html"
    ],
-   "shopPrice": 1448,
+   "shopPrice": 848,
    "normalName": "点点钱",
    "superName": "大红包",
    "passiveName": "财气",
@@ -16145,7 +16145,7 @@
    "originElement": "土",
    "role": "support",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "rare",
    "motion": "support",
    "vfx": "earth",
    "flavor": "奥奇大陆早期的经典精灵，原系土。",
@@ -16157,24 +16157,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 599,
-    "patk": 36,
-    "matk": 129,
-    "pdef": 74,
-    "mdef": 90,
-    "satk": 174,
-    "sdef": 79,
-    "spd": 103
+    "hp": 544,
+    "patk": 32,
+    "matk": 117,
+    "pdef": 68,
+    "mdef": 82,
+    "satk": 158,
+    "sdef": 72,
+    "spd": 94
    },
    "growth": {
-    "hp": 38.81,
-    "patk": 2.22,
-    "matk": 10.94,
-    "pdef": 4.5,
-    "mdef": 5.48,
-    "satk": 13.46,
-    "sdef": 5.37,
-    "spd": 3.14
+    "hp": 35.29,
+    "patk": 2.02,
+    "matk": 9.95,
+    "pdef": 4.09,
+    "mdef": 4.98,
+    "satk": 12.23,
+    "sdef": 4.88,
+    "spd": 2.86
    },
    "learningPlan": {
     "hp": 255,
@@ -16346,7 +16346,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22825.html"
    ],
-   "shopPrice": 1456,
+   "shopPrice": 1116,
    "normalName": "纠缠",
    "superName": "手摇鼓",
    "passiveName": "鼓声",
@@ -16412,7 +16412,7 @@
    "originElement": "水",
    "role": "tank",
    "atkType": "patk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "melee",
    "vfx": "water",
    "flavor": "奥奇大陆早期的经典精灵，原系水。",
@@ -16424,24 +16424,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 787,
-    "patk": 107,
-    "matk": 38,
-    "pdef": 107,
-    "mdef": 96,
-    "satk": 128,
-    "sdef": 96,
-    "spd": 74
+    "hp": 715,
+    "patk": 98,
+    "matk": 35,
+    "pdef": 97,
+    "mdef": 87,
+    "satk": 117,
+    "sdef": 87,
+    "spd": 67
    },
    "growth": {
-    "hp": 53.54,
-    "patk": 7.51,
-    "matk": 2.18,
-    "pdef": 6.97,
-    "mdef": 6.41,
-    "satk": 9.24,
-    "sdef": 6.68,
-    "spd": 2.12
+    "hp": 48.67,
+    "patk": 6.83,
+    "matk": 1.98,
+    "pdef": 6.33,
+    "mdef": 5.83,
+    "satk": 8.4,
+    "sdef": 6.07,
+    "spd": 1.93
    },
    "learningPlan": {
     "hp": 255,
@@ -16611,7 +16611,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22820.html"
    ],
-   "shopPrice": 1464,
+   "shopPrice": 864,
    "normalName": "头击",
    "superName": "铁钟罩",
    "passiveName": "铁布衫",
@@ -16674,7 +16674,7 @@
    "originElement": "普通",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "normal",
    "flavor": "奥奇大陆早期的经典精灵，原系普通。",
@@ -16874,7 +16874,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22817.html"
    ],
-   "shopPrice": 872,
+   "shopPrice": 1472,
    "normalName": "围观",
    "superName": "奶嘴星弹",
    "passiveName": "实诚",
@@ -16941,7 +16941,7 @@
    "originElement": "普通",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "normal",
    "flavor": "奥奇大陆早期的经典精灵，原系普通。",
@@ -17117,7 +17117,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22819.html"
    ],
-   "shopPrice": 880,
+   "shopPrice": 1140,
    "normalName": "甩背包",
    "superName": "铜钱一枚",
    "passiveName": "宝石护体",
@@ -17172,7 +17172,7 @@
    "originElement": "火",
    "role": "attacker",
    "atkType": "matk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "magic",
    "vfx": "fire",
    "flavor": "奥奇大陆早期的经典精灵，原系火。",
@@ -17390,7 +17390,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22818.html"
    ],
-   "shopPrice": 888,
+   "shopPrice": 1148,
    "normalName": "火力",
    "superName": "火力爆发",
    "passiveName": "火力",
@@ -17466,7 +17466,7 @@
    "originElement": "冰",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "ice",
    "flavor": "奥奇大陆早期的经典精灵，原系冰。",
@@ -17680,7 +17680,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22831.html"
    ],
-   "shopPrice": 896,
+   "shopPrice": 1156,
    "normalName": "扑打",
    "superName": "霜冻",
    "passiveName": "寒霜",
@@ -17754,7 +17754,7 @@
    "originElement": "土",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "earth",
    "flavor": "奥奇大陆早期的经典精灵，原系土。",
@@ -17960,7 +17960,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22822.html"
    ],
-   "shopPrice": 904,
+   "shopPrice": 1504,
    "normalName": "拳头",
    "superName": "小八卦掌",
    "passiveName": "格挡",
@@ -18030,7 +18030,7 @@
    "originElement": "土",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "earth",
    "flavor": "奥奇大陆早期的经典精灵，原系土。",
@@ -18234,7 +18234,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22826.html"
    ],
-   "shopPrice": 912,
+   "shopPrice": 1512,
    "normalName": "吓阻",
    "superName": "尾刺",
    "passiveName": "毒刺",
@@ -18303,7 +18303,7 @@
    "originElement": "冰",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "ice",
    "flavor": "奥奇大陆早期的经典精灵，原系冰。",
@@ -18511,7 +18511,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/22830.html"
    ],
-   "shopPrice": 920,
+   "shopPrice": 1180,
    "normalName": "翻滚",
    "superName": "呵气成霜",
    "passiveName": "蛮力",
@@ -18582,7 +18582,7 @@
    "originElement": "土",
    "role": "support",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "support",
    "vfx": "earth",
    "flavor": "奥奇大陆早期的经典精灵，原系土。",
@@ -18594,24 +18594,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 584,
-    "patk": 35,
-    "matk": 129,
-    "pdef": 74,
-    "mdef": 91,
-    "satk": 171,
-    "sdef": 83,
-    "spd": 100
+    "hp": 531,
+    "patk": 32,
+    "matk": 117,
+    "pdef": 67,
+    "mdef": 83,
+    "satk": 155,
+    "sdef": 75,
+    "spd": 91
    },
    "growth": {
-    "hp": 37.87,
-    "patk": 2.21,
-    "matk": 10.94,
-    "pdef": 4.48,
-    "mdef": 5.56,
-    "satk": 13.24,
-    "sdef": 5.59,
-    "spd": 3.05
+    "hp": 34.43,
+    "patk": 2.01,
+    "matk": 9.95,
+    "pdef": 4.07,
+    "mdef": 5.05,
+    "satk": 12.03,
+    "sdef": 5.08,
+    "spd": 2.77
    },
    "learningPlan": {
     "hp": 255,
@@ -18785,7 +18785,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23906.html"
    ],
-   "shopPrice": 1528,
+   "shopPrice": 928,
    "normalName": "羊毛球",
    "superName": "小夜曲",
    "passiveName": "白衣天使",
@@ -18851,7 +18851,7 @@
    "originElement": "草",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "grass",
    "flavor": "奥奇大陆早期的经典精灵，原系草。",
@@ -19047,7 +19047,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23917.html"
    ],
-   "shopPrice": 936,
+   "shopPrice": 1196,
    "normalName": "撞击",
    "superName": "粉红球",
    "passiveName": "晴天",
@@ -19112,7 +19112,7 @@
    "originElement": "风",
    "role": "support",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "support",
    "vfx": "wind",
    "flavor": "奥奇大陆早期的经典精灵，原系风。",
@@ -19124,24 +19124,24 @@
     "belly": "#e7f6b8"
    },
    "base": {
-    "hp": 597,
-    "patk": 36,
-    "matk": 130,
-    "pdef": 74,
-    "mdef": 92,
-    "satk": 173,
-    "sdef": 82,
-    "spd": 99
+    "hp": 543,
+    "patk": 32,
+    "matk": 119,
+    "pdef": 67,
+    "mdef": 84,
+    "satk": 157,
+    "sdef": 74,
+    "spd": 90
    },
    "growth": {
-    "hp": 38.69,
-    "patk": 2.22,
-    "matk": 11.05,
-    "pdef": 4.5,
-    "mdef": 5.62,
-    "satk": 13.4,
-    "sdef": 5.52,
-    "spd": 3.02
+    "hp": 35.18,
+    "patk": 2.02,
+    "matk": 10.05,
+    "pdef": 4.09,
+    "mdef": 5.11,
+    "satk": 12.19,
+    "sdef": 5.02,
+    "spd": 2.75
    },
    "learningPlan": {
     "hp": 255,
@@ -19311,7 +19311,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23942.html"
    ],
-   "shopPrice": 1544,
+   "shopPrice": 944,
    "normalName": "风吟",
    "superName": "虔诚祝福",
    "passiveName": "圣音",
@@ -19650,7 +19650,7 @@
    "originElement": "草",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "grass",
    "flavor": "奥奇大陆早期的经典精灵，原系草。",
@@ -19868,7 +19868,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/23945.html"
    ],
-   "shopPrice": 960,
+   "shopPrice": 1220,
    "normalName": "跳冲",
    "superName": "幼齿尖刃",
    "passiveName": "利刃",
@@ -19944,7 +19944,7 @@
    "originElement": "土",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "earth",
    "flavor": "奥奇大陆早期的经典精灵，原系土。",
@@ -20144,7 +20144,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/24356.html"
    ],
-   "shopPrice": 968,
+   "shopPrice": 1228,
    "normalName": "石裂",
    "superName": "飞石",
    "passiveName": "流星",
@@ -20211,7 +20211,7 @@
    "originElement": "机械",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "epic",
    "motion": "melee",
    "vfx": "metal",
    "flavor": "奥奇大陆早期的经典精灵，原系机械。",
@@ -20411,7 +20411,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/24357.html"
    ],
-   "shopPrice": 976,
+   "shopPrice": 1576,
    "normalName": "铁拳",
    "superName": "机械遁形",
    "passiveName": "机械核心",
@@ -20478,7 +20478,7 @@
    "originElement": "水",
    "role": "support",
    "atkType": "matk",
-   "rarity": "epic",
+   "rarity": "common",
    "motion": "support",
    "vfx": "water",
    "flavor": "奥奇大陆早期的经典精灵，原系水。",
@@ -20490,24 +20490,24 @@
     "belly": "#d9f6ff"
    },
    "base": {
-    "hp": 594,
-    "patk": 35,
-    "matk": 127,
-    "pdef": 74,
-    "mdef": 91,
-    "satk": 171,
-    "sdef": 80,
-    "spd": 101
+    "hp": 540,
+    "patk": 31,
+    "matk": 115,
+    "pdef": 67,
+    "mdef": 83,
+    "satk": 155,
+    "sdef": 73,
+    "spd": 92
    },
    "growth": {
-    "hp": 38.5,
-    "patk": 2.16,
-    "matk": 10.74,
-    "pdef": 4.46,
-    "mdef": 5.55,
-    "satk": 13.23,
-    "sdef": 5.39,
-    "spd": 3.06
+    "hp": 35,
+    "patk": 1.96,
+    "matk": 9.77,
+    "pdef": 4.06,
+    "mdef": 5.04,
+    "satk": 12.03,
+    "sdef": 4.9,
+    "spd": 2.79
    },
    "learningPlan": {
     "hp": 255,
@@ -20676,7 +20676,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/24972.html"
    ],
-   "shopPrice": 1584,
+   "shopPrice": 984,
    "normalName": "小十字",
    "superName": "天使之心",
    "passiveName": "天使之心",
@@ -20740,7 +20740,7 @@
    "originElement": "魔法",
    "role": "attacker",
    "atkType": "patk",
-   "rarity": "common",
+   "rarity": "rare",
    "motion": "melee",
    "vfx": "normal",
    "flavor": "奥奇大陆早期的经典精灵，原系魔法。",
@@ -20942,7 +20942,7 @@
    "sources": [
     "http://aoqi.100bt.com/jingling/26180.html"
    ],
-   "shopPrice": 992,
+   "shopPrice": 1252,
    "normalName": "扭动",
    "superName": "草叶飞击",
    "passiveName": "蝶舞",

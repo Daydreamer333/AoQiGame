@@ -52,16 +52,15 @@ const PALETTE = {
   dark: ['#66549a', '#b8a3ff', '#ffe08a', '#251c45', '#e5dcff']
 };
 
-const RARITY_EPIC = new Set([
-  'shenglong', 'akalis', 'kaise', 'haidisi', 'faerma', 'huwang', 'sagu', 'lanbodi', 'sanyes', 'xingchen',
-  'lingfeng', 'miqilin', 'xingge', 'luosa', 'taige', 'busixing', 'lanlong', 'shiwang', 'chinian', 'caishen',
-  'anying', 'guiwang', 'qianniao', 'wuyuetian', 'xingmiao', 'hadisi', 'jifeng', 'delula', 'lanyu', 'bingfeng',
-  'shizhong', 'kasilong', 'kapu', 'xiaoba', 'dangdang', 'mianduoli', 'mumu', 'kayagongzhu'
-]);
-const RARITY_COMMON = new Set([
-  'xiaoshi', 'baoshiniao', 'huolima', 'jibingniao', 'tandan', 'cizhuixie', 'guluniu', 'fenyangyang',
-  'jiachong', 'liren', 'xinglanlan', 'kabuqinuo', 'huahudie', 'dianweifu', 'luobotu', 'luosa'
-]);
+const STAT_KEYS = ['hp', 'patk', 'matk', 'pdef', 'mdef', 'satk', 'sdef', 'spd'];
+// 传说精灵的面板强度：五王 / 梦之队 / 神兽，以及黄金圣龙、星格（用户指定要明显高于普通经典）。
+// 稀有度不再写死名单，而是生成后按极限战斗力从高到低重新分档。
+const POWER_TIER_MULT = { '五王': 1.25, '梦之队': 1.32, '神兽': 1.16 };
+const POWER_TIER_BY_ID = {
+  shenglong: 1.45, xingge: 1.25,
+  // 肉盾/辅助按定位天生战力偏低，给同队的它们补到同一档
+  lianjin: 1.42, duola: 1.42, qilin: 1.34, xuanwu: 1.34
+};
 const MATK_FALLBACK = new Set([
   'nuoya', 'xiaoyou', 'huanxin', 'anying', 'miqilin', 'chinian', 'huolima', 'kapu', 'lanlong', 'zhuque',
   'aixin', 'anhei', 'xingmiao', 'faerma', 'chaoneng'
@@ -231,8 +230,7 @@ function describePassive(p) {
   return parts.join('；') + '。';
 }
 
-function makeStats(role, atkType, rarity) {
-  const mult = rarity === 'epic' ? 1.10 : (rarity === 'rare' ? 1.05 : 1.00);
+function makeStats(role, atkType) {
   let base, growth;
   if (role === 'attacker') {
     base = { hp: 500, patk: 35, matk: 35, pdef: 62, mdef: 62, satk: 136, sdef: 62, spd: 94 };
@@ -249,7 +247,7 @@ function makeStats(role, atkType, rarity) {
     base = { hp: 570, patk: 32, matk: 130, pdef: 68, mdef: 82, satk: 148, sdef: 74, spd: 88 };
     growth = { hp: 37, patk: 2, matk: 10.5, pdef: 4, mdef: 5, satk: 11.5, sdef: 5, spd: 2.8 };
   }
-  return { base, growth, mult };
+  return { base, growth };
 }
 
 function makeLearningPlan(role, atkType) {
@@ -284,7 +282,6 @@ function buildPet(line, index) {
   if (!rawLine) throw new Error('缺少原始数据: ' + line.id);
   const ops = OPS[line.id];
   if (!ops) throw new Error('缺少技能动作: ' + line.id);
-  const rarity = RARITY_EPIC.has(line.id) ? 'epic' : (RARITY_COMMON.has(line.id) ? 'common' : 'rare');
   const element = ELEMENT_OVERRIDE[line.id] || ELEMENT_BY_ORIGIN[line.originElement] || 'light';
   const vfx = VFX_BY_ORIGIN[line.originElement] || 'normal';
   const rawBaseType = (rawLine.base && rawLine.base.normalType) || '';
@@ -299,7 +296,8 @@ function buildPet(line, index) {
   else motion = (line.originElement === '射击' || line.originElement === '飞行') ? 'ranged' : 'melee';
   if (line.role === 'support' && atkType === 'patk') motion = 'support';
 
-  const { base, growth, mult } = makeStats(line.role, atkType, rarity);
+  const { base, growth } = makeStats(line.role, atkType);
+  const tierMult = POWER_TIER_BY_ID[line.id] || POWER_TIER_MULT[line.group] || 1;
   const pal = PALETTE[element] || PALETTE.light;
   const look = { primary: pal[0], secondary: pal[1], accent: pal[2], dark: pal[3], belly: pal[4] };
 
@@ -342,8 +340,8 @@ function buildPet(line, index) {
   const baseStats = {}, growthStats = {};
   Object.keys(base).forEach((k, i) => {
     const j = 0.97 + seeded(line.id, 'base', i) * 0.06;
-    baseStats[k] = Math.round(base[k] * mult * j);
-    growthStats[k] = Math.round(growth[k] * mult * j * 100) / 100;
+    baseStats[k] = Math.round(base[k] * j * tierMult);
+    growthStats[k] = Math.round(growth[k] * j * tierMult * 100) / 100;
   });
 
   const chain = (rawLine.chain || []).map(c => ({
@@ -370,7 +368,7 @@ function buildPet(line, index) {
     originElement: line.originElement,
     role: line.role,
     atkType,
-    rarity,
+    rarity: 'rare',
     motion,
     vfx,
     flavor,
@@ -384,7 +382,7 @@ function buildPet(line, index) {
     art: 'assets/pets/' + line.id + '_base.png',
     artEvolved: evolvedForm ? 'assets/pets/' + line.id + '_evolved.png' : '',
     sources: (rawLine.sourceUrls || []).slice(),
-    shopPrice: Math.round(360 + (rarity === 'epic' ? 600 : rarity === 'rare' ? 260 : 0) + index * 8),
+    shopPrice: 0,
     // 兼容旧字段
     normalName: forms[0].normalName,
     superName: forms[0].superName,
@@ -399,6 +397,32 @@ function buildPet(line, index) {
 }
 
 const roster = spec.map((line, i) => buildPet(line, i));
+
+// 与 core 的 maxPetPower 相同的口径：Lv.100 最终形态 × 八项天赋 100 × 推荐学习力 510 × 星神 3,060。
+// 构建期只用它给稀有度排序，不写回存档。
+function estimateMaxPower(p) {
+  function powerWithLearning(withLearning) {
+    const stats = {};
+    STAT_KEYS.forEach(k => {
+      const raw = (p.base[k] + p.growth[k] * 99) * 1.4 * 1.35;
+      const learn = withLearning ? (p.learningPlan[k] || 0) : 0;
+      stats[k] = Math.max(1, Math.round(raw + learn));
+    });
+    return Math.round(
+      stats.hp * 0.25 + stats.patk + stats.matk + stats.satk +
+      (stats.pdef + stats.mdef + stats.sdef) * 0.6 + stats.spd * 2
+    );
+  }
+  const basePower = powerWithLearning(false);
+  const learnPower = powerWithLearning(true);
+  return Math.round(basePower * 1.33 + (learnPower - basePower) * 6) + 3 * 3 * 340;
+}
+const rarityRank = roster.map((p, i) => ({ i, power: estimateMaxPower(p) }))
+  .sort((a, b) => b.power - a.power || a.i - b.i);
+rarityRank.forEach((row, rank) => { roster[row.i].rarity = rank < 38 ? 'epic' : (rank < 65 ? 'rare' : 'common'); });
+roster.forEach((p, i) => {
+  p.shopPrice = Math.round(360 + (p.rarity === 'epic' ? 600 : p.rarity === 'rare' ? 260 : 0) + i * 8);
+});
 const data = {
   generatedAt: new Date().toISOString(),
   source: '奥奇传说早期页游图鉴（100bt.com 精灵大全）',

@@ -533,7 +533,7 @@ test('护盾：当当“金钟罩”为全体友方和自身提供护盾', () =>
 });
 
 test('复活：热血梦梦“浴火重生”首次阵亡时复活', () => {
-  const sim = run([member('rexue', 5, 20, { evolved: true })], [member('huwang', 5, 20, { evolved: true })], 3);
+  const sim = run([member('rexue', 5, 20, { evolved: true })], [member('huwang', 5, 40, { evolved: true })], 3);
   const revives = effectsOf(sim, 'revive');
   assert.ok(revives.length >= 1, '应触发复活');
   assert.equal(revives[0].targetId, 'p0');
@@ -1432,7 +1432,7 @@ test('极限战斗力：任意三格满级星神都等于极限，学习力只�
   assert.equal(AQ.petPower('kula', rebuilt), peak, '按极限配置重建后应正好达到极限战力');
   assert.equal(build.godPower, 3 * 3 * AQ.STAR_GOD_POWER_PER_LEVEL, '三格满级星神战力按数量等级计');
   assert.equal(build.statPower + build.godPower, peak);
-  assert.equal(peak, 20424, '小酷满配总战力控制在 2 万左右');
+  assert.ok(peak >= 19000 && peak <= 21000, '小酷满配总战力控制在 2 万左右: ' + peak);
   const zeroTalents = {}, fullTalents = {};
   AQ.STAT_KEYS.forEach(k => { zeroTalents[k] = 0; fullTalents[k] = 100; });
   const lv = AQ.powerOfStats(AQ.computeStats('kula', { level: 100, evolved: true, talents: zeroTalents, learning: {}, starGods: [] }));
@@ -1476,6 +1476,26 @@ test('极限战斗力：任意三格满级星神都等于极限，学习力只�
   ];
   assert.equal(peak, AQ.petPower('kula', full), '任意三格 Lv.3 星神 + 满养成正好等于极限');
   assert.ok(AQ.PET_ORDER.every(id => AQ.maxPetPower(id) > 0));
+});
+
+test('极限战力拉开档次：五王/梦之队/黄金圣龙/星格靠前，稀有度按极限战力排序', () => {
+  const order = AQ.PET_ORDER.slice().sort((a, b) => AQ.maxPetPower(b) - AQ.maxPetPower(a));
+  const rank = { epic: 3, rare: 2, common: 1 };
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(rank[AQ.PETS[order[i]].rarity] <= rank[AQ.PETS[order[i - 1]].rarity],
+      '稀有度不能与极限战力倒挂: ' + order[i - 1] + ' / ' + order[i]);
+  }
+  assert.equal(new Set(order.map(id => AQ.maxPetPower(id))).size, 80, '80 只精灵的极限战力应各不相同');
+  const legends = ['nuoya', 'xiuer', 'longyan', 'dishi', 'arui',
+    'rexue', 'aixin', 'lianjin', 'anhei', 'duola', 'chaoneng', 'shenglong', 'xingge'];
+  for (const id of legends) {
+    assert.ok(AQ.maxPetPower(id) >= 21000, '五王/梦队/黄金圣龙/星格极限战力应明显偏高: ' + id + ' ' + AQ.maxPetPower(id));
+    assert.equal(AQ.PETS[id].rarity, 'epic', id + ' 应为史诗');
+  }
+  const top18 = new Set(order.slice(0, 18));
+  for (const id of legends) assert.ok(top18.has(id), id + ' 应在前 18 名');
+  assert.ok(AQ.maxPetPower('chaoneng') > AQ.maxPetPower('kula'), '梦之队应高于初始伙伴');
+  assert.ok(AQ.maxPetPower('shenglong') > AQ.maxPetPower('xiaoshi'), '黄金圣龙应高于普通经典');
 });
 
 test('第 13 关首通加入的是新伙伴，并自带成长度', () => {
