@@ -1434,9 +1434,10 @@ test('极限战斗力：任意三格满级星神都等于极限，学习力只�
   assert.equal(build.statPower + build.godPower, peak);
   const attackGods = ['warsaint', 'starmoon', 'longlife'].map(id => ({ id, level: 3 }));
   assert.equal(AQ.petPower('kula', { ...rebuilt, starGods: attackGods }), peak, '带加攻星神的三格满级同样达到极限');
-  assert.ok(AQ.STAR_GODS.every(god => AQ.starGodPowerBonus([{ id: god.id, level: 3 }]) === 3000), '任意 Lv.3 星神的战力都是 3000');
-  assert.equal(AQ.starGodPowerBonus([{ id: 'warsaint', level: 1 }]), 1000);
-  assert.equal(AQ.starGodPowerBonus([{ id: 'warsaint', level: 2 }]), 2000);
+  assert.ok(AQ.STAR_GODS.every(god => AQ.starGodPowerBonus([{ id: god.id, level: 3 }]) === 150), '任意 Lv.3 星神的战力都是 150');
+  assert.equal(AQ.starGodPowerBonus([{ id: 'warsaint', level: 1 }]), 50);
+  assert.equal(AQ.starGodPowerBonus([{ id: 'warsaint', level: 2 }]), 100);
+  assert.ok(Math.abs(build.godPower - AQ.MAX_LEARNING_TOTAL) <= 60, '三格满级星神战力与满学习力 510 同量级');
   assert.ok(AQ.petPower('kula', { ...rebuilt, starGods: attackGods.slice(0, 2) }) < peak, '少装一格星神达不到极限');
   assert.ok(AQ.petPower('kula', { ...rebuilt, starGods: [{ id: 'warsaint', level: 2 }, { id: 'starmoon', level: 3 }, { id: 'longlife', level: 3 }] }) < peak, '有星神未满级达不到极限');
   for (let a = 0; a < AQ.STAR_GODS.length; a++) {

@@ -283,10 +283,10 @@
     return out;
   }
 
-  // 星神战力只看装配数量和等级：每份每级 +1,000，单个 Lv.3 = 3,000，三格满级共 9,000。
+  // 星神战力只看装配数量和等级：每份每级 +50，单个 Lv.3 = 150，三格满级共 450（与满学习力 510 同量级）。
   // 与星神种类无关，因此任意三种不同的 Lv.3 星神都能达到同一个极限战力；
   // 命中、防暴、攻击、生命等效果仍照常进入战斗与面板，只是不再折算成不同的战力数值。
-  const STAR_GOD_POWER_PER_LEVEL = 1000;
+  const STAR_GOD_POWER_PER_LEVEL = 50;
   function starGodPowerBonus(equipped) {
     let total = 0;
     (equipped || []).forEach(item => {
