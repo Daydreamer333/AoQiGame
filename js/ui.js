@@ -257,11 +257,12 @@
     });
   }
 
-  function spriteMarkup(petId, evolved, extraClass) {
+  function spriteMarkup(petId, evolved, extraClass, pixelSize) {
     const def = AQ.PETS[petId] || {};
+    const px = pixelSize || 256;
     return '<canvas class="pet-canvas ' + (extraClass || '') + '" data-pet="' + petId + '" data-evolved="' +
       (evolved ? '1' : '0') + '" data-motion="' + (def.motion || 'melee') + '" data-vfx="' + (def.vfx || 'normal') +
-      '" width="256" height="256" aria-hidden="true"></canvas>';
+      '" width="' + px + '" height="' + px + '" aria-hidden="true"></canvas>';
   }
 
   // ---------------------------------------------------------------------------
@@ -1717,7 +1718,7 @@
     const vfxColor = AQ.VFX_COLOR[u.vfx] || AQ.ELEMENT_COLOR[u.element] || '#f4c964';
     return '<div class="unit side-' + u.side + ' elem-' + u.element + (cur.alive ? '' : ' is-dead') + (u.isBoss ? ' is-boss' : '') + '" data-uid="' + u.id + '" style="--elem-color:' + vfxColor + '" data-motion="' + (u.motion || 'melee') + '" data-vfx="' + (u.vfx || 'normal') + '" title="' +
       esc(u.name + ' · Lv.' + u.level + ' · 生命 ' + cur.hp + '/' + u.maxHp + ' · 气势 ' + cur.rage + ' · 护盾 ' + cur.shield) + '">' +
-      '<div class="unit-sprite">' + spriteMarkup(u.petId, u.evolved, 'battle-canvas') +
+      '<div class="unit-sprite">' + spriteMarkup(u.petId, u.evolved, 'battle-canvas', 512) +
         '<span class="shield-badge"' + shieldStyle + '>盾 ' + cur.shield + '</span>' +
         (u.isBoss ? '<span class="unit-boss-mark">BOSS</span>' : '') + '</div>' +
       '<div class="unit-meta"><span class="unit-name">' + u.name + '</span><span class="unit-lv">Lv.' + u.level + '</span></div>' +
@@ -1968,18 +1969,37 @@
     return { x: cr.left + cr.width / 2 - lr.left, y: cr.top + cr.height * 0.38 - lr.top };
   }
 
-  function fxProjectile(fromUid, toUid, color, type, big, durationBase) {
+  function fxProjectile(fromUid, toUid, color, type, big, durationBase, style) {
     const from = unitFxPoint(fromUid);
     const to = unitFxPoint(toUid);
     if (!from || !to) return;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
     const el = document.createElement('div');
-    el.className = 'fx-projectile fx-proj-' + (type || 'orb') + (big ? ' is-big' : '');
+    el.className = 'fx-projectile fx-proj-' + (type || 'orb') + (big ? ' is-big' : '') + (style && style !== 'orb' ? ' is-' + style : '');
     el.style.left = from.x + 'px';
     el.style.top = from.y + 'px';
-    el.style.setProperty('--fx-dx', (to.x - from.x) + 'px');
-    el.style.setProperty('--fx-dy', (to.y - from.y) + 'px');
+    el.style.setProperty('--fx-dx', dx + 'px');
+    el.style.setProperty('--fx-dy', dy + 'px');
     el.style.setProperty('--fx-color', color);
-    el.innerHTML = '<i class="fx-proj-tail"></i><i class="fx-proj-core"></i>';
+    let inner = '<i class="fx-proj-tail"></i><i class="fx-proj-core"></i>';
+    if (style === 'volley') inner += '<i class="fx-proj-core fx-proj-core-alt1"></i><i class="fx-proj-core fx-proj-core-alt2"></i>';
+    el.innerHTML = inner;
+    if (style === 'arc') {
+      const lift = Math.min(120, Math.max(45, Math.abs(dx) * 0.25));
+      el.style.setProperty('--fx-mx', (dx * 0.5) + 'px');
+      el.style.setProperty('--fx-my', (dy * 0.5 - lift) + 'px');
+    } else if (style === 'zigzag') {
+      const len = Math.hypot(dx, dy) || 1;
+      const px = -dy / len, py = dx / len;
+      const amp = Math.min(30, Math.max(10, len * 0.07));
+      el.style.setProperty('--fx-z1x', (dx * 0.25 + px * amp) + 'px');
+      el.style.setProperty('--fx-z1y', (dy * 0.25 + py * amp) + 'px');
+      el.style.setProperty('--fx-z2x', (dx * 0.50 - px * amp) + 'px');
+      el.style.setProperty('--fx-z2y', (dy * 0.50 - py * amp) + 'px');
+      el.style.setProperty('--fx-z3x', (dx * 0.75 + px * amp) + 'px');
+      el.style.setProperty('--fx-z3y', (dy * 0.75 + py * amp) + 'px');
+    }
     const dur = fxScaled(durationBase || 360);
     el.style.animationDuration = dur + 'ms';
     el.style.setProperty('--fx-dur', dur + 'ms');
@@ -2005,15 +2025,15 @@
     fxAppend(el, dur);
   }
 
-  function fxSlash(uid, color, big) {
+  function fxSlash(uid, color, big, variant) {
     const p = unitFxPoint(uid);
     if (!p) return;
     const el = document.createElement('div');
-    el.className = 'fx-slash' + (big ? ' is-big' : '');
+    el.className = 'fx-slash' + (big ? ' is-big' : '') + (variant ? ' is-' + variant : '');
     el.style.left = p.x + 'px';
     el.style.top = p.y + 'px';
     el.style.setProperty('--fx-color', color);
-    el.innerHTML = '<i></i><i></i><i></i>';
+    el.innerHTML = (variant === 'spin' || variant === 'blink') ? '<i></i><i></i><i></i><i></i>' : '<i></i><i></i><i></i>';
     const dur = fxScaled(big ? 520 : 360);
     el.style.setProperty('--fx-dur', dur + 'ms');
     fxAppend(el, dur);
@@ -2061,6 +2081,35 @@
     fxAppend(el, dur);
   }
 
+  // 增益：上升光带 + 扩散环；减益：下落暗带 + 收缩环。比纯文字箭头更明显。
+  function fxAura(uid, color, down) {
+    const p = unitFxPoint(uid);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'fx-buff-aura' + (down ? ' is-down' : '');
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.style.setProperty('--fx-color', color || (down ? '#c4a2ff' : '#8ef0a8'));
+    el.innerHTML = '<b></b><i></i><i></i><i></i><i></i>';
+    const dur = fxScaled(down ? 600 : 680);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
+  // 眩晕环：星点绕头旋转 + 虚线脉冲环。
+  function fxStunOrbit(uid) {
+    const p = unitFxPoint(uid);
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'fx-stun-orbit';
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+    el.innerHTML = '<b></b><i>✦</i><i>✦</i><i>✦</i><i>✦</i>';
+    const dur = fxScaled(820);
+    el.style.setProperty('--fx-dur', dur + 'ms');
+    fxAppend(el, dur);
+  }
+
   function fxScreenFlash(color, alpha, durationBase) {
     const el = document.createElement('div');
     el.className = 'fx-screen-flash';
@@ -2086,7 +2135,7 @@
     const p = unitFxPoint(actor.id);
     if (!p) return;
     const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 256;
+    cv.width = 512; cv.height = 512;
     cv.className = 'pet-canvas fx-afterimage-canvas' + (actor.side === 'enemy' ? ' is-enemy' : '');
     cv.style.left = p.x + 'px';
     cv.style.top = p.y + 'px';
@@ -2112,13 +2161,84 @@
     fxAppend(el, dur);
   }
 
-  // 近战：真正用 Web Animations 把单位卡移动到目标身边，停住、后拉蓄力、前探打出，再返回原位。
-  function startMeleeDash(actorId, targetId, timing) {
+  function meleeStyleFor(pet, isSuper, index) {
+    const styles = ['lunge', 'spin', 'leap', 'blink'];
+    return styles[(AQ.hashSeed((pet && pet.id) || '') + index * 3 + (isSuper ? 1 : 0)) % styles.length];
+  }
+  function rangedStyleFor(pet, isSuper, index) {
+    const vfx = (pet && pet.vfx) || 'normal';
+    const pool = {
+      fire: ['arc'], earth: ['arc'], food: ['arc'], dragon: ['arc'],
+      lightning: ['zigzag'], metal: ['zigzag'], martial: ['zigzag'],
+      wind: ['volley'], ice: ['volley'], grass: ['volley'], water: ['volley'],
+      light: ['beam'], psychic: ['beam'], dark: ['orb'], normal: ['orb']
+    };
+    const list = pool[vfx] || ['arc', 'zigzag', 'volley', 'beam'];
+    return list[(AQ.hashSeed((pet && pet.id) || '') + index + (isSuper ? 1 : 0)) % list.length];
+  }
+  function startRangedPose(actorId, style, isSuper) {
+    const card = findUnitEl(actorId);
+    if (!card) return;
+    if (typeof card.animate !== 'function') {
+      animateUnit(actorId, 'is-attacking', fxScaled(isSuper ? 560 : 320));
+      return;
+    }
+    const dir = card.classList.contains('side-player') ? 1 : -1;
+    const dur = fxScaled(isSuper ? 520 : 340);
+    let frames;
+    if (style === 'arc') {
+      frames = [
+        { transform: 'translate(0px, 0px) rotate(0deg)' },
+        { transform: 'translate(' + (-dir * 8) + 'px, 4px) rotate(' + (-dir * 5) + 'deg)', offset: 0.35, easing: 'ease-out' },
+        { transform: 'translate(' + (dir * 10) + 'px, -6px) rotate(' + (dir * 5) + 'deg)', offset: 0.68, easing: 'ease-in' },
+        { transform: 'translate(0px, 0px) rotate(0deg)' }
+      ];
+    } else if (style === 'zigzag') {
+      frames = [
+        { transform: 'translate(0px, 0px)' },
+        { transform: 'translate(-4px, 1px)', offset: 0.2 },
+        { transform: 'translate(4px, -2px)', offset: 0.4 },
+        { transform: 'translate(-3px, 1px)', offset: 0.6 },
+        { transform: 'translate(2px, -1px)', offset: 0.8 },
+        { transform: 'translate(0px, 0px)' }
+      ];
+    } else if (style === 'volley') {
+      frames = [
+        { transform: 'translate(0px, 0px)' },
+        { transform: 'translateY(-8px) scale(1.04)', offset: 0.3 },
+        { transform: 'translateY(0px)', offset: 0.55 },
+        { transform: 'translateY(-5px)', offset: 0.75 },
+        { transform: 'translateY(0px)' }
+      ];
+    } else if (style === 'beam') {
+      frames = [
+        { transform: 'translate(0px, 0px) scale(1)' },
+        { transform: 'translate(' + (dir * 5) + 'px, 0px) scale(1.06)', offset: 0.28, easing: 'ease-out' },
+        { transform: 'translate(' + (dir * 2) + 'px, 0px) scale(1)', offset: 0.57 },
+        { transform: 'translate(0px, 0px) scale(1)' }
+      ];
+    } else {
+      frames = [
+        { transform: 'translate(0px, 0px) scale(1)' },
+        { transform: 'translate(0px, -4px) scale(1.03)', offset: 0.35, easing: 'ease-out' },
+        { transform: 'translate(0px, 0px) scale(1)' }
+      ];
+    }
+    card.animate(frames, { duration: dur, easing: 'ease-in-out' });
+  }
+
+  // 近战：Web Animations 把单位卡移动到目标身边；四套动作由角色/回合轮换。
+  function startMeleeDash(actorId, targetId, timing, style) {
     const card = findUnitEl(actorId);
     const targetCard = findUnitEl(targetId);
     if (!card || !targetCard) return false;
+    style = style || 'lunge';
+    const field = card.closest('.battle-field');
+    if (field) field.classList.add('is-melee-top');
     if (typeof card.animate !== 'function') {
-      animateUnit(actorId, 'is-attacking', fxScaled(timing.approach + timing.pause + timing.windup + timing.strike + timing.hold + timing.return));
+      const dur = fxScaled(timing.approach + timing.pause + timing.windup + timing.strike + timing.hold + timing.return);
+      animateUnit(actorId, 'is-attacking', dur);
+      window.setTimeout(() => { if (field) field.classList.remove('is-melee-top'); }, dur + 90);
       return false;
     }
     const ar = card.getBoundingClientRect();
@@ -2143,16 +2263,64 @@
     const atStrike = Math.max(atWindup + 0.01, (a + p + w + s) / total);
     const atHold = Math.max(atStrike + 0.01, (a + p + w + s + h) / total);
     card.classList.add('is-melee-moving');
-    const anim = card.animate([
-      { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
-      { transform: 'translate(' + dx + 'px, ' + dy + 'px) rotate(' + (dir * 5) + 'deg) scale(1.03)', offset: atReach, easing: 'ease-out' },
-      { transform: 'translate(' + dx + 'px, ' + dy + 'px) rotate(' + (dir * 5) + 'deg) scale(1.03)', offset: atPause },
-      { transform: 'translate(' + (dx - dir * 14) + 'px, ' + (dy - 8) + 'px) rotate(' + (-dir * 7) + 'deg) scale(0.97)', offset: atWindup, easing: 'ease-in-out' },
-      { transform: 'translate(' + (dx + dir * 18) + 'px, ' + (dy + 2) + 'px) rotate(' + (dir * 8) + 'deg) scale(1.08)', offset: atStrike, easing: 'cubic-bezier(0.1, 0.8, 0.25, 1)' },
-      { transform: 'translate(' + (dx + dir * 14) + 'px, ' + (dy + 1) + 'px) rotate(' + (dir * 5) + 'deg) scale(1.04)', offset: atHold },
-      { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' }
-    ], { duration: total, easing: 'linear', fill: 'none' });
-    const clean = () => card.classList.remove('is-melee-moving');
+    const move = (x, y, rot, sc) => ({ transform: 'translate(' + Math.round(x) + 'px, ' + Math.round(y) + 'px) rotate(' + rot + 'deg) scale(' + sc + ')' });
+    let frames;
+    if (style === 'spin') {
+      frames = [
+        move(0, 0, 0, 1),
+        Object.assign(move(dx * 0.55, dy * 0.8, dir * 160, 1.03), { offset: Math.max(0.05, atReach * 0.7), easing: 'ease-out' }),
+        Object.assign(move(dx, dy, dir * 360, 1.05), { offset: atReach, easing: 'ease-out' }),
+        Object.assign(move(dx, dy, dir * 360, 1.05), { offset: atPause }),
+        Object.assign(move(dx - dir * 12, dy - 6, dir * 430, 0.97), { offset: atWindup, easing: 'ease-in-out' }),
+        Object.assign(move(dx + dir * 16, dy + 2, dir * 560, 1.08), { offset: atStrike, easing: 'cubic-bezier(0.1, 0.8, 0.25, 1)' }),
+        Object.assign(move(dx + dir * 12, dy + 1, dir * 580, 1.04), { offset: atHold }),
+        move(0, 0, dir * 720, 1)
+      ];
+    } else if (style === 'leap') {
+      frames = [
+        move(0, 0, 0, 1),
+        Object.assign(move(dx * 0.35, dy * 0.55 - 86, -dir * 7, 1.05), { offset: Math.max(0.04, atReach * 0.55), easing: 'ease-out' }),
+        Object.assign(move(dx, dy - 4, -dir * 4, 1.08), { offset: atReach, easing: 'ease-in' }),
+        Object.assign(move(dx, dy - 4, -dir * 4, 1.08), { offset: atPause }),
+        Object.assign(move(dx - dir * 8, dy - 30, -dir * 10, 1.02), { offset: atWindup, easing: 'ease-in-out' }),
+        Object.assign(move(dx + dir * 12, dy + 10, dir * 4, 1.16), { offset: atStrike, easing: 'ease-in' }),
+        Object.assign(move(dx + dir * 8, dy + 6, 0, 1.04), { offset: atHold }),
+        move(0, 0, 0, 1)
+      ];
+    } else if (style === 'blink') {
+      const fade = (x, y, rot, sc, op, offset, easing) => {
+        const f = move(x, y, rot, sc);
+        f.opacity = op;
+        if (offset != null) f.offset = offset;
+        if (easing) f.easing = easing;
+        return f;
+      };
+      frames = [
+        fade(0, 0, 0, 1, 1),
+        fade(0, 0, dir * 20, 0.68, 0.35, Math.max(0.03, atReach * 0.5), 'ease-in'),
+        fade(dx, dy, dir * 8, 1.04, 1, atReach, 'ease-out'),
+        fade(dx, dy, dir * 8, 1.04, 1, atPause),
+        fade(dx - dir * 18, dy - 6, -dir * 6, 0.95, 1, atWindup, 'ease-in-out'),
+        fade(dx + dir * 22, dy + 1, dir * 9, 1.09, 1, atStrike, 'cubic-bezier(0.1, 0.8, 0.25, 1)'),
+        fade(dx + dir * 16, dy, dir * 5, 1.03, 1, atHold),
+        fade(0, 0, 0, 1, 1)
+      ];
+    } else {
+      frames = [
+        move(0, 0, 0, 1),
+        Object.assign(move(dx, dy, dir * 5, 1.03), { offset: atReach, easing: 'ease-out' }),
+        Object.assign(move(dx, dy, dir * 5, 1.03), { offset: atPause }),
+        Object.assign(move(dx - dir * 14, dy - 8, -dir * 7, 0.97), { offset: atWindup, easing: 'ease-in-out' }),
+        Object.assign(move(dx + dir * 18, dy + 2, dir * 8, 1.08), { offset: atStrike, easing: 'cubic-bezier(0.1, 0.8, 0.25, 1)' }),
+        Object.assign(move(dx + dir * 14, dy + 1, dir * 5, 1.04), { offset: atHold }),
+        move(0, 0, 0, 1)
+      ];
+    }
+    const anim = card.animate(frames, { duration: total, easing: 'linear', fill: 'none' });
+    const clean = () => {
+      card.classList.remove('is-melee-moving');
+      if (field) field.classList.remove('is-melee-top');
+    };
     if (anim && anim.finished && anim.finished.then) anim.finished.then(clean).catch(() => clean());
     window.setTimeout(clean, total + 80);
     return true;
@@ -2310,6 +2478,7 @@
       setBattleCast(actor.name, '眩晕中，跳过行动');
       animateUnit(actor.id, 'is-stunned', fxScaled(420));
       fxCharge(actor.id, '#b6a0ff', 360);
+      fxStunOrbit(actor.id);
       spawnFloat(actor.id, '眩晕', 'status');
       await battleWait(300);
       applyStepUpdates(step.updates);
@@ -2365,6 +2534,8 @@
     const primaryHit = hitFx[0] || null;
     const motion = pet.motion || 'melee';
     const melee = !!primaryHit && motion === 'melee';
+    const meleeStyle = melee ? meleeStyleFor(pet, isSuper, index) : '';
+    const rangedStyle = melee ? '' : rangedStyleFor(pet, isSuper, index);
 
     let meleeTiming = null;
     if (melee) {
@@ -2372,15 +2543,15 @@
       meleeTiming = isSuper
         ? { approach: 380, pause: 90, windup: 200, strike: 140, hold: 110, return: 340 }
         : { approach: 260, pause: 70, windup: 180, strike: 110, hold: 100, return: 260 };
-      startMeleeDash(actor.id, primaryHit.targetId, meleeTiming);
+      startMeleeDash(actor.id, primaryHit.targetId, meleeTiming, meleeStyle);
       // 先到目标面前停住、再后拉蓄力，蓄力完成才真正结算伤害。
       await battleWait(meleeTiming.approach + meleeTiming.pause + meleeTiming.windup);
     } else if (!isSuper) {
-      animateUnit(actor.id, 'is-attacking', fxScaled(320));
-      hitFx.forEach(h => fxProjectile(actor.id, h.targetId, color, projectileFor(pet, false, [h]), false, 250));
+      startRangedPose(actor.id, rangedStyle, false);
+      hitFx.forEach(h => fxProjectile(actor.id, h.targetId, color, projectileFor(pet, false, [h]), false, 250, rangedStyle));
       await battleWait(220);
     } else {
-      animateUnit(actor.id, 'is-attacking', fxScaled(560));
+      startRangedPose(actor.id, rangedStyle, true);
       if (hitFx.length) {
         const hasStun = step.effects.some(ef => ef.t === 'stun');
         const hasDot = step.effects.some(ef => ef.t === 'dot');
@@ -2388,7 +2559,7 @@
         fxShake(360);
         hitFx.forEach((h, hi) => {
           const projType = hasStun ? 'stun' : (pet.vfx === 'ice' ? 'shard' : (pet.vfx === 'earth' ? 'rock' : (pet.vfx === 'psychic' ? 'ring' : projectileFor(pet, true, [h]))));
-          fxProjectile(actor.id, h.targetId, color, projType, true, 380 + hi * 40);
+          fxProjectile(actor.id, h.targetId, color, projType, true, 380 + hi * 40, rangedStyle);
         });
       } else if (healFx.length) {
         fxScreenFlash('#8ef0a8', 0.15, 420);
@@ -2430,7 +2601,7 @@
           if (ef.dodged && ef.immune) spawnFloat(ef.targetId, '免疫', 'dodge');
           animateUnit(ef.targetId, 'is-hit', fxScaled(330));
           fxImpact(ef.targetId, color, isSuper || !!ef.crit, !!ef.crit);
-          if (isSuper || actor.atkType === 'patk' || ef.kind === 'reflect') fxSlash(ef.targetId, color, isSuper || !!ef.crit);
+          if (isSuper || actor.atkType === 'patk' || ef.kind === 'reflect') fxSlash(ef.targetId, color, isSuper || !!ef.crit, meleeStyle || '');
           if (ef.crit) critFlash = true;
         }
       } else if (ef.t === 'heal') {
@@ -2444,6 +2615,8 @@
         fxShieldBurst(ef.targetId, '#8adfff');
       } else if (ef.t === 'stun') {
         spawnFloat(ef.targetId, '眩晕', 'status');
+        animateUnit(ef.targetId, 'is-stunned', fxScaled(520));
+        fxStunOrbit(ef.targetId);
         fxShieldBurst(ef.targetId, '#b6a0ff');
       } else if (ef.t === 'rageDown') {
         fxCharge(ef.targetId, '#b6a0ff', 320);
@@ -2452,10 +2625,10 @@
         spawnFloat(ef.targetId, '气势 +' + ef.amount, 'status');
       } else if (ef.t === 'buff') {
         spawnFloat(ef.targetId, statShort(ef.stat) + '↑', 'status');
-        fxShieldBurst(ef.targetId, '#8ef0a8');
+        fxAura(ef.targetId, '#8ef0a8', false);
       } else if (ef.t === 'debuff') {
         spawnFloat(ef.targetId, statShort(ef.stat) + '↓', 'status');
-        fxCharge(ef.targetId, '#b6a0ff', 280);
+        fxAura(ef.targetId, '#c4a2ff', true);
       } else if (ef.t === 'dot') {
         const label = ({ poison: '中毒', burn: '烧伤', frost: '冻伤', pain: '痛苦', dark: '暗蚀' })[ef.kind] || '持续伤害';
         spawnFloat(ef.targetId, label, 'status');
@@ -2474,6 +2647,21 @@
         fxShieldBurst(ef.targetId, '#b8f3ff');
       } else if (ef.t === 'instakill') {
         spawnFloat(ef.targetId, '一击必杀', 'status');
+      } else if (ef.t === 'state') {
+        spawnFloat(ef.targetId, BATTLE_STATE_LABEL[ef.state] || ef.label || '状态', 'status');
+        fxAura(ef.targetId, '#c9b3ff', false);
+      } else if (ef.t === 'counter') {
+        spawnFloat(ef.targetId, (BATTLE_COUNTER_LABEL[ef.name] || ef.label || ef.name) + ' +' + ef.amount, 'status');
+        fxAura(ef.targetId, '#ffe08a', false);
+      } else if (ef.t === 'maxHp') {
+        spawnFloat(ef.targetId, '上限 +' + ef.amount, 'heal');
+        fxHealBurst(ef.targetId, '#b7f38a');
+      } else if (ef.t === 'absorbPool') {
+        spawnFloat(ef.targetId, '吸收 ' + ef.amount, 'shield');
+        fxShieldBurst(ef.targetId, '#8adfff');
+      } else if (ef.t === 'buffCopy') {
+        spawnFloat(ef.sourceId || actor.id, '领悟增益', 'status');
+        fxAura(ef.sourceId || actor.id, '#9fe6b0', false);
       } else if (ef.t === 'passive') {
         spawnFloat(ef.unitId || ef.targetId || actor.id, ef.text || '被动', 'status');
       }

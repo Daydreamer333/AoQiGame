@@ -1,0 +1,119 @@
+/* ==========================================================================
+   Expanded battle action FX — melee/ranged variants, buff auras and stun.
+   Loaded after the base battle styles; uses the existing .fx-* coordinate
+   system (left/top = screen-space target point).
+   ========================================================================== */
+
+/* 近战突进时，施法方的整块棋盘抬到另一侧之上，不再“钻到”目标背后。 */
+.battle-field.is-melee-top { z-index: 30; }
+
+/* ---------- 远程弹道轨迹 ---------- */
+.fx-projectile.is-arc { animation-name: fxProjArc; animation-timing-function: linear; }
+@keyframes fxProjArc {
+  0% { opacity: 0.25; transform: translate(-50%, -50%) scale(0.45); }
+  12% { opacity: 1; }
+  50% { transform: translate(calc(-50% + var(--fx-mx)), calc(-50% + var(--fx-my))) scale(1.2) rotate(160deg); }
+  86% { opacity: 1; }
+  100% { opacity: 0.92; transform: translate(calc(-50% + var(--fx-dx)), calc(-50% + var(--fx-dy))) scale(1.12); }
+}
+
+.fx-projectile.is-zigzag { animation-name: fxProjZig; animation-timing-function: linear; }
+@keyframes fxProjZig {
+  0% { opacity: 0.25; transform: translate(-50%, -50%) scale(0.45); }
+  12% { opacity: 1; }
+  25% { transform: translate(calc(-50% + var(--fx-z1x)), calc(-50% + var(--fx-z1y))) scale(0.86); }
+  50% { transform: translate(calc(-50% + var(--fx-z2x)), calc(-50% + var(--fx-z2y))) scale(1.02); }
+  75% { transform: translate(calc(-50% + var(--fx-z3x)), calc(-50% + var(--fx-z3y))) scale(0.94); }
+  86% { opacity: 1; }
+  100% { opacity: 0.92; transform: translate(calc(-50% + var(--fx-dx)), calc(-50% + var(--fx-dy))) scale(1.12); }
+}
+
+.fx-projectile.is-beam { animation-timing-function: cubic-bezier(0.12, 0.84, 0.2, 1); }
+.fx-projectile.is-beam .fx-proj-core { width: 56px; height: 6px; border-radius: 99px; box-shadow: 0 0 18px 4px var(--fx-color); }
+.fx-projectile.is-beam .fx-proj-tail { width: 96px; left: -94px; height: 4px; }
+
+.fx-projectile.is-volley .fx-proj-core-alt1,
+.fx-projectile.is-volley .fx-proj-core-alt2 { opacity: 0.86; }
+.fx-projectile.is-volley .fx-proj-core-alt1 { transform: translate(-50%, -50%) translate(-13px, 9px) scale(0.6); }
+.fx-projectile.is-volley .fx-proj-core-alt2 { transform: translate(-50%, -50%) translate(12px, -9px) scale(0.5); }
+.fx-projectile.is-big.is-volley .fx-proj-core-alt1 { transform: translate(-50%, -50%) translate(-16px, 11px) scale(0.78); }
+.fx-projectile.is-big.is-volley .fx-proj-core-alt2 { transform: translate(-50%, -50%) translate(14px, -11px) scale(0.66); }
+
+/* ---------- 近战斩击追加招式 ---------- */
+.fx-slash.is-spin > i { animation-name: slashSpin; }
+.fx-slash.is-spin > i:nth-child(4),
+.fx-slash.is-blink > i:nth-child(4) { --rot: 90deg; }
+@keyframes slashSpin {
+  0% { opacity: 0; transform: rotate(var(--rot)) scaleX(0.25) scaleY(0.35); }
+  32% { opacity: 1; transform: rotate(calc(var(--rot) + 120deg)) scaleX(1.16) scaleY(1); }
+  100% { opacity: 0; transform: rotate(calc(var(--rot) + 260deg)) scaleX(1.22) scaleY(0.8); }
+}
+.fx-slash.is-blink > i { animation-name: slashBlink; }
+@keyframes slashBlink {
+  0% { opacity: 0; transform: rotate(var(--rot)) scaleX(0.2) scaleY(0.4); }
+  24% { opacity: 1; transform: rotate(var(--rot)) scaleX(1.3) scaleY(1); }
+  50% { opacity: 0.1; }
+  70% { opacity: 0.85; }
+  100% { opacity: 0; transform: rotate(var(--rot)) translateX(16px) scaleX(1.4); }
+}
+.fx-slash.is-leap > i { height: 8px; width: 92px; left: -46px; }
+
+/* ---------- Buff / Debuff 光环 ---------- */
+.fx-buff-aura { position: absolute; z-index: 12; width: 0; height: 0; pointer-events: none; }
+.fx-buff-aura > b {
+  position: absolute; left: -36px; top: -42px; display: block; width: 72px; height: 84px;
+  border: 2px solid var(--fx-color); border-radius: 50%;
+  box-shadow: 0 0 18px var(--fx-color), inset 0 0 14px var(--fx-color); opacity: 0;
+  animation: fxAuraRing var(--fx-dur, 680ms) ease-out forwards;
+}
+.fx-buff-aura > i {
+  position: absolute; left: -22px; top: 14px; display: block; width: 44px; height: 14px;
+  border-top: 2px solid var(--fx-color); border-radius: 50%;
+  box-shadow: 0 -3px 9px var(--fx-color); opacity: 0;
+  animation: fxAuraUp var(--fx-dur, 680ms) ease-out forwards;
+}
+.fx-buff-aura > i:nth-child(2) { left: -34px; top: 26px; width: 68px; height: 20px; animation-delay: 60ms; }
+.fx-buff-aura > i:nth-child(3) { left: -14px; top: 38px; width: 28px; height: 10px; animation-delay: 125ms; }
+.fx-buff-aura > i:nth-child(4) { left: -42px; top: 4px; width: 84px; height: 24px; animation-delay: 190ms; }
+.fx-buff-aura.is-down > i { animation-name: fxAuraDown; }
+@keyframes fxAuraUp {
+  0% { opacity: 0; transform: translateY(18px) scale(0.6); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-38px) scale(1.1); }
+}
+@keyframes fxAuraDown {
+  0% { opacity: 0; transform: translateY(-18px) scale(0.6); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(38px) scale(1.1); }
+}
+@keyframes fxAuraRing {
+  0% { opacity: 0.85; transform: scale(0.45); }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+/* ---------- 眩晕星环 ---------- */
+.fx-stun-orbit { position: absolute; z-index: 13; width: 0; height: 0; pointer-events: none; }
+.fx-stun-orbit > b {
+  position: absolute; left: -38px; top: -40px; display: block; width: 76px; height: 76px;
+  border: 2px dashed #d6c4ff; border-radius: 50%; opacity: 0.8;
+  box-shadow: 0 0 14px rgba(182, 160, 255, 0.5);
+  animation: fxStunRing 1.5s linear infinite;
+}
+@keyframes fxStunRing { to { transform: rotate(360deg); } }
+.fx-stun-orbit > i {
+  position: absolute; display: block; font: 900 15px/1 var(--mono); font-style: normal;
+  color: #fff2a8; text-shadow: 0 0 8px #ffd86b;
+  animation: fxStunStar 0.68s ease-in-out infinite alternate;
+}
+.fx-stun-orbit > i:nth-child(2) { left: -30px; top: -44px; }
+.fx-stun-orbit > i:nth-child(3) { left: 18px; top: -40px; animation-delay: -0.2s; }
+.fx-stun-orbit > i:nth-child(4) { left: -22px; top: -20px; animation-delay: -0.35s; }
+.fx-stun-orbit > i:nth-child(5) { left: 24px; top: -18px; animation-delay: -0.5s; }
+@keyframes fxStunStar {
+  from { opacity: 0.35; transform: translateY(0) scale(0.8); }
+  to { opacity: 1; transform: translateY(-4px) scale(1.1); }
+}
+
+/* 512 像素画布已提高细节采样；关闭额外模糊滤镜会让放大后的边缘更清晰。 */
+.battle-screen .battle-canvas { filter: none; }

@@ -388,7 +388,7 @@ async function main() {
 
   // 打第一关：抓一张技能切入/超杀演出截图，再加速到结果。
   // 固定种子让“截图里恰好出现超杀切入”成为可重复的检查，而不是碰运气。
-  await evaluate('window.__AQ_FORCE_SEED = 1; window.__meleeSawMove = false; clearInterval(window.__meleeTimer); window.__meleeTimer = setInterval(()=>{const el=document.querySelector(".unit.is-melee-moving"); if(el && getComputedStyle(el).transform !== "none") window.__meleeSawMove = true;}, 20);');
+  await evaluate('window.__AQ_FORCE_SEED = 1; window.__meleeSawMove = false; window.__meleeFieldTopSeen = false; clearInterval(window.__meleeTimer); window.__meleeTimer = setInterval(()=>{const el=document.querySelector(".unit.is-melee-moving"); if(el && getComputedStyle(el).transform !== "none") window.__meleeSawMove = true; const f=el&&el.closest(".battle-field"); if(f && f.classList.contains("is-melee-top")) window.__meleeFieldTopSeen = true;}, 20);');
   await evaluate(`(()=>{window.__aqFloatOverlap=0;if(window.__aqFloatObserver)window.__aqFloatObserver.disconnect();window.__aqFloatObserver=new MutationObserver(()=>{document.querySelectorAll('.battle-arena .unit-sprite').forEach(area=>{const list=Array.from(area.querySelectorAll('.float-text'));for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const rect=el=>{const w=el.offsetWidth,h=el.offsetHeight;return {left:el.offsetLeft-w/2,right:el.offsetLeft+w/2,top:el.offsetTop,bottom:el.offsetTop+h,w:w,h:h};};const a=rect(list[i]),b=rect(list[j]);if(a.w&&b.w&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)window.__aqFloatOverlap++;}});});window.__aqFloatObserver.observe(document.querySelector('#battle-root')||document.body,{childList:true,subtree:true});})()`);
   await click('[data-action="start-battle"]');
   await waitFor('.battle-screen');
@@ -404,9 +404,10 @@ async function main() {
   const legendText = await evaluate('(document.querySelector(".battle-legend")||{}).textContent||""');
   if (!legendText.includes('克制') || !legendText.includes('抵抗') || !legendText.includes('减半')) throw new Error('战斗没有显示伤害类型/克制图例: ' + legendText);
   // 2.5D 对称九宫格：96×102 轨道（1.5× → 144×153），单位宽 144、立绘 153；立绘略大于轨道，允许少量重叠。
-  const battleScaleView = await evaluate(`(()=>{const grid=document.querySelector('.player-field .battle-grid');const cell=document.querySelector('.player-field .battle-cell');const enemyCell=document.querySelector('.enemy-field .battle-cell');const unit=document.querySelector('.player-field .unit');const sprite=document.querySelector('.player-field .unit-sprite');const canvas=document.querySelector('.player-field .battle-canvas');const w=e=>parseFloat(getComputedStyle(e).width);const h=e=>parseFloat(getComputedStyle(e).height);return {scale:getComputedStyle(document.querySelector('.battle-screen')).getPropertyValue('--battle-scale').trim(),gridW:grid.getBoundingClientRect().width,cellW:w(cell),cellH:h(cell),enemyCellW:w(enemyCell),unitW:w(unit),spriteW:w(sprite),canvasW:w(canvas)};})()`);
+  const battleScaleView = await evaluate(`(()=>{const grid=document.querySelector('.player-field .battle-grid');const cell=document.querySelector('.player-field .battle-cell');const enemyCell=document.querySelector('.enemy-field .battle-cell');const unit=document.querySelector('.player-field .unit');const sprite=document.querySelector('.player-field .unit-sprite');const canvas=document.querySelector('.player-field .battle-canvas');const w=e=>parseFloat(getComputedStyle(e).width);const h=e=>parseFloat(getComputedStyle(e).height);return {scale:getComputedStyle(document.querySelector('.battle-screen')).getPropertyValue('--battle-scale').trim(),gridW:grid.getBoundingClientRect().width,cellW:w(cell),cellH:h(cell),enemyCellW:w(enemyCell),unitW:w(unit),spriteW:w(sprite),canvasW:w(canvas),canvasAttrW:canvas.width};})()`);
   if (battleScaleView.scale !== '1.5' || Math.abs(battleScaleView.cellW - 144) > 0.6 || Math.abs(battleScaleView.cellH - 153) > 0.6 || Math.abs(battleScaleView.enemyCellW - 144) > 0.6) throw new Error('2.5D 九宫格对称轨道不对: ' + JSON.stringify(battleScaleView));
   if (Math.abs(battleScaleView.unitW - 144) > 0.6 || Math.abs(battleScaleView.spriteW - 126) > 0.6 || Math.abs(battleScaleView.canvasW - 153) > 0.6) throw new Error('战斗立绘没有按 1.5× 放大: ' + JSON.stringify(battleScaleView));
+  if (battleScaleView.canvasAttrW !== 512) throw new Error('战斗立绘画布没有使用 512 分辨率: ' + JSON.stringify(battleScaleView));
   const battle25d = await evaluate(`(()=>{const q=s=>document.querySelector(s);const wrap=q('.player-field .battle-grid-wrap');const enemyWrap=q('.enemy-field .battle-grid-wrap');return {stage:!!q('.battle-stage'),plane:!!q('.battle-stage-plane'),bg:!!q('.battle-unified-backdrop'),transform:wrap?getComputedStyle(wrap).transform:'',enemyTransform:enemyWrap?getComputedStyle(enemyWrap).transform:''};})()`);
   if (!battle25d.stage || !battle25d.plane || !battle25d.bg) throw new Error('2.5D 战斗舞台或统一背景缺失: ' + JSON.stringify(battle25d));
   if (!/^matrix3d/.test(battle25d.transform) || battle25d.transform !== battle25d.enemyTransform) throw new Error('战斗棋盘没有做左右对称的相平透视: ' + JSON.stringify(battle25d));
@@ -449,7 +450,9 @@ async function main() {
     await screenshot('25-battle-outro.png');
   }
   await waitBattleResult(12000);
-  if (!await evaluate('(()=>{clearInterval(window.__meleeTimer); return !!window.__meleeSawMove;})()')) throw new Error('近战攻击没有出现真正的位移');
+  const meleeProbe = await evaluate('(()=>{clearInterval(window.__meleeTimer); return {move:!!window.__meleeSawMove,top:!!window.__meleeFieldTopSeen};})()');
+  if (!meleeProbe.move) throw new Error('近战攻击没有出现真正的位移');
+  if (!meleeProbe.top) throw new Error('近战突进时没有把施法方棋盘抬到目标之上');
   await sleep(100);
   const floatOverlap = await evaluate('window.__aqFloatOverlap || 0');
   if (floatOverlap > 0) throw new Error('战斗浮字气泡发生重叠: ' + floatOverlap);
