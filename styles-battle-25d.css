@@ -11,8 +11,8 @@
 .battle-arena {
   --b25-tilt: 22deg;
   --b25-perspective: 1000px;
-  --b25-board-scale: 1.1;
-  --b25-field-gap: clamp(36px, 6vw, 104px);
+  --b25-board-scale: 1.3;
+  --b25-field-gap: clamp(90px, 10.5vw, 150px);
 }
 
 .battle-stage {
@@ -76,6 +76,11 @@
 .battle-screen .battle-empty-slot,
 .battle-screen .lane-labels { display: none; }
 
+/* 1.3× 放大后顶部行会压到队伍胶囊；战斗内隐藏队伍标签/BOSS 缎带，
+   让两侧棋盘从同一高度开始。队伍与首领信息在顶栏/战前已展示。 */
+.battle-screen .battle-field .field-label,
+.battle-screen .battle-field .boss-ribbon { display: none; }
+
 /* 宠物站得比原格子更近，允许相邻单位少量重叠（页游的紧凑阵型感）。
    战斗立绘为原来的 1.5×：68px → 102px 基准（1.5× 屏为 153px）。
    单位尺寸在所有断点保持一致；只收缩九宫格轨道和间距。 */
@@ -113,7 +118,10 @@
   .battle-stage-plane { flex-direction: column; gap: 8px; }
 }
 
-@media (max-width: 1120px) {
+@media (min-width: 1320px) and (max-width: 1439px) {
+  .battle-arena { --b25-board-scale: 1.2; --b25-field-gap: clamp(90px, 8.5vw, 120px); }
+}
+@media (max-width: 1319px) {
   .battle-arena { --b25-board-scale: 1.04; --b25-field-gap: clamp(12px, 2vw, 28px); }
   .battle-screen .battle-grid { grid-template-columns: repeat(3, calc(86px * var(--battle-scale))); }
 }
