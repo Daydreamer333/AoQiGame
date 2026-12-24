@@ -78,9 +78,11 @@
     sfxVolume: 0.65,
     storageWarned: false,
     petFilter: 'all',
+    petSort: 'power',
     shopTab: 'items',
     chapter: 0,
-    formationPetPage: 0
+    formationPetPage: 0,
+    codexOpen: false
   };
   let state = null;
   let battle = null;
@@ -91,9 +93,8 @@
 
   const TABS = [
     { key: 'adventure', label: '冒险', glyph: '行', tip: '选择关卡并在战前调整阵型。战斗中按阵型队列自动行动；同路清完后按“下打中、中打上、上打中”转路。' },
-    { key: 'spirits', label: '精灵', glyph: '灵', tip: '点击一只精灵查看技能、面板和成长。升级靠经验，进化只看等级；天赋用金币随机改造，星神在三格槽位中装备。' },
     { key: 'formation', label: '编队', glyph: '阵', tip: '七种阵型各有五个可用格和不同的行动顺序。速度总和只决定谁先手，之后双方按各自队列交替行动。' },
-    { key: 'shop', label: '补给店', glyph: '市', tip: '用金币购买学习力药水和伙伴契约。未选择的初始伙伴也可以在这里签契约加入。' },
+    { key: 'shop', label: '精灵驿站', glyph: '驿', tip: '用金币购买学习力药水和伙伴契约；右上角宠物图鉴可查看全部精灵。' },
     { key: 'stargods', label: '星神馆', glyph: '神', tip: '用金币猎取紫色星神、大星元或无敌星元。每只精灵初始开放 1 个星神槽，Lv.15 和 Lv.25 再各解锁一个；星元可以提升星神等级。' }
   ];
 
@@ -165,7 +166,7 @@
     if (!state) return 'title';
     const start = $('#screen-start');
     if (start && !start.classList.contains('hidden')) return 'title';
-    const byTab = { adventure: 'adventure', spirits: 'spirits', formation: 'formation', shop: 'shop', stargods: 'stargods' };
+    const byTab = { adventure: 'adventure', formation: 'formation', shop: 'shop', stargods: 'stargods' };
     return byTab[ui.tab] || 'adventure';
   }
 
@@ -429,9 +430,8 @@
   function renderView() {
     const view = $('#view');
     let html;
-    if (ui.tab === 'spirits') html = renderSpirits();
-    else if (ui.tab === 'formation') html = renderFormation();
-    else if (ui.tab === 'shop') html = renderShop();
+    if (ui.tab === 'formation') html = renderFormation();
+    else if (ui.tab === 'shop') html = ui.codexOpen ? renderSpirits() : renderShop();
     else if (ui.tab === 'stargods') html = renderStarGods();
     else { ui.tab = 'adventure'; html = renderAdventure(); }
     view.innerHTML = html;
@@ -531,7 +531,7 @@
     for (const sid of Object.keys(AQ.STAGE_PET_UNLOCKS)) {
       if (AQ.STAGE_PET_UNLOCKS[sid].petId === petId) return '首通第 ' + sid + ' 关后加入';
     }
-    if (AQ.SHOP_ITEMS.some(item => item.kind === 'pet' && item.petId === petId)) return '可在补给店签约';
+    if (AQ.SHOP_ITEMS.some(item => item.kind === 'pet' && item.petId === petId)) return '可在精灵驿站签约';
     return '尚未相遇';
   }
 
@@ -540,11 +540,25 @@
     { key: 'fire', label: '火' }, { key: 'water', label: '水' }, { key: 'grass', label: '草' },
     { key: 'light', label: '光' }, { key: 'dark', label: '暗' }
   ];
+  const PET_SORTS = [
+    { key: 'power', label: '极限战力' }, { key: 'rarity', label: '稀有度' }
+  ];
 
   function petMatchesFilter(petId) {
     if (ui.petFilter === 'owned') return !!state.pets[petId];
     if (ui.petFilter === 'all') return true;
     return AQ.PETS[petId].element === ui.petFilter;
+  }
+
+  function spiritOrder(ids) {
+    const sort = ui.petSort === 'rarity' ? 'rarity' : 'power';
+    const rarityRank = petId => AQ.RARITY_ORDER.indexOf(AQ.rarityOf(petId));
+    return ids.slice().sort((a, b) => {
+      const ra = rarityRank(a), rb = rarityRank(b);
+      const pa = AQ.maxPetPower(a), pb = AQ.maxPetPower(b);
+      if (sort === 'rarity') return (rb - ra) || (pb - pa) || a.localeCompare(b);
+      return (pb - pa) || (rb - ra) || a.localeCompare(b);
+    });
   }
 
   function rarityChip(petId) {
@@ -554,12 +568,17 @@
 
   function renderSpirits() {
     const ownedCount = Object.keys(state.pets).length;
-    const shown = AQ.PET_ORDER.filter(petMatchesFilter);
-    let html = pageHead('SPIRITS / 精灵图鉴', '一起长大的伙伴', TOTAL_PETS + ' 只 · 5 属性 · 4 定位',
-      '<div class="head-stat"><span>已相遇</span><b>' + ownedCount + ' <small>/ ' + TOTAL_PETS + '</small></b></div>');
-    html += '<div class="filter-bar">' + PET_FILTERS.map(f =>
+    const lvl = AQ.shopPetLevel(state);
+    const shown = spiritOrder(AQ.PET_ORDER.filter(petMatchesFilter));
+    let html = pageHead('SPIRITS / 宠物图鉴', '宠物图鉴', TOTAL_PETS + ' 只 · 5 属性 · 5 定位',
+      '<div class="codex-head-actions"><div class="head-stat"><span>已拥有</span><b>' + ownedCount + ' <small>/ ' + TOTAL_PETS + '</small></b></div>' +
+      '<button type="button" class="btn btn-small btn-ghost codex-back-btn" data-action="close-codex">返回精灵驿站</button></div>');
+    html += '<div class="filter-bar codex-filter-bar">' + PET_FILTERS.map(f =>
       '<button type="button" class="filter-pill' + (ui.petFilter === f.key ? ' active' : '') + '" data-action="pet-filter" data-filter="' + f.key + '">' + f.label + '</button>'
     ).join('') + '<span class="filter-count">显示 ' + shown.length + ' / ' + TOTAL_PETS + ' 只</span></div>';
+    html += '<div class="codex-sort-bar"><span class="codex-sort-label">排序</span>' + PET_SORTS.map(s =>
+      '<button type="button" class="filter-pill codex-sort-pill' + (ui.petSort === s.key ? ' active' : '') + '" data-action="pet-sort" data-sort="' + s.key + '">' + s.label + '</button>'
+    ).join('') + '</div>';
     html += '<div class="roster-grid">';
     shown.forEach(petId => {
       const def = AQ.PETS[petId];
@@ -571,11 +590,22 @@
             '<span class="pet-level">Lv.' + pet.level + '</span>' + (pet.evolved ? '<span class="pet-evolved-tag">已进化</span>' : '') + '</div>' +
           '<div class="pet-card-main"><div class="pet-name-row"><strong>' + name + '</strong>' + elemChip(def.element) + rarityChip(petId) + '</div>' +
             '<div class="pet-role-line">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + ' <span class="stars-mini talent-mini">天赋·' + AQ.talentTierName(pet) + ' ' + AQ.talentScore(pet) + '</span></div>' +
-            '<div class="pet-power">战力 ' + fmt(AQ.petPower(petId, pet)) + '</div></div>' +
+            '<div class="pet-power">战力 ' + fmt(AQ.petPower(petId, pet)) + ' <small class="pet-max-power">极限 ' + fmt(AQ.maxPetPower(petId)) + '</small></div></div>' +
+          '<span class="pet-card-arrow">→</span>' +
+        '</button>';
+      } else if (AQ.SHOP_ITEMS.some(item => item.kind === 'pet' && item.petId === petId)) {
+        const evolved = !def.noEvolution && lvl >= AQ.EVOLVE_LEVEL;
+        const sample = AQ.newPetState(petId, lvl, { source: 'shop', evolved });
+        html += '<button type="button" class="pet-card is-contract elem-' + def.element + '" data-action="open-shop-pet" data-pet="' + petId + '" data-contract="1">' +
+          '<div class="pet-card-art">' + spriteMarkup(petId, evolved, 'pet-card-canvas') +
+            '<span class="pet-level">可签约</span>' + (evolved ? '<span class="pet-evolved-tag">已进化</span>' : '') + '</div>' +
+          '<div class="pet-card-main"><div class="pet-name-row"><strong>' + AQ.petDisplayName(petId, evolved) + '</strong>' + elemChip(def.element) + rarityChip(petId) + '</div>' +
+            '<div class="pet-role-line">' + AQ.ROLE_LABEL[def.role] + ' · ' + AQ.ATK_LABEL[def.atkType] + ' <span class="stars-mini talent-mini">天赋·' + AQ.talentTierName(sample) + ' ' + AQ.talentScore(sample) + '</span></div>' +
+            '<div class="pet-power">极限战力 ' + fmt(AQ.maxPetPower(petId)) + ' <small class="pet-max-power">签约后 Lv.' + lvl + '</small></div></div>' +
           '<span class="pet-card-arrow">→</span>' +
         '</button>';
       } else {
-        html += '<div class="pet-card is-unknown elem-' + def.element + '">' +
+        html += '<div class="pet-card is-unknown elem-' + def.element + '" data-pet="' + petId + '">' +
           '<div class="pet-card-art">' + spriteMarkup(petId, false, 'pet-card-canvas silhouette') + '<span class="pet-level">？？？</span></div>' +
           '<div class="pet-card-main"><div class="pet-name-row"><strong>未相遇的伙伴</strong>' + rarityChip(petId) + '</div>' +
             '<div class="pet-role-line">' + AQ.ELEMENT_LABEL[def.element] + ' · ' + AQ.ROLE_LABEL[def.role] + '</div>' +
@@ -712,8 +742,11 @@
   }
 
   function renderShop() {
-    let html = pageHead('SUPPLY / 补给店', '把金币换成成长', '学习力药水与伙伴契约。',
-      '<div class="head-stat"><span>零钱</span><b>' + fmt(state.coins) + ' <small>金币</small></b></div>');
+    let html = pageHead('SPIRIT STATION / 精灵驿站', '精灵驿站', '培养材料、伙伴契约与宠物图鉴。',
+      '<div class="station-head-actions">' +
+        '<div class="head-stat"><span>零钱</span><b>' + fmt(state.coins) + ' <small>金币</small></b></div>' +
+        '<button type="button" class="btn btn-small btn-primary station-codex-btn" data-action="open-codex">宠物图鉴</button>' +
+      '</div>');
     const materials = AQ.SHOP_ITEMS.filter(item => item.kind === 'item');
     const contracts = AQ.SHOP_ITEMS.filter(item => item.kind === 'pet' && !state.pets[item.petId]);
     if (ui.shopTab !== 'pets') ui.shopTab = 'items';
@@ -735,7 +768,7 @@
       html += '</div>';
     } else {
       if (!contracts.length) {
-        html += '<div class="empty-state">补给店里已经没有未签约的伙伴了。继续推关和培养吧。</div>';
+        html += '<div class="empty-state">精灵驿站里已经没有未签约的伙伴了。继续推关和培养吧。</div>';
       } else {
         const lvl = AQ.shopPetLevel(state);
         const joinedEvolved = lvl >= AQ.EVOLVE_LEVEL;
@@ -880,7 +913,14 @@
     ui.modal = null;
     renderModal();
     if (back) {
-      ui.modal = back;
+      let next = back, nextReturn = null;
+      if (back.backTo) {
+        next = Object.assign({}, back);
+        nextReturn = next.backTo;
+        delete next.backTo;
+      }
+      ui.modal = next;
+      if (nextReturn) ui.returnModal = nextReturn;
       renderModal();
     }
   }
@@ -1085,6 +1125,12 @@
       headInline = prepHeadInlineHtml(ui.modal.stageId);
       body = prepModalContent(ui.modal.stageId);
       footer = prepActionsHtml(ui.modal.stageId);
+    } else if (ui.modal.type === 'formation') {
+      size = 'modal-xl';
+      kicker = 'FORMATION / 布阵';
+      title = '布阵';
+      body = formationEditorHtml();
+      footer = '<div class="modal-actions prep-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">返回战前准备</button></div>';
     } else if (ui.modal.type === 'pet') {
       size = 'modal-xl';
       const p = state.pets[ui.modal.petId];
@@ -1287,7 +1333,7 @@
       '<div class="prep-deploy-foot">' +
         '<span class="prep-team-count">上阵 <b>' + members.length + '</b> / 5</span>' +
         '<span class="prep-deploy-actions">' +
-          '<button type="button" class="btn btn-small btn-ghost" disabled title="布阵功能暂未开放">布阵</button>' +
+          '<button type="button" class="btn btn-small btn-ghost" data-action="open-formation-modal">布阵</button>' +
           '<button type="button" class="btn btn-small btn-primary" data-action="auto-fill">自动上阵</button>' +
           '<button type="button" class="btn btn-small btn-ghost" data-action="clear-lineup">清空</button>' +
         '</span>' +
@@ -1598,7 +1644,7 @@
       '<button type="button" class="btn btn-xs btn-primary" data-action="pet-action" data-op="apply-plan" data-pet="' + petId + '"' + (learningCap > 0 ? '' : ' disabled') + '>推荐分配</button>' +
       '<button type="button" class="btn btn-xs btn-ghost" data-action="pet-action" data-op="reset-learning" data-pet="' + petId + '">重置</button></div></div>' +
       '<div class="learn-grid">' + learnTiles + '</div>' +
-      (learningCap <= 0 ? '<p class="learn-empty-hint">初始学习力为 0。使用学习力药水（关卡奖励或补给店购买）提升上限后，才能给这只精灵加点。</p>' : '') + '</section>';
+      (learningCap <= 0 ? '<p class="learn-empty-hint">初始学习力为 0。使用学习力药水（关卡奖励或精灵驿站购买）提升上限后，才能给这只精灵加点。</p>' : '') + '</section>';
 
     // 头像面板左侧：三个圆形星神槽，下方紧接技能介绍。
     const starGodOrbs = [0, 1, 2].map(slot => {
@@ -2964,6 +3010,7 @@
     const returningToAdventure = tab === 'adventure' && ui.tab !== 'adventure';
     ui.tab = tab;
     if (returningToAdventure) ui.chapter = defaultChapterId();
+    ui.codexOpen = false;
     ui.returnModal = null;
     if (ui.modal) { ui.modal = null; renderModal(); }
     renderGame();
@@ -3475,6 +3522,12 @@
       case 'open-stage':
         openStageModal(Number(ds.stage));
         break;
+      case 'open-formation-modal':
+        if (ui.modal && ui.modal.type === 'prep') ui.returnModal = { type: 'prep', stageId: ui.modal.stageId };
+        else ui.returnModal = null;
+        openModal({ type: 'formation' });
+        sfx('click');
+        break;
       case 'select-chapter':
         selectChapter(Number(ds.chapter), !!el.closest('.aoki-map'));
         break;
@@ -3517,6 +3570,7 @@
       case 'open-pet':
         if (state.pets[ds.pet]) {
           if (ui.modal && ui.modal.type === 'prep') ui.returnModal = { type: 'prep', stageId: ui.modal.stageId };
+          else if (ui.modal && ui.modal.type === 'formation') ui.returnModal = { type: 'formation', backTo: ui.returnModal || null };
           else if (!ui.modal) ui.returnModal = null;
           openModal({ type: 'pet', petId: ds.pet });
           sfx('click');
@@ -3604,6 +3658,23 @@
       case 'pet-filter':
         ui.petFilter = ds.filter || 'all';
         renderGame();
+        sfx('click');
+        break;
+      case 'pet-sort':
+        ui.petSort = ds.sort === 'rarity' ? 'rarity' : 'power';
+        renderGame();
+        sfx('click');
+        break;
+      case 'open-codex':
+        ui.codexOpen = true;
+        renderGame();
+        window.scrollTo(0, 0);
+        sfx('click');
+        break;
+      case 'close-codex':
+        ui.codexOpen = false;
+        renderGame();
+        window.scrollTo(0, 0);
         sfx('click');
         break;
       case 'shop-tab':

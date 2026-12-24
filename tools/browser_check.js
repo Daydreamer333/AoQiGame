@@ -90,6 +90,14 @@ async function main() {
     if (!result.ok) throw new Error('点击失败 ' + selector + ' (' + result.why + ')');
   }
 
+  async function openStationCodex() {
+    await click('.tab-btn[data-tab="shop"]');
+    await sleep(120);
+    await click('[data-action="open-codex"]');
+    await waitFor('.roster-grid');
+    await sleep(140);
+  }
+
   async function screenshot(name) {
     // 清掉测试快速点击造成的 toast，让截图干净；实际游戏里 toast 会自然消失。
     await evaluate('(()=>{const r=document.querySelector("#toast-root");if(r)r.innerHTML="";})()');
@@ -157,6 +165,10 @@ async function main() {
   const game0 = await save();
   if (game0.starterId !== 'kula' || !game0.pets.kula) throw new Error('新游戏没有创建成功');
   console.log('new game ok, coins=' + game0.coins);
+  const mainTabs = await evaluate('Array.from(document.querySelectorAll(".tab-btn")).map(b=>({key:b.dataset.tab,label:b.querySelector(".tab-label").textContent}))');
+  if (mainTabs.length !== 4 || mainTabs.some(t => t.key === 'spirits') || !mainTabs.some(t => t.key === 'shop' && t.label === '精灵驿站')) {
+    throw new Error('主标签没有合并为「精灵驿站」: ' + JSON.stringify(mainTabs));
+  }
 
   // 冒险页只展示一个章节的关卡；章节书签与地图旗标都能切换章节，主题色随章节变化。
   const initialAdventure = await evaluate(`(()=>{
@@ -273,7 +285,7 @@ async function main() {
       tabs: document.querySelectorAll('.prep-modal .formation-tab').length,
       teamPower: (document.querySelector('.prep-team-power') || {}).innerText || '',
       teamPowerValue: (document.querySelector('.prep-team-power b') || {}).textContent || '',
-      planButton: Array.from(document.querySelectorAll('.prep-deploy-actions button')).some(b => b.textContent.trim() === '布阵'),
+      planButton: !!document.querySelector('.prep-deploy-actions [data-action="open-formation-modal"]'),
       autoFillButton: !!document.querySelector('.prep-deploy-actions [data-action="auto-fill"]'),
       trayMiniButtons: document.querySelectorAll('.prep-modal .tray-mini-btn').length,
       rareRows: document.querySelectorAll('.prep-rare .rare-drop').length,
@@ -351,6 +363,18 @@ async function main() {
   if (!prepInfo.sameCellSize) throw new Error('敌方布阵格子尺寸与我方阵容不一致');
   if (!prepInfo.sameBoardBox) throw new Error('敌方布阵九宫格与我方阵容大小或顶部位置不一致');
   await screenshot('04-prep.png');
+  // 战前准备里的「布阵」打开与编队页同样的弹窗，关闭后回到同一场战前准备。
+  await click('.prep-deploy-actions [data-action="open-formation-modal"]');
+  await waitFor('#modal-root .formation-editor.formation-redesign');
+  await sleep(170);
+  const prepFormationModal = await evaluate(`(()=>{const r=document.querySelector('#modal-root .formation-editor.formation-redesign');return {editor:!!r,left:!!(r&&r.querySelector('.formation-board-pane')),right:!!(r&&r.querySelector('.formation-pet-pane')),pager:!!(r&&r.querySelector('.formation-pet-pager')),back:!!document.querySelector('#modal-root [data-action="close-modal"]')};})()`);
+  if (!prepFormationModal.editor || !prepFormationModal.left || !prepFormationModal.right || !prepFormationModal.pager || !prepFormationModal.back) {
+    throw new Error('战前布阵按钮没有打开完整编队弹窗: ' + JSON.stringify(prepFormationModal));
+  }
+  await click('#modal-root .modal-close');
+  await waitFor('.prep-modal .prep-deploy');
+  await sleep(120);
+  if (!await evaluate('!!document.querySelector(".prep-modal") && !document.querySelector("#modal-root .formation-editor")')) throw new Error('布阵弹窗关闭后没有回到战前准备');
   // 真实拖拽事件：把我方棋盘上的小酷从 5 号格拖到 4 号空格。
   const dragInfo = await evaluate('(()=>{const from=document.querySelector(".prep-deploy .board-cell.occupied[data-drag-pet=\'kula\']");const cell=document.querySelector(".prep-deploy .board-cell.usable.empty[data-drop-slot=\'4\']");if(!from||!cell)return {ok:false,why:"missing"};const dt=new DataTransfer();from.dispatchEvent(new DragEvent("dragstart",{bubbles:true,cancelable:true,dataTransfer:dt}));cell.dispatchEvent(new DragEvent("dragover",{bubbles:true,cancelable:true,dataTransfer:dt}));cell.dispatchEvent(new DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer:dt}));from.dispatchEvent(new DragEvent("dragend",{bubbles:true,dataTransfer:dt}));return {ok:true,placements:JSON.parse(localStorage.getItem("weiguang_xunling_save_v1")).lineup.placements};})()');
   if (!dragInfo.ok || dragInfo.placements['4'] !== 'kula') throw new Error('拖拽布阵没有生效: ' + JSON.stringify(dragInfo));
@@ -502,8 +526,35 @@ async function main() {
   }
 
   // 精灵详情：新天赋、星神槽、学习力药水
-  await click('.tab-btn[data-tab="spirits"]');
-  await sleep(160);
+  await openStationCodex();
+  const codexUi = await evaluate(`(()=>{
+    const A=window.AQ,s=JSON.parse(localStorage.getItem('weiguang_xunling_save_v1'));
+    const cards=Array.from(document.querySelectorAll('.roster-grid .pet-card')).map(c=>({id:c.dataset.pet,contract:c.dataset.contract==='1',text:c.innerText}));
+    const order=cards.map(c=>c.id);
+    const rank=id=>A.RARITY_ORDER.indexOf(A.rarityOf(id));
+    const expected=A.PET_ORDER.slice().sort((a,b)=>A.maxPetPower(b)-A.maxPetPower(a)||rank(b)-rank(a)||a.localeCompare(b));
+    const expectedContracts=A.SHOP_ITEMS.filter(i=>i.kind==='pet'&&!s.pets[i.petId]).map(i=>i.petId).sort();
+    const contractCards=cards.filter(c=>c.contract);
+    const active=document.querySelector('.codex-sort-pill.active');
+    return {count:cards.length,orderOk:order.join(',')===expected.join(','),contractsOk:contractCards.map(c=>c.id).sort().join(',')===expectedContracts.join(','),contractsFull:contractCards.every(c=>c.text.includes('可签约')&&c.text.includes('极限战力')&&!c.text.includes('未相遇')),activeSort:active?active.dataset.sort:'',sortButtons:document.querySelectorAll('.codex-sort-pill').length};
+  })()`);
+  if (codexUi.count !== 80 || !codexUi.orderOk || codexUi.activeSort !== 'power' || codexUi.sortButtons !== 2) throw new Error('宠物图鉴默认排序不是极限战力+稀有度: ' + JSON.stringify(codexUi));
+  if (!codexUi.contractsOk || !codexUi.contractsFull) throw new Error('可签约宠物没有在图鉴中完整显示: ' + JSON.stringify(codexUi));
+  await click('[data-action="pet-sort"][data-sort="rarity"]');
+  await sleep(130);
+  const rarityOrderOk = await evaluate(`(()=>{const A=window.AQ;const order=Array.from(document.querySelectorAll('.roster-grid .pet-card')).map(c=>c.dataset.pet);const rank=id=>A.RARITY_ORDER.indexOf(A.rarityOf(id));const expected=A.PET_ORDER.slice().sort((a,b)=>rank(b)-rank(a)||A.maxPetPower(b)-A.maxPetPower(a)||a.localeCompare(b));return order.join(',')===expected.join(',');})()`);
+  if (!rarityOrderOk) throw new Error('宠物图鉴稀有度排序不生效');
+  await click('[data-action="pet-sort"][data-sort="power"]');
+  await sleep(120);
+  await click('.pet-card.is-contract');
+  await waitFor('.contract-preview');
+  await sleep(120);
+  const contractFromCodex = await evaluate('!!document.querySelector(".contract-preview") && !!document.querySelector(".roster-grid")');
+  if (!contractFromCodex) throw new Error('宠物图鉴点击可签约精灵没有打开契约预览');
+  await click('#modal-root .modal-close');
+  await waitGone('.contract-preview');
+  await waitFor('.roster-grid');
+  await sleep(100);
   const cardTotal = await evaluate('document.querySelectorAll(".roster-grid .pet-card").length');
   if (cardTotal !== 80) throw new Error('精灵图鉴没有展示全部 80 只: ' + cardTotal);
   await click('[data-action="pet-filter"][data-filter="owned"]');
@@ -883,8 +934,7 @@ async function main() {
   if (inventoryUi.cards !== 5 || inventoryUi.unique !== 5 || !inventoryUi.allSame || !inventoryUi.fiveColumns || !inventoryUi.structureOk || inventoryUi.equipped !== 0) throw new Error('星神背包排版或紧凑卡片不符合要求: ' + JSON.stringify(inventoryUi));
   if (!inventoryUi.titles.every(t => t.includes('满级效果：') && t.includes('星神经验：')) || !inventoryUi.titles.some(t => t.includes('400 / 500')) || !inventoryUi.titles.some(t => t.includes('已满级'))) throw new Error('星神悬停信息缺少满级效果或星神经验: ' + JSON.stringify(inventoryUi.titles));
   await screenshot('22-stargod-owned.png');
-  await click('.tab-btn[data-tab="spirits"]');
-  await sleep(140);
+  await openStationCodex();
   await click('.pet-card.owned[data-pet="kula"]');
   await waitFor('.pet-modal-top');
   await sleep(150);
@@ -1069,8 +1119,7 @@ async function main() {
   if (afterBossChapter !== 2) throw new Error('章节 Boss 通关后没有自动跳到下一章: ' + afterBossChapter);
   await click('.chapter-tab[data-chapter="1"]');
   await waitFor('.chapter-block[data-chapter="1"]');
-  await click('.tab-btn[data-tab="spirits"]');
-  await waitFor('.roster-grid');
+  await openStationCodex();
   await click('.tab-btn[data-tab="adventure"]');
   await waitFor('.stage-card');
   const returnedChapter = await evaluate('(()=>{const a=document.querySelector(".chapter-tab.active");return a?Number(a.dataset.chapter):0;})()');

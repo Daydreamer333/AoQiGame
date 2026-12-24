@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Spirit Station (精灵驿站) and its pet codex (宠物图鉴).
+   The station reuses the original shop page; the codex reuses the
+   original roster page, now opened from the station's top-right button.
+   ========================================================================== */
+
+.station-head-actions,
+.codex-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.station-codex-btn { min-height: 42px; padding-left: 18px; padding-right: 18px; }
+.codex-back-btn { min-height: 38px; }
+
+.codex-sort-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 14px;
+}
+.codex-sort-label {
+  margin-right: 2px;
+  color: #8a6740;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.pet-card.is-contract { cursor: pointer; }
+.pet-card.is-contract:hover {
+  transform: translateY(-3px);
+  border-color: #e59a2a;
+  box-shadow: 0 6px 0 #d7a45e, 0 14px 24px rgba(54, 102, 132, 0.2), 0 0 0 3px rgba(255, 224, 130, 0.5), inset 0 2px 0 #fff;
+}
+.pet-card.is-contract .pet-level {
+  border-color: #b46a17;
+  background: linear-gradient(180deg, #ffe486, #ffbf3d);
+  color: #5a2e05;
+}
+.pet-max-power {
+  margin-left: 4px;
+  color: #8a6740;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
