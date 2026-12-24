@@ -40,6 +40,15 @@ const ELEMENT_OVERRIDE = {
   taige: 'dark', shizhong: 'dark'
 };
 
+// 展示定位：龙炎与炼金梦梦这类"稍肉、能打"的精灵归为「平衡」。
+// 数值仍沿用原 line.role 的模板（line.role 会保留到 baseRole，供敌方配队与
+// Boss 对肉盾的减伤判定使用），因此不影响现有战斗数值与关卡配队。
+const ROLE_OVERRIDE = {
+  longyan: 'balance', lianjin: 'balance', kaise: 'balance', luosa: 'balance',
+  akalis: 'balance', xiongmao: 'balance', baoshiniao: 'balance', jibingniao: 'balance',
+  tandan: 'balance', fenyangyang: 'balance'
+};
+
 const VFX_BY_ORIGIN = {
   '火': 'fire', '水': 'water', '草': 'grass', '光': 'light', '暗': 'dark', '电': 'lightning',
   '风': 'wind', '冰': 'ice', '土': 'earth', '武': 'martial', '机械': 'metal', '美食': 'food',
@@ -376,6 +385,7 @@ function buildPet(line, index) {
   if (!rawLine) throw new Error('缺少原始数据: ' + line.id);
   const ops = OPS[line.id];
   if (!ops) throw new Error('缺少技能动作: ' + line.id);
+  const role = ROLE_OVERRIDE[line.id] || line.role;
   const element = ELEMENT_OVERRIDE[line.id] || ELEMENT_BY_ORIGIN[line.originElement] || 'light';
   const vfx = VFX_BY_ORIGIN[line.originElement] || 'normal';
   const rawBaseType = (rawLine.base && rawLine.base.normalType) || '';
@@ -461,7 +471,8 @@ function buildPet(line, index) {
     noEvolution: !evolvedForm,
     element,
     originElement: line.originElement,
-    role: line.role,
+    role: role,
+    baseRole: line.role,
     atkType,
     rarity: 'rare',
     motion,

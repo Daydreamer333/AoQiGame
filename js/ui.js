@@ -79,13 +79,15 @@
     storageWarned: false,
     petFilter: 'all',
     shopTab: 'items',
-    chapter: 0
+    chapter: 0,
+    formationPetPage: 0
   };
   let state = null;
   let battle = null;
   let growthPopup = null;
   let growthQueue = [];
   let dragPayload = null;
+  const FORMATION_PET_PAGE_SIZE = 10;
 
   const TABS = [
     { key: 'adventure', label: '冒险', glyph: '行', tip: '选择关卡并在战前调整阵型。战斗中按阵型队列自动行动；同路清完后按“下打中、中打上、上打中”转路。' },
@@ -631,21 +633,51 @@
       (showCaption === false ? '' : '<p class="board-caption">拖拽布阵，格间互换；点击精灵培养，× 撤下。</p>') + '</div>';
   }
 
-  function trayHtml(compact) {
+  function roleTagHtml(role) {
+    const label = AQ.ROLE_LABEL[role];
+    if (!label) return '';
+    return '<span class="role-tag role-' + role + '" title="定位：' + label + '">' + label + '</span>';
+  }
+
+  function formationPetPageInfo() {
     const placed = new Set(Object.values(state.lineup.placements));
     const formationKey = state.lineup.formation;
     const powerOf = petId => AQ.powerWithFormation(petId, state.pets[petId], formationKey);
-    const owned = Object.keys(state.pets).sort((a, b) => powerOf(b) - powerOf(a));
-    if (!owned.length) return '<p class="empty-tray">还没有精灵。</p>';
-    return '<div class="tray-list">' + owned.map(petId => {
+    const owned = Object.keys(state.pets).sort((a, b) => {
+      const ap = placed.has(a) ? 1 : 0, bp = placed.has(b) ? 1 : 0;
+      if (ap !== bp) return bp - ap;
+      return powerOf(b) - powerOf(a);
+    });
+    const pages = Math.max(1, Math.ceil(owned.length / FORMATION_PET_PAGE_SIZE));
+    const page = Math.min(Math.max(0, ui.formationPetPage || 0), pages - 1);
+    ui.formationPetPage = page;
+    return { placed, owned, powerOf, pages, page };
+  }
+
+  function formationPetPagerHtml(info) {
+    if (!info.owned.length) return '';
+    return '<div class="formation-pet-pager">' +
+      '<button type="button" class="formation-page-btn" data-action="formation-pet-page" data-page="' + (info.page - 1) + '" aria-label="上一页"' + (info.page <= 0 ? ' disabled' : '') + '>‹</button>' +
+      '<span class="formation-page-info">' + (info.page + 1) + ' / ' + info.pages + '</span>' +
+      '<button type="button" class="formation-page-btn" data-action="formation-pet-page" data-page="' + (info.page + 1) + '" aria-label="下一页"' + (info.page >= info.pages - 1 ? ' disabled' : '') + '>›</button>' +
+    '</div>';
+  }
+
+  function trayHtml(compact) {
+    const info = formationPetPageInfo();
+    if (!info.owned.length) return '<p class="empty-tray">还没有精灵。</p>';
+    const start = info.page * FORMATION_PET_PAGE_SIZE;
+    const shown = info.owned.slice(start, start + FORMATION_PET_PAGE_SIZE);
+    return '<div class="tray-list">' + shown.map(petId => {
       const p = state.pets[petId];
-      const inTeam = placed.has(petId);
-      const trayPower = powerOf(petId);
-      return '<div class="tray-pet' + (inTeam ? ' is-placed' : '') + '" data-action="open-pet" data-pet="' + petId + '" data-drag-pet="' + petId + '" data-power="' + trayPower + '" draggable="true"' +
+      const inTeam = info.placed.has(petId);
+      const trayPower = info.powerOf(petId);
+      const def = AQ.PETS[petId] || {};
+      return '<div class="tray-pet' + (inTeam ? ' is-placed' : '') + '" data-action="open-pet" data-pet="' + petId + '" data-drag-pet="' + petId + '" data-power="' + trayPower + '" data-status="' + (inTeam ? 'placed' : 'bench') + '" draggable="true"' +
         ' title="点击打开培养 · 拖到棋盘格上阵">' + spriteMarkup(petId, p.evolved, 'tray-canvas') +
-        '<span class="tray-info"><b>' + AQ.petDisplayName(petId, p.evolved) + '</b><small>Lv.' + p.level + ' · 战' + fmt(trayPower) + (inTeam ? ' · 已上阵' : '') + '</small></span>' +
+        '<span class="tray-info"><span class="tray-name-row"><b>' + AQ.petDisplayName(petId, p.evolved) + '</b>' + roleTagHtml(def.role) + '</span><small>Lv.' + p.level + ' · 战' + fmt(trayPower) + (inTeam ? ' · 已上阵' : '') + '</small></span>' +
         (compact ? '' : '<button type="button" class="tray-mini-btn" data-action="place-pet" data-pet="' + petId + '">' + (inTeam ? '撤下' : '上阵') + '</button>') + '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + formationPetPagerHtml(info);
   }
 
   function formationEditorHtml() {
@@ -655,7 +687,10 @@
         '<section class="formation-board-pane" aria-label="阵型与布阵">' +
           '<div class="formation-topline">' +
             '<div class="formation-title"><h3>阵型</h3><span class="formation-current">' + f.name + ' · ' + f.effectText + '</span></div>' +
-            '<div class="formation-team-power"><span>战力</span><b>' + fmt(AQ.lineupPower(state)) + '</b></div>' +
+            '<div class="formation-power-group">' +
+              '<div class="formation-speed"><span>全员速度</span><b>' + fmt(teamSpeedTotal()) + '</b></div>' +
+              '<div class="formation-team-power"><span>战力</span><b>' + fmt(AQ.lineupPower(state)) + '</b></div>' +
+            '</div>' +
           '</div>' +
           formationPillsHtml() +
           '<div class="formation-board-area">' + boardHtml(false) + '</div>' +
@@ -3446,6 +3481,16 @@
       case 'formation':
         setFormationAction(ds.formation);
         break;
+      case 'formation-pet-page': {
+        const total = Math.max(1, Math.ceil(Object.keys(state.pets).length / FORMATION_PET_PAGE_SIZE));
+        const page = Number(ds.page);
+        if (Number.isInteger(page) && page >= 0 && page < total) {
+          ui.formationPetPage = page;
+          renderView();
+          sfx('click');
+        }
+        break;
+      }
       case 'remove-slot':
         removeSlotAction(Number(ds.slot));
         break;

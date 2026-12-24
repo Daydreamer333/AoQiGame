@@ -581,21 +581,45 @@ async function main() {
     const boardPane=root.querySelector('.formation-board-pane');
     const petPane=root.querySelector('.formation-pet-pane');
     const tray=petPane.querySelector('.tray-list');
+    const cards=Array.from(root.querySelectorAll('.formation-pet-pane .tray-pet'));
     const power=root.querySelector('.formation-team-power');
+    const speed=root.querySelector('.formation-speed');
     const pills=root.querySelector('.formation-pills');
     const br=boardPane.getBoundingClientRect(),pr=petPane.getBoundingClientRect();
     const pw=power.getBoundingClientRect(),pl=pills.getBoundingClientRect();
-    const powers=Array.from(root.querySelectorAll('.formation-pet-pane .tray-pet')).map(el=>Number(el.dataset.power));
+    const sr=speed.getBoundingClientRect();
+    const items=cards.map(el=>({power:Number(el.dataset.power),status:el.dataset.status}));
+    let sortOk=true,seenBench=false,lastPlaced=Infinity,lastBench=Infinity;
+    for(const it of items){
+      if(it.status==='placed'){ if(seenBench||it.power>lastPlaced) sortOk=false; lastPlaced=it.power; }
+      else { seenBench=true; if(it.power>lastBench) sortOk=false; lastBench=it.power; }
+    }
+    const domState=JSON.parse(localStorage.getItem('weiguang_xunling_save_v1'));
+    const speedValue=window.AQ.lineupMembers(domState).reduce((sum,m)=>sum+window.AQ.computeStats(m.petId,m).spd,0);
+    const pager=root.querySelector('.formation-pet-pager');
+    const pagerButtons=pager?Array.from(pager.querySelectorAll('button')):[];
+    const roleTags=cards.map(el=>{const t=el.querySelector('.role-tag');return t?t.textContent:'';});
     const text=root.innerText;
     return {
       redesign:true,
       select:view.querySelectorAll('select').length,
       leftRight:br.right<=pr.left+1&&Math.abs(br.top-pr.top)<2,
       powerTopRight:pw.bottom<=pl.top+1&&pw.right>=pl.right-1,
-      powersSorted:powers.every((n,i)=>i===0||powers[i-1]>=n),
+      sorted:sortOk,
+      speedLeft:sr.right<=pw.left+1,
+      speedSmaller:parseFloat(getComputedStyle(speed.querySelector('b')).fontSize)<parseFloat(getComputedStyle(power.querySelector('b')).fontSize),
+      speedText:speed.textContent,
+      speedExpected:speedValue,
+      pagerButtons:pagerButtons.length,
+      pagerInfo:pager?pager.querySelector('.formation-page-info').textContent.trim():'',
+      pagerDisabled:pagerButtons.length===2&&pagerButtons.every(b=>b.disabled),
       myPets:text.includes('我的精灵'),
-      oldText:text.includes('可用精灵')||text.includes('当前队伍')||text.includes('全员速度')||text.includes('先布阵，再开打')||text.includes('每个阵型开放五格，可用格与队列不同。'),
+      oldText:text.includes('可用精灵')||text.includes('当前队伍')||text.includes('先布阵，再开打')||text.includes('每个阵型开放五格，可用格与队列不同。'),
+      roleTags:roleTags,
+      roleLabelsOk:roleTags.length>0&&roleTags.every(t=>['输出','辅助','平衡','肉盾','控制'].includes(t)),
+      balanceLabel:window.AQ.ROLE_LABEL.balance,
       overflowY:getComputedStyle(tray).overflowY,
+      trayFits:tray.scrollHeight<=tray.clientHeight+2,
       tipbarHidden:document.querySelector('#tipbar').classList.contains('hidden')
     };
   })()`);
@@ -603,11 +627,23 @@ async function main() {
   if (formationView.select !== 0) throw new Error('编队页仍有下拉框');
   if (!formationView.leftRight) throw new Error('编队页不是左阵右精灵: ' + JSON.stringify(formationView));
   if (!formationView.powerTopRight) throw new Error('编队战力没有放在阵型上方右上角: ' + JSON.stringify(formationView));
-  if (!formationView.powersSorted) throw new Error('我的精灵没有按战力从高到低排序: ' + JSON.stringify(formationView));
+  if (!formationView.sorted) throw new Error('我的精灵没有先排上阵精灵、再按战力排序: ' + JSON.stringify(formationView));
+  if (!formationView.speedLeft || !formationView.speedSmaller) throw new Error('战力左侧没有较小的全员速度: ' + JSON.stringify(formationView));
+  if (formationView.speedExpected !== Number(formationView.speedText.replace(/[^0-9]/g,''))) throw new Error('全员速度数值不对: ' + JSON.stringify(formationView));
+  if (formationView.pagerButtons !== 2 || !formationView.pagerInfo || !formationView.pagerDisabled) throw new Error('我的精灵分页控件不对: ' + JSON.stringify(formationView));
+  if (!formationView.roleLabelsOk || formationView.balanceLabel !== '平衡') throw new Error('我的精灵没有显示定位或缺少“平衡”: ' + JSON.stringify(formationView));
   if (!formationView.myPets || formationView.oldText) throw new Error('编队页旧提示/旧标题未移除: ' + JSON.stringify(formationView));
-  if (formationView.overflowY !== 'auto') throw new Error('我的精灵列表不可滚动: ' + JSON.stringify(formationView));
+  if (formationView.overflowY !== 'hidden' || !formationView.trayFits) throw new Error('我的精灵列表仍可滚动或本页放不下: ' + JSON.stringify(formationView));
   if (!formationView.tipbarHidden) throw new Error('编队页底部 TIP 提示仍然显示');
   await screenshot('11-formation.png');
+  const formationPetName = await evaluate('document.querySelector(".formation-pet-pane .tray-pet .tray-info b").textContent');
+  await click('.formation-pet-pane .tray-pet .tray-info');
+  await waitFor('.pet-modal-top');
+  await sleep(150);
+  const formationPetModalName = await evaluate('document.querySelector(".pet-big-name").textContent');
+  if (!formationPetModalName.includes(formationPetName)) throw new Error('点击我的精灵没有进入培养详情: ' + formationPetName + ' / ' + formationPetModalName);
+  await click('[data-action="close-modal"]');
+  await sleep(120);
   await click('.tab-btn[data-tab="shop"]');
   await waitFor('.subtab-row');
   await sleep(160);

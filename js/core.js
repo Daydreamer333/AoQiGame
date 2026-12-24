@@ -24,7 +24,7 @@
     mdef: '魔防', satk: '超攻', sdef: '超防', spd: '速度'
   };
   const ELEMENT_LABEL = { fire: '火', water: '水', grass: '草', light: '光', dark: '暗' };
-  const ROLE_LABEL = { attacker: '输出', tank: '肉盾', support: '辅助', control: '控制' };
+  const ROLE_LABEL = { attacker: '输出', tank: '肉盾', support: '辅助', control: '控制', balance: '平衡' };
   const ATK_LABEL = { patk: '物攻', matk: '魔攻' };
   const ELEMENT_BEATS = {
     fire: ['grass'],
@@ -386,6 +386,7 @@
         originElement: spec.originElement,
         specialty: spec.specialty || '',
         role: spec.role,
+        baseRole: spec.baseRole || spec.role,
         atkType: spec.atkType,
         rarity: spec.rarity || 'common',
         motion: spec.motion || 'melee',
@@ -443,9 +444,10 @@
   function starGodLoadoutFor(petId, count, level) {
     const def = PETS[petId];
     if (!def) return [];
+    const role = def.baseRole || def.role;
     let ids;
-    if (def.role === 'tank') ids = ['longlife', 'immortalshield', 'taboo'];
-    else if (def.role === 'support') ids = ['starmoon', 'magicemp', 'longlife'];
+    if (role === 'tank') ids = ['longlife', 'immortalshield', 'taboo'];
+    else if (role === 'support') ids = ['starmoon', 'magicemp', 'longlife'];
     else if (def.atkType === 'matk') ids = ['magicemp', 'starmoon', 'longlife'];
     else ids = ['warsaint', 'starmoon', 'longlife'];
     return ids.slice(0, clamp(Math.floor(count) || 0, 0, 3)).map(id => ({
@@ -659,11 +661,12 @@
     const recs = new Array(24).fill(MAX_LEVEL_EVOLVED);
     const formationCycle = ['pdef', 'phys', 'mage', 'super', 'crit', 'dodge'];
     const pool = PET_ORDER.filter(id => !STARTERS.includes(id));
+    const roleKey = id => PETS[id].baseRole || PETS[id].role;
     const rolePool = {
-      attacker: pool.filter(id => PETS[id].role === 'attacker'),
-      tank: pool.filter(id => PETS[id].role === 'tank'),
-      support: pool.filter(id => PETS[id].role === 'support'),
-      control: pool.filter(id => PETS[id].role === 'control')
+      attacker: pool.filter(id => roleKey(id) === 'attacker'),
+      tank: pool.filter(id => roleKey(id) === 'tank'),
+      support: pool.filter(id => roleKey(id) === 'support'),
+      control: pool.filter(id => roleKey(id) === 'control')
     };
     function pick(poolArr, start, count) {
       const out = [];
@@ -1094,6 +1097,7 @@
       specialty: def.specialty || '',
       tags: (form.tags || []).slice(),
       role: def.role,
+      baseRole: def.baseRole || def.role,
       atkType: def.atkType,
       motion: def.motion || 'melee',
       vfx: def.vfx || 'normal',
@@ -1745,7 +1749,7 @@
         if (kind === 'super' && pf.superTakenMult) dmg *= pf.superTakenMult;
         if (kind === 'super' && source.isBoss) {
           dmg *= source.superMult == null ? BOSS_SUPER_MULT : source.superMult;
-          if (target.role === 'tank') dmg *= BOSS_SUPER_TANK_MULT;
+          if ((target.baseRole || target.role) === 'tank') dmg *= BOSS_SUPER_TANK_MULT;
         }
         if (spec.bonusIfTarget && condOk(spec.bonusIfTarget, source, target)) dmg *= spec.bonusIfTarget.mult || 1;
       }
