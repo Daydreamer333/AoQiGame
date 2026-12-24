@@ -7,6 +7,16 @@
 /* 近战突进时，施法方的整块棋盘抬到另一侧之上，不再“钻到”目标背后。 */
 .battle-field.is-melee-top { z-index: 30; }
 
+/* 所有攻击/受击/眩晕/闪避的位移和旋转都只作用于立绘，血条与文字保持不动。 */
+.unit.is-attacking { animation: none; }
+.unit.is-hit { animation: none; }
+.unit.is-dodging { animation: none; }
+.unit.is-stunned { animation: none; }
+.unit.is-attacking .unit-sprite { animation-name: lunge; animation-duration: inherit; animation-timing-function: ease; }
+.unit.is-hit .unit-sprite { animation-name: hitShake; animation-duration: inherit; animation-timing-function: linear; }
+.unit.is-dodging .unit-sprite { animation-name: dodgeShift; animation-duration: inherit; animation-timing-function: ease; }
+.unit.is-stunned .unit-sprite { animation-name: stunWobble; animation-duration: inherit; animation-timing-function: ease; }
+
 /* ---------- 远程弹道轨迹 ---------- */
 .fx-projectile.is-arc { animation-name: fxProjArc; animation-timing-function: linear; }
 @keyframes fxProjArc {

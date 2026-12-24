@@ -2161,11 +2161,12 @@
     fxAppend(el, dur);
   }
 
-  function meleeStyleFor(pet, isSuper, index) {
+  function meleeStyleFor(pet, isSuper) {
     const styles = ['lunge', 'spin', 'leap', 'blink'];
-    return styles[(AQ.hashSeed((pet && pet.id) || '') + index * 3 + (isSuper ? 1 : 0)) % styles.length];
+    const base = AQ.hashSeed((pet && pet.id) || '');
+    return styles[(base + (isSuper ? 1 : 0)) % styles.length];
   }
-  function rangedStyleFor(pet, isSuper, index) {
+  function rangedStyleFor(pet, isSuper) {
     const vfx = (pet && pet.vfx) || 'normal';
     const pool = {
       fire: ['arc'], earth: ['arc'], food: ['arc'], dragon: ['arc'],
@@ -2174,12 +2175,13 @@
       light: ['beam'], psychic: ['beam'], dark: ['orb'], normal: ['orb']
     };
     const list = pool[vfx] || ['arc', 'zigzag', 'volley', 'beam'];
-    return list[(AQ.hashSeed((pet && pet.id) || '') + index + (isSuper ? 1 : 0)) % list.length];
+    return list[(AQ.hashSeed((pet && pet.id) || '') + (isSuper ? 1 : 0)) % list.length];
   }
   function startRangedPose(actorId, style, isSuper) {
     const card = findUnitEl(actorId);
     if (!card) return;
-    if (typeof card.animate !== 'function') {
+    const sprite = card.querySelector('.unit-sprite') || card;
+    if (typeof sprite.animate !== 'function') {
       animateUnit(actorId, 'is-attacking', fxScaled(isSuper ? 560 : 320));
       return;
     }
@@ -2224,7 +2226,7 @@
         { transform: 'translate(0px, 0px) scale(1)' }
       ];
     }
-    card.animate(frames, { duration: dur, easing: 'ease-in-out' });
+    sprite.animate(frames, { duration: dur, easing: 'ease-in-out' });
   }
 
   // 近战：Web Animations 把单位卡移动到目标身边；四套动作由角色/回合轮换。
@@ -2233,23 +2235,31 @@
     const targetCard = findUnitEl(targetId);
     if (!card || !targetCard) return false;
     style = style || 'lunge';
+    const sprite = card.querySelector('.unit-sprite') || card;
+    const targetSprite = targetCard.querySelector('.unit-sprite') || targetCard;
     const field = card.closest('.battle-field');
     if (field) field.classList.add('is-melee-top');
-    if (typeof card.animate !== 'function') {
+    if (typeof sprite.animate !== 'function') {
       const dur = fxScaled(timing.approach + timing.pause + timing.windup + timing.strike + timing.hold + timing.return);
       animateUnit(actorId, 'is-attacking', dur);
       window.setTimeout(() => { if (field) field.classList.remove('is-melee-top'); }, dur + 90);
       return false;
     }
-    const ar = card.getBoundingClientRect();
-    const tr = targetCard.getBoundingClientRect();
-    const ax = ar.left + ar.width / 2, ay = ar.top + ar.height * 0.4;
-    const tx = tr.left + tr.width / 2, ty = tr.top + tr.height * 0.4;
+    // 用未受 CSS 透视/缩放影响的布局坐标算位移：在 2.5D 舞台里
+    // getBoundingClientRect 是屏幕透视后的盒子，直接拿来当本地 translate 会多走 1.1×。
+    function layoutPoint(el) {
+      let x = 0, y = 0, n = el;
+      while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 };
+    }
+    const ap = layoutPoint(sprite), tp = layoutPoint(targetSprite);
+    const ax = ap.x, ay = ap.y;
+    const tx = tp.x, ty = tp.y;
     const dir = tx >= ax ? 1 : -1;
-    // 停在目标面前的距离跟随棋盘缩放后的单位宽度（旧 88px 单位时约 72px）。
-    const standoff = Math.max(36, ar.width * 0.82);
+    // 停在目标面前的距离跟随立绘本地宽度（透视之前）。
+    const standoff = Math.max(36, sprite.offsetWidth * 0.82);
     const dx = tx - ax - dir * standoff;
-    const dy = ty - ay - 4;
+    const dy = ty - ay;
     const a = fxScaled(timing.approach);
     const p = fxScaled(timing.pause);
     const w = fxScaled(timing.windup);
@@ -2316,7 +2326,7 @@
         move(0, 0, 0, 1)
       ];
     }
-    const anim = card.animate(frames, { duration: total, easing: 'linear', fill: 'none' });
+    const anim = sprite.animate(frames, { duration: total, easing: 'linear', fill: 'none' });
     const clean = () => {
       card.classList.remove('is-melee-moving');
       if (field) field.classList.remove('is-melee-top');
@@ -2534,8 +2544,8 @@
     const primaryHit = hitFx[0] || null;
     const motion = pet.motion || 'melee';
     const melee = !!primaryHit && motion === 'melee';
-    const meleeStyle = melee ? meleeStyleFor(pet, isSuper, index) : '';
-    const rangedStyle = melee ? '' : rangedStyleFor(pet, isSuper, index);
+    const meleeStyle = melee ? meleeStyleFor(pet, isSuper) : '';
+    const rangedStyle = melee ? '' : rangedStyleFor(pet, isSuper);
 
     let meleeTiming = null;
     if (melee) {
