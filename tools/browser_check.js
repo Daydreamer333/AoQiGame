@@ -574,6 +574,40 @@ async function main() {
   await click('.tab-btn[data-tab="formation"]');
   await sleep(160);
   await screenshot('11-formation.png');
+  const formationView = await evaluate(`(()=>{
+    const view=document.querySelector('#view');
+    const root=view.querySelector('.formation-editor.formation-redesign');
+    if(!root)return {redesign:false};
+    const boardPane=root.querySelector('.formation-board-pane');
+    const petPane=root.querySelector('.formation-pet-pane');
+    const tray=petPane.querySelector('.tray-list');
+    const power=root.querySelector('.formation-team-power');
+    const pills=root.querySelector('.formation-pills');
+    const br=boardPane.getBoundingClientRect(),pr=petPane.getBoundingClientRect();
+    const pw=power.getBoundingClientRect(),pl=pills.getBoundingClientRect();
+    const powers=Array.from(root.querySelectorAll('.formation-pet-pane .tray-pet')).map(el=>Number(el.dataset.power));
+    const text=root.innerText;
+    return {
+      redesign:true,
+      select:view.querySelectorAll('select').length,
+      leftRight:br.right<=pr.left+1&&Math.abs(br.top-pr.top)<2,
+      powerTopRight:pw.bottom<=pl.top+1&&pw.right>=pl.right-1,
+      powersSorted:powers.every((n,i)=>i===0||powers[i-1]>=n),
+      myPets:text.includes('我的精灵'),
+      oldText:text.includes('可用精灵')||text.includes('当前队伍')||text.includes('全员速度')||text.includes('先布阵，再开打')||text.includes('每个阵型开放五格，可用格与队列不同。'),
+      overflowY:getComputedStyle(tray).overflowY,
+      tipbarHidden:document.querySelector('#tipbar').classList.contains('hidden')
+    };
+  })()`);
+  if (!formationView.redesign) throw new Error('编队页没有使用新版左右布局');
+  if (formationView.select !== 0) throw new Error('编队页仍有下拉框');
+  if (!formationView.leftRight) throw new Error('编队页不是左阵右精灵: ' + JSON.stringify(formationView));
+  if (!formationView.powerTopRight) throw new Error('编队战力没有放在阵型上方右上角: ' + JSON.stringify(formationView));
+  if (!formationView.powersSorted) throw new Error('我的精灵没有按战力从高到低排序: ' + JSON.stringify(formationView));
+  if (!formationView.myPets || formationView.oldText) throw new Error('编队页旧提示/旧标题未移除: ' + JSON.stringify(formationView));
+  if (formationView.overflowY !== 'auto') throw new Error('我的精灵列表不可滚动: ' + JSON.stringify(formationView));
+  if (!formationView.tipbarHidden) throw new Error('编队页底部 TIP 提示仍然显示');
+  await screenshot('11-formation.png');
   await click('.tab-btn[data-tab="shop"]');
   await waitFor('.subtab-row');
   await sleep(160);

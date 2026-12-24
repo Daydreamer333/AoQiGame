@@ -435,7 +435,14 @@
     view.innerHTML = html;
     paintSprites(view);
     const tab = TABS.find(t => t.key === ui.tab) || TABS[0];
-    $('#tipbar').innerHTML = '<span class="tip-glyph">TIP</span><span>' + tab.tip + '</span>';
+    const tipbar = $('#tipbar');
+    if (ui.tab === 'formation') {
+      tipbar.innerHTML = '';
+      tipbar.classList.add('hidden');
+      return;
+    }
+    tipbar.classList.remove('hidden');
+    tipbar.innerHTML = '<span class="tip-glyph">TIP</span><span>' + tab.tip + '</span>';
   }
 
   function renderGame() {
@@ -626,44 +633,47 @@
 
   function trayHtml(compact) {
     const placed = new Set(Object.values(state.lineup.placements));
-    const owned = Object.keys(state.pets).sort((a, b) => AQ.petPower(b, state.pets[b]) - AQ.petPower(a, state.pets[a]));
+    const formationKey = state.lineup.formation;
+    const powerOf = petId => AQ.powerWithFormation(petId, state.pets[petId], formationKey);
+    const owned = Object.keys(state.pets).sort((a, b) => powerOf(b) - powerOf(a));
     if (!owned.length) return '<p class="empty-tray">还没有精灵。</p>';
     return '<div class="tray-list">' + owned.map(petId => {
       const p = state.pets[petId];
       const inTeam = placed.has(petId);
-      const trayPower = AQ.petPower(petId, p);
-      return '<div class="tray-pet' + (inTeam ? ' is-placed' : '') + '" data-action="open-pet" data-pet="' + petId + '" data-drag-pet="' + petId + '" draggable="true"' +
+      const trayPower = powerOf(petId);
+      return '<div class="tray-pet' + (inTeam ? ' is-placed' : '') + '" data-action="open-pet" data-pet="' + petId + '" data-drag-pet="' + petId + '" data-power="' + trayPower + '" draggable="true"' +
         ' title="点击打开培养 · 拖到棋盘格上阵">' + spriteMarkup(petId, p.evolved, 'tray-canvas') +
         '<span class="tray-info"><b>' + AQ.petDisplayName(petId, p.evolved) + '</b><small>Lv.' + p.level + ' · 战' + fmt(trayPower) + (inTeam ? ' · 已上阵' : '') + '</small></span>' +
         (compact ? '' : '<button type="button" class="tray-mini-btn" data-action="place-pet" data-pet="' + petId + '">' + (inTeam ? '撤下' : '上阵') + '</button>') + '</div>';
     }).join('') + '</div>';
   }
 
-  function lineupSummaryHtml() {
-    const members = AQ.lineupMembers(state);
-    return '<div class="lineup-summary">' +
-      '<div class="summary-title"><span>当前队伍</span><b>' + members.length + ' / 5</b></div>' +
-      '<div class="summary-row is-power"><span>队伍战力 <small>含阵型</small></span><b>' + fmt(AQ.lineupPower(state)) + '</b></div>' +
-      '<div class="summary-row"><span>全员速度合计</span><b>' + fmt(teamSpeedTotal()) + '</b></div>' +
-      '<div class="summary-actions"><button type="button" class="btn btn-small btn-primary" data-action="auto-fill">自动上阵</button>' +
-      '<button type="button" class="btn btn-small btn-ghost" data-action="clear-lineup">清空</button></div>' +
-    '</div>';
-  }
-
   function formationEditorHtml() {
-    return '<div class="formation-editor">' +
-      '<div class="editor-block"><div class="section-mini-head"><h3>选择阵型</h3><span>' + currentFormation().name + ' · ' + currentFormation().effectText + '</span></div>' +
-      formationPillsHtml() + '</div>' +
-      '<div class="editor-grid"><div class="editor-board">' + boardHtml() + '</div><aside class="editor-side">' + lineupSummaryHtml() + '</aside></div>' +
-      '<div class="tray-box"><div class="section-mini-head"><h3>可用精灵</h3><span>点击精灵培养 · 拖到格子上阵 · 格间拖动互换</span></div>' + trayHtml() + '</div>' +
+    const f = currentFormation();
+    return '<div class="formation-editor formation-redesign">' +
+      '<div class="formation-layout">' +
+        '<section class="formation-board-pane" aria-label="阵型与布阵">' +
+          '<div class="formation-topline">' +
+            '<div class="formation-title"><h3>阵型</h3><span class="formation-current">' + f.name + ' · ' + f.effectText + '</span></div>' +
+            '<div class="formation-team-power"><span>战力</span><b>' + fmt(AQ.lineupPower(state)) + '</b></div>' +
+          '</div>' +
+          formationPillsHtml() +
+          '<div class="formation-board-area">' + boardHtml(false) + '</div>' +
+          '<div class="formation-board-actions">' +
+            '<button type="button" class="btn btn-small btn-primary" data-action="auto-fill">自动上阵</button>' +
+            '<button type="button" class="btn btn-small btn-ghost" data-action="clear-lineup">清空</button>' +
+          '</div>' +
+        '</section>' +
+        '<aside class="formation-pet-pane" aria-label="我的精灵">' +
+          '<div class="section-mini-head"><h3>我的精灵</h3><span>' + Object.keys(state.pets).length + ' 只</span></div>' +
+          trayHtml() +
+        '</aside>' +
+      '</div>' +
     '</div>';
   }
 
   function renderFormation() {
-    return pageHead('FORMATION / 编队', '先布阵，再开打', '每个阵型开放五格，可用格与队列不同。',
-      '<div class="head-stat"><span>全员速度</span><b>' + fmt(teamSpeedTotal()) + '</b></div>') +
-      formationEditorHtml() +
-      '<div class="note-strip"><span>1–3 前排，4–6 中排，7–9 后排。点击精灵可培养。</span></div>';
+    return formationEditorHtml();
   }
 
   function renderShop() {
