@@ -3183,12 +3183,8 @@
   }
 
   function makeAutoEvolutionPopup(petId, beforeLevel, afterLevel) {
-    const levelText = beforeLevel && afterLevel && beforeLevel !== afterLevel
-      ? 'Lv.' + beforeLevel + ' → Lv.' + afterLevel
-      : 'Lv.' + afterLevel;
     return {
-      kind: 'evolve', kicker: 'EVOLUTION', title: '自动进化！', petId, wide: true,
-      subtitle: levelText + ' · 达到 Lv.' + AQ.EVOLVE_LEVEL + ' 自动解锁进化形态。'
+      kind: 'evolve', kicker: 'EVOLUTION', title: '进化啦！', petId, wide: true
     };
   }
 

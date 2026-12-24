@@ -1024,8 +1024,8 @@ async function main() {
   await click('[data-action="use-exp-fruit"][data-pet="kula"][data-fruit="small"]');
   await waitFor('.growth-popup-card.growth-evolve');
   await sleep(160);
-  const evoPopupUi = await evaluate('(()=>{const p=document.querySelector(".growth-popup-card.growth-evolve");return {cards:p?p.querySelectorAll(".contract-form-card").length:0,labels:p?Array.from(p.querySelectorAll(".contract-form-step")).map(x=>x.textContent):[],tiles:p?p.querySelectorAll(".contract-stat-tile").length:0,wide:!!p&&p.classList.contains("growth-wide")};})()');
-  if (evoPopupUi.cards !== 2 || evoPopupUi.labels.join(',') !== '进化前,进化后' || evoPopupUi.tiles !== 0 || !evoPopupUi.wide) throw new Error('自动进化弹窗没有使用前后对照布局: ' + JSON.stringify(evoPopupUi));
+  const evoPopupUi = await evaluate('(()=>{const p=document.querySelector(".growth-popup-card.growth-evolve");return {cards:p?p.querySelectorAll(".contract-form-card").length:0,labels:p?Array.from(p.querySelectorAll(".contract-form-step")).map(x=>x.textContent):[],tiles:p?p.querySelectorAll(".contract-stat-tile").length:0,wide:!!p&&p.classList.contains("growth-wide"),title:p?p.querySelector("h2").textContent:"",hasSub:!!p&&!!p.querySelector(".growth-sub")};})()');
+  if (evoPopupUi.cards !== 2 || evoPopupUi.labels.join(',') !== '进化前,进化后' || evoPopupUi.tiles !== 0 || !evoPopupUi.wide || evoPopupUi.title !== '进化啦！' || evoPopupUi.hasSub) throw new Error('自动进化弹窗布局/标题/副标题不对: ' + JSON.stringify(evoPopupUi));
   await screenshot('17-evolution.png');
   await dismissGrowth();
   const evoState = (await save()).pets.kula;
