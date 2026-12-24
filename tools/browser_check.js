@@ -403,14 +403,13 @@ async function main() {
   await waitGone('#battle-intro', 5000);
   const legendText = await evaluate('(document.querySelector(".battle-legend")||{}).textContent||""');
   if (!legendText.includes('克制') || !legendText.includes('抵抗') || !legendText.includes('减半')) throw new Error('战斗没有显示伤害类型/克制图例: ' + legendText);
-  // 2.5D 紧凑九宫格：80×102 轨道（1.5× → 120×153），单位仍宽 132；宠物允许少量重叠。
+  // 2.5D 对称九宫格：96×102 轨道（1.5× → 144×153），单位宽 144、立绘 153；立绘略大于轨道，允许少量重叠。
   const battleScaleView = await evaluate(`(()=>{const grid=document.querySelector('.player-field .battle-grid');const cell=document.querySelector('.player-field .battle-cell');const enemyCell=document.querySelector('.enemy-field .battle-cell');const unit=document.querySelector('.player-field .unit');const sprite=document.querySelector('.player-field .unit-sprite');const canvas=document.querySelector('.player-field .battle-canvas');const w=e=>parseFloat(getComputedStyle(e).width);const h=e=>parseFloat(getComputedStyle(e).height);return {scale:getComputedStyle(document.querySelector('.battle-screen')).getPropertyValue('--battle-scale').trim(),gridW:grid.getBoundingClientRect().width,cellW:w(cell),cellH:h(cell),enemyCellW:w(enemyCell),unitW:w(unit),spriteW:w(sprite),canvasW:w(canvas)};})()`);
-  if (battleScaleView.scale !== '1.5' || Math.abs(battleScaleView.cellW - 120) > 0.6 || Math.abs(battleScaleView.cellH - 153) > 0.6 || Math.abs(battleScaleView.enemyCellW - 120) > 0.6) throw new Error('2.5D 九宫格紧凑轨道不对: ' + JSON.stringify(battleScaleView));
-  if (Math.abs(battleScaleView.unitW - 132) > 0.6 || Math.abs(battleScaleView.spriteW - 105) > 0.6 || Math.abs(battleScaleView.canvasW - 102) > 0.6) throw new Error('战斗宠物没有随九宫格按 1.5× 放大: ' + JSON.stringify(battleScaleView));
+  if (battleScaleView.scale !== '1.5' || Math.abs(battleScaleView.cellW - 144) > 0.6 || Math.abs(battleScaleView.cellH - 153) > 0.6 || Math.abs(battleScaleView.enemyCellW - 144) > 0.6) throw new Error('2.5D 九宫格对称轨道不对: ' + JSON.stringify(battleScaleView));
+  if (Math.abs(battleScaleView.unitW - 144) > 0.6 || Math.abs(battleScaleView.spriteW - 126) > 0.6 || Math.abs(battleScaleView.canvasW - 153) > 0.6) throw new Error('战斗立绘没有按 1.5× 放大: ' + JSON.stringify(battleScaleView));
   const battle25d = await evaluate(`(()=>{const q=s=>document.querySelector(s);const wrap=q('.player-field .battle-grid-wrap');const enemyWrap=q('.enemy-field .battle-grid-wrap');return {stage:!!q('.battle-stage'),plane:!!q('.battle-stage-plane'),bg:!!q('.battle-unified-backdrop'),transform:wrap?getComputedStyle(wrap).transform:'',enemyTransform:enemyWrap?getComputedStyle(enemyWrap).transform:''};})()`);
   if (!battle25d.stage || !battle25d.plane || !battle25d.bg) throw new Error('2.5D 战斗舞台或统一背景缺失: ' + JSON.stringify(battle25d));
-  const b25abs = t => String(t).replace(/^matrix3d\(|\)$/g, '').split(',').map(v => Math.abs(Number(v)).toFixed(4)).join(',');
-  if (!/^matrix3d/.test(battle25d.transform) || !/^matrix3d/.test(battle25d.enemyTransform) || b25abs(battle25d.transform) !== b25abs(battle25d.enemyTransform)) throw new Error('战斗棋盘没有做对称透视: ' + JSON.stringify(battle25d));
+  if (!/^matrix3d/.test(battle25d.transform) || battle25d.transform !== battle25d.enemyTransform) throw new Error('战斗棋盘没有做左右对称的相平透视: ' + JSON.stringify(battle25d));
   const fxEnd = Date.now() + 7000;
   let sawCutin = false;
   while (Date.now() < fxEnd) {
