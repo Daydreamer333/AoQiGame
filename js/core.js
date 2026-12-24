@@ -254,6 +254,103 @@
     return Math.max(0, Math.floor(Number(state && state.expFruits && state.expFruits[kind]) || 0));
   }
 
+  // 每日签到：一轮七天，连续领取推进；缺失的日期不补签。奖励表是唯一数据源。
+  const SIGN_IN_REWARDS = [
+    { day: 1, rewards: { coins: 50 } },
+    { day: 2, rewards: { coins: 100 } },
+    { day: 3, rewards: { expFruit: { small: 1 } } },
+    { day: 4, rewards: { coins: 150 } },
+    { day: 5, rewards: { learningPotion: 1 } },
+    { day: 6, rewards: { coins: 200 } },
+    { day: 7, rewards: { expFruit: { big: 1 }, coins: 300 } }
+  ];
+
+  // 按设备本地日历取日期键，不能用 toISOString（那是 UTC 日期）。
+  function signInDayKey(date) {
+    const d = date instanceof Date ? date : new Date(date == null ? Date.now() : date);
+    if (!(d instanceof Date) || !Number.isFinite(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // 日期差只按年月日计算，避免夏令时的 23/25 小时日和毫秒差造成漏签误判。
+  function signInDayOrdinal(dayKey) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayKey || ''));
+    if (!m) return null;
+    const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+    const d = new Date(0);
+    d.setUTCFullYear(year, month - 1, day);
+    d.setUTCHours(0, 0, 0, 0);
+    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+    return Math.round(d.getTime() / 86400000);
+  }
+
+  function readDailySignIn(state) {
+    const ds = state && state.dailySignIn;
+    const lastDate = ds && typeof ds.lastDate === 'string' ? ds.lastDate : '';
+    const streak = Math.floor(Number(ds && ds.streak) || 0);
+    if (signInDayOrdinal(lastDate) === null || streak < 1 || streak > 7) return { lastDate: '', streak: 0 };
+    return { lastDate, streak };
+  }
+
+  function ensureDailySignInState(state) {
+    if (!state) return null;
+    state.dailySignIn = readDailySignIn(state);
+    return state.dailySignIn;
+  }
+
+  function signInDays(from, to) {
+    const out = [];
+    for (let i = from; i <= to; i++) out.push(i);
+    return out;
+  }
+
+  // 纯查询：不改变存档。dayKey 省略时取本地今天，传字符串仅供测试/跨日调用。
+  function signInStatus(state, dayKey) {
+    const today = dayKey == null ? signInDayKey(new Date()) : String(dayKey);
+    const todayOrd = signInDayOrdinal(today);
+    if (todayOrd === null) {
+      return { today, day: 1, canClaim: false, claimedToday: false, claimedDays: [], cycleComplete: false, blocked: true };
+    }
+    const ds = readDailySignIn(state);
+    if (!ds.lastDate) {
+      return { today, day: 1, canClaim: true, claimedToday: false, claimedDays: [], cycleComplete: false, blocked: false };
+    }
+    const diff = todayOrd - signInDayOrdinal(ds.lastDate);
+    if (diff < 0) {
+      return { today, day: ds.streak, canClaim: false, claimedToday: false, claimedDays: signInDays(1, ds.streak), cycleComplete: ds.streak === 7, blocked: true };
+    }
+    if (diff === 0) {
+      return { today, day: ds.streak, canClaim: false, claimedToday: true, claimedDays: signInDays(1, ds.streak), cycleComplete: ds.streak === 7, blocked: false };
+    }
+    if (diff === 1) {
+      if (ds.streak === 7) return { today, day: 1, canClaim: true, claimedToday: false, claimedDays: [], cycleComplete: false, blocked: false };
+      return { today, day: ds.streak + 1, canClaim: true, claimedToday: false, claimedDays: signInDays(1, ds.streak), cycleComplete: false, blocked: false };
+    }
+    return { today, day: 1, canClaim: true, claimedToday: false, claimedDays: [], cycleComplete: false, blocked: false };
+  }
+
+  function claimSignIn(state, dayKey) {
+    const status = signInStatus(state, dayKey);
+    if (!status.canClaim) {
+      let reason = 'unavailable', message = '暂时不能签到。';
+      if (status.blocked) { reason = 'date-blocked'; message = '当前日期早于上次签到日期，暂时不能签到。'; }
+      else if (status.claimedToday) { reason = 'already-claimed'; message = '今天已经签到过了，明天再来。'; }
+      return { ok: false, reason, message, status };
+    }
+    const entry = SIGN_IN_REWARDS.find(item => item.day === status.day);
+    if (!entry) return { ok: false, reason: 'unavailable', message: '签到奖励缺失。', status };
+    const reward = entry.rewards;
+    // 所有奖励落到原有资源字段与背包，经验果继续复用 addExpFruit。
+    if (reward.coins) state.coins = Math.max(0, Math.floor(Number(state.coins) || 0)) + reward.coins;
+    if (reward.learningPotion) state.learningPotion = Math.max(0, Math.floor(Number(state.learningPotion) || 0)) + reward.learningPotion;
+    if (reward.expFruit) {
+      ensureExpFruitState(state);
+      EXP_FRUITS.forEach(f => { if (reward.expFruit[f.id]) addExpFruit(state, f.id, reward.expFruit[f.id]); });
+    }
+    state.dailySignIn = { lastDate: status.today, streak: status.day };
+    return { ok: true, day: status.day, rewards: reward, status: signInStatus(state, status.today) };
+  }
+
   function starGodExpNeeded(level) {
     return STAR_GOD_EXP_STEP * Math.max(1, Math.floor(Number(level) || 1));
   }
@@ -2302,6 +2399,7 @@
       expFruits: emptyExpFruits(),
       starGods: [],
       starEssence: emptyStarEssence(),
+      dailySignIn: { lastDate: '', streak: 0 },
       pets: {},
       lineup: { formation: 'block', placements: {} },
       cleared: [],
@@ -3347,6 +3445,7 @@
       p.level = clamp(Number(p.level) || 1, 1, maxLevelFor(p));
       if (!p.evolved && def && !def.noEvolution && p.level >= EVOLVE_LEVEL) p.evolved = true;
     });
+    ensureDailySignInState(raw);
     return raw;
   }
 
@@ -3366,6 +3465,7 @@
     PEERLESS_TALENT_FLOOR, KING_TALENT_FLOOR, STAR_GOD_SLOT_LEVELS, STAR_GOD_DRAW_COST,
     STAR_GOD_TEN_DRAW_COST, STAR_GODS, STAR_GOD_BY_ID, starGodValueAt, starGodBonuses, STAR_GOD_HUNT_TABLE,
     STAR_ESSENCES, STAR_ESSENCE_BY_ID, STAR_GOD_EXP_STEP, emptyStarEssence,
+    SIGN_IN_REWARDS, signInDayKey, signInStatus, claimSignIn,
     starEssenceOwned, addStarEssence, starGodExp, starGodExpNeeded, useStarEssence,
     starGodPowerBonus, STAR_GOD_POWER_PER_LEVEL, POWER_BASE_SCALE, LEARNING_POWER_SCALE,
     starGodOwnedCount, starGodLevel, starGodSpareCount,

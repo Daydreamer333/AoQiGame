@@ -158,6 +158,52 @@ async function main() {
   await screenshot('02-starter.png');
 
   await click('[data-action="pick-starter"][data-pet="kula"]');
+  // 选完初始精灵后，每日签到的首日弹窗会自动出现，先检查签到板再领奖。
+  await waitFor('#modal-root .modal-signin');
+  await sleep(250);
+  const signInStart = await evaluate(`(()=>{
+    const root = document.querySelector('#modal-root .modal-signin');
+    const scroll = root.querySelector('.modal-scroll');
+    const days = [...root.querySelectorAll('.signin-day-card')];
+    const button = root.querySelector('.signin-claim-btn');
+    return {
+      days: days.length,
+      today: days.filter(d => d.classList.contains('is-today')).map(d => d.dataset.signinDay),
+      hasButton: !!button && !button.disabled,
+      scrollOverflow: scroll.scrollHeight > scroll.clientHeight + 1,
+      pageOverflow: document.documentElement.scrollWidth > innerWidth,
+      stamp: root.querySelectorAll('.signin-claimed-stamp').length
+    };
+  })()`);
+  if (signInStart.days !== 7 || signInStart.today.join(',') !== '1' || !signInStart.hasButton || signInStart.scrollOverflow || signInStart.pageOverflow || signInStart.stamp !== 0) {
+    throw new Error('签到板初始状态不正确: ' + JSON.stringify(signInStart));
+  }
+  await screenshot('31-daily-signin.png');
+  const signInCoins = (await save()).coins;
+  await click('.signin-claim-btn');
+  await waitFor('.signin-claimed-stamp');
+  await sleep(180);
+  const signInAfter = await evaluate(`(()=>{
+    const root = document.querySelector('#modal-root .modal-signin');
+    const scroll = root.querySelector('.modal-scroll');
+    const button = root.querySelector('.signin-claim-btn');
+    return {
+      saved: JSON.parse(localStorage.getItem('weiguang_xunling_save_v1')).dailySignIn,
+      button: button.textContent,
+      disabled: button.disabled,
+      stamps: root.querySelectorAll('.signin-claimed-stamp').length,
+      live: root.querySelector('.signin-live').textContent,
+      scrollOverflow: scroll.scrollHeight > scroll.clientHeight + 1,
+      redDot: !!document.querySelector('.signin-top-dot')
+    };
+  })()`);
+  if (!signInAfter.disabled || signInAfter.stamps !== 1 || signInAfter.saved.streak !== 1 || !signInAfter.live.includes('金币 ×50') || signInAfter.scrollOverflow || signInAfter.redDot) {
+    throw new Error('签到领取状态不正确: ' + JSON.stringify(signInAfter));
+  }
+  if ((await save()).coins !== signInCoins + 50) throw new Error('首日签到没有发放 50 金币');
+  await screenshot('32-daily-signin-claimed.png');
+  await click('#modal-root [data-action="close-modal"]');
+  await waitGone('#modal-root .modal-signin');
   await waitFor('.stage-card');
   await sleep(300);
   await screenshot('03-adventure.png');
@@ -768,6 +814,8 @@ async function main() {
   if (!await evaluate('!!document.querySelector(\'[data-action="continue"]\')')) throw new Error('刷新后没有“继续旅程”');
   await click('[data-action="continue"]');
   await waitFor('.stage-card');
+  const sameDaySignIn = await evaluate('({modal:!!document.querySelector("#modal-root .modal-signin"),topButton:!!document.querySelector(".signin-top-btn"),redDot:!!document.querySelector(".signin-top-dot")})');
+  if (sameDaySignIn.modal || !sameDaySignIn.topButton || sameDaySignIn.redDot) throw new Error('同日重进不应再次弹出或显示可签到红点: ' + JSON.stringify(sameDaySignIn));
   const persistedPet = (await save()).pets.kula;
   if (!persistedPet.talents || persistedPet.learningCap !== 60) throw new Error('刷新后存档没有恢复新天赋/学习力');
   await sleep(200);

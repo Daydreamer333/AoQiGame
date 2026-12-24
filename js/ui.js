@@ -82,7 +82,8 @@
     shopTab: 'items',
     chapter: 0,
     formationPetPage: 0,
-    codexOpen: false
+    codexOpen: false,
+    signInPrompted: false
   };
   let state = null;
   let battle = null;
@@ -411,6 +412,7 @@
         '</button>' +
         '<div class="resource-bar">' + resources + '</div>' +
         '<div class="topbar-actions">' +
+          signInTopButtonHtml() +
           '<button class="top-btn" data-action="open-backpack" title="查看全部药水">背包</button>' +
           '<button class="top-btn" data-action="music-toggle" aria-pressed="' + (ui.musicOn ? 'true' : 'false') + '" title="切换背景音乐">' + (ui.musicOn ? '音乐 开' : '音乐 关') + '</button>' +
           '<button class="top-btn" data-action="sound-toggle" title="切换合成音效">' + (ui.soundOn ? '音效 开' : '音效 关') + '</button>' +
@@ -1104,6 +1106,153 @@
     return html;
   }
 
+  // ---------------------------------------------------------------------------
+  // 每日签到：卡通签到板、顶栏入口与领取
+  // ---------------------------------------------------------------------------
+
+  function signInRewardItems(reward) {
+    const items = [];
+    if (reward.coins) items.push({ icon: 'coin', tone: 'gold', name: '金币', count: reward.coins });
+    if (reward.expFruit) {
+      AQ.EXP_FRUITS.forEach(f => {
+        const count = Number(reward.expFruit[f.id]) || 0;
+        if (count) items.push({ icon: 'fruit', tone: f.id === 'big' ? 'gold' : 'green', name: f.name, count });
+      });
+    }
+    if (reward.learningPotion) items.push({ icon: 'potion', tone: 'mint', name: '学习力药水', count: reward.learningPotion });
+    if (reward.peerlessPotion) items.push({ icon: 'potion', tone: 'violet', name: '万众瞩目药', count: reward.peerlessPotion });
+    if (reward.kingPotion) items.push({ icon: 'potion', tone: 'rose', name: '王者无敌药', count: reward.kingPotion });
+    return items;
+  }
+
+  function signInRewardText(reward) {
+    return signInRewardItems(reward).map(it => it.name + ' ×' + fmt(it.count)).join('、');
+  }
+
+  function signInRewardArt(kind) {
+    if (kind === 'coin') {
+      return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+        '<circle cx="24" cy="24" r="20" fill="#ffd45c" stroke="#9a5310" stroke-width="3"></circle>' +
+        '<circle cx="24" cy="24" r="14.5" fill="#ffeb95" stroke="#e09b24" stroke-width="2"></circle>' +
+        '<path d="M24 13.5l3.2 7 7.7.7-5.8 5 1.7 7.5-6.8-4.2-6.8 4.2 1.7-7.5-5.8-5 7.7-.7z" fill="#b86712"></path></svg>';
+    }
+    if (kind === 'potion') {
+      return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+        '<path d="M20 13h8v7l7.5 11.5a8 8 0 0 1-6.7 12.5H19.2a8 8 0 0 1-6.7-12.5L20 20z" fill="#c4f7d8" stroke="#256052" stroke-width="3" stroke-linejoin="round"></path>' +
+        '<path d="M15.2 33q8.8 3 17.6 0l2.8 4.2a8 8 0 0 1-6.8 6.3H19.2a8 8 0 0 1-6.8-6.3z" fill="#60d59d"></path>' +
+        '<rect x="18" y="6" width="12" height="8" rx="2.5" fill="#d69b58" stroke="#6d3d1b" stroke-width="2.5"></rect>' +
+        '<path d="M23 25v8M19.5 28.5h7" stroke="#2a7e63" stroke-width="2.5" stroke-linecap="round"></path></svg>';
+    }
+    return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+      '<path d="M24 17c-3.5-4-10.7-3.2-13.6 3-3.8 8 2.9 19.3 10 22.6 1.6.7 2.6.7 3.6.7s2 0 3.6-.7c7.1-3.3 13.8-14.6 10-22.6-2.9-6.2-10.1-7-13.6-3z" fill="#ff8d70" stroke="#853624" stroke-width="3"></path>' +
+      '<path d="M24 17c.2-5 2.6-8.1 7.8-9.3" fill="none" stroke="#6e4c24" stroke-width="3" stroke-linecap="round"></path>' +
+      '<path d="M29 12.4c4.2-5.3 10.2-4.6 12-.6-3.4 4.8-8.3 5-12 .6z" fill="#7fcf62" stroke="#356331" stroke-width="2.2"></path>' +
+      '<path d="M16.6 26.5c1-2.4 2.8-3.7 5-4.2" fill="none" stroke="#ffd5c6" stroke-width="2.5" stroke-linecap="round"></path></svg>';
+  }
+
+  function signInDayCardHtml(entry, status) {
+    const day = entry.day;
+    const claimed = status.claimedDays.indexOf(day) >= 0;
+    const isToday = (status.canClaim || status.claimedToday) && status.day === day;
+    const isGrand = day === 7;
+    const items = signInRewardItems(entry.rewards);
+    const stateText = claimed ? '已领取' : (isToday ? '今天可领取' : '待领取');
+    const arts = items.map(item =>
+      '<span class="signin-reward-item is-' + item.icon + ' tone-' + item.tone + '">' +
+        '<span class="signin-reward-art">' + signInRewardArt(item.icon) + '</span>' +
+        '<span class="signin-reward-name">' + esc(item.name) + '</span>' +
+        '<b class="signin-reward-count">×' + fmt(item.count) + '</b>' +
+      '</span>').join('');
+    return '<li class="signin-day-card' + (claimed ? ' is-claimed' : '') + (isToday ? ' is-today' : '') + (isGrand ? ' is-grand' : '') +
+      '" data-signin-day="' + day + '" aria-current="' + (isToday ? 'date' : 'false') + '" aria-label="第 ' + day + ' 天，' + esc(signInRewardText(entry.rewards)) + '，' + stateText + '">' +
+      '<div class="signin-day-top"><span class="signin-day-number">第 ' + day + ' 天</span>' +
+        (isGrand ? '<span class="signin-grand-badge">七日大奖</span>' : '') +
+        (isToday ? '<span class="signin-today-tag">' + (status.claimedToday ? '今日已领' : '今日') + '</span>' : '') +
+      '</div>' +
+      '<div class="signin-day-rewards">' + arts + '</div>' +
+      (claimed ? '<span class="signin-claimed-stamp" aria-hidden="true">已领取</span>' : '') +
+    '</li>';
+  }
+
+  function signInModalContent() {
+    const status = AQ.signInStatus(state);
+    const claimedCount = status.claimedDays.length;
+    const complete = status.cycleComplete;
+    const dayEntry = AQ.SIGN_IN_REWARDS.find(entry => entry.day === status.day);
+    const rewarded = status.claimedToday && dayEntry;
+    const celebrating = !!(ui.modal && ui.modal.justClaimed && rewarded);
+    let note = '';
+    if (status.blocked) {
+      note = '当前日期早于上次签到日期，暂时不能签到。请检查设备日期，原来的进度不会丢失。';
+    } else if (status.claimedToday) {
+      note = complete
+        ? '七份好礼已全部收下，明天开启新的一轮。'
+        : '连续签到第 ' + status.day + ' 天，明天可以领取第 ' + (status.day + 1) + ' 天奖励。';
+    } else if (status.day === 7) {
+      note = '领取后本轮圆满，明天开启新的一轮。';
+    } else {
+      note = status.claimedDays.length ? '好礼不停，明天记得回来继续签到。' : '新的一轮开始了，今天从第 1 天签到。';
+    }
+    const dots = AQ.SIGN_IN_REWARDS.map(entry =>
+      '<i class="' + (status.claimedDays.indexOf(entry.day) >= 0 ? 'is-on' : '') + (entry.day === status.day && !status.blocked ? ' is-current' : '') + '"></i>').join('');
+    const ctaText = status.canClaim ? '领取今日奖励 · 第 ' + status.day + ' 天' : (status.claimedToday ? '今日已签到' : '暂不可签到');
+    const action = status.canClaim
+      ? '<button type="button" class="btn btn-primary signin-claim-btn" data-action="claim-sign-in">' + ctaText + '</button>'
+      : '<button type="button" class="btn signin-claim-btn" disabled>' + ctaText + '</button>';
+    const live = celebrating
+      ? '<div class="signin-live" role="status" aria-live="polite"><span class="signin-live-mark">✓</span><b>签到成功！</b><span>获得 ' + esc(signInRewardText(dayEntry.rewards)) + '</span></div>'
+      : '<div class="signin-live" role="status" aria-live="polite"></div>';
+    return '<div class="signin-board' + (celebrating ? ' is-celebrating' : '') + (status.blocked ? ' is-blocked' : '') + '">' +
+      '<div class="signin-rays" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="signin-ribbon" aria-hidden="true"><span>✦</span> 七日连签 · 天天有礼 <span>✦</span></div>' +
+      '<div class="signin-progress">' +
+        '<div class="signin-progress-copy"><span class="signin-progress-kicker">本轮进度</span><b>' + claimedCount + ' / 7</b></div>' +
+        '<div class="signin-progress-track" aria-hidden="true">' + dots + '</div>' +
+      '</div>' +
+      '<ol class="signin-days" aria-label="七日签到奖励">' + AQ.SIGN_IN_REWARDS.map(entry => signInDayCardHtml(entry, status)).join('') + '</ol>' +
+      '<div class="signin-claim-zone">' +
+        '<div class="signin-claim-copy"><span>DAILY GIFT</span><p>' + esc(note) + '</p></div>' + action +
+      '</div>' + live +
+    '</div>';
+  }
+
+  function signInTopButtonHtml() {
+    const status = AQ.signInStatus(state);
+    return '<button type="button" class="top-btn signin-top-btn' + (status.canClaim ? ' is-ready' : '') + '" data-action="open-sign-in" title="' + (status.canClaim ? '今日签到奖励待领取' : '查看每日签到') + '" aria-label="每日签到' + (status.canClaim ? '，今日可领取' : '') + '">' +
+      '<span class="signin-top-icon" aria-hidden="true"></span><span class="signin-top-label">签到</span>' +
+      (status.canClaim ? '<i class="signin-top-dot" aria-hidden="true"></i>' : '') +
+    '</button>';
+  }
+
+  function openSignInModal() {
+    if (!state || (battle && battle.playing)) return;
+    ui.modal = { type: 'sign-in', justClaimed: false };
+    renderModal();
+  }
+
+  function maybeShowDailySignIn() {
+    if (!state || ui.signInPrompted) return;
+    ui.signInPrompted = true;
+    if ((battle && battle.playing) || ui.modal) return;
+    if (AQ.signInStatus(state).canClaim) openSignInModal();
+  }
+
+  function handleClaimSignIn() {
+    if (!ui.modal || ui.modal.type !== 'sign-in') return;
+    const res = AQ.claimSignIn(state);
+    if (!res.ok) {
+      ui.modal.justClaimed = false;
+      renderModal();
+      toast(res.message || '暂时不能签到。', 'warn');
+      return;
+    }
+    saveState();
+    ui.modal.justClaimed = true;
+    renderGame();
+    renderModal();
+    sfx('coin');
+  }
+
   function renderModal() {
     const root = $('#modal-root');
     if (!ui.modal) {
@@ -1194,6 +1343,11 @@
       kicker = 'BAG / 背包';
       title = '背包';
       body = backpackModalContent();
+    } else if (ui.modal.type === 'sign-in') {
+      size = 'modal-signin';
+      kicker = 'DAILY CHECK-IN · 每日好礼';
+      title = '每日签到';
+      body = signInModalContent();
     }
     const backToPet = ui.modal.type === 'star-picker' || ui.modal.type === 'star-upgrade';
     const closeBtn = backToPet
@@ -2991,6 +3145,8 @@
     window.scrollTo(0, 0);
     sfx('confirm');
     toast('旅程开始：' + AQ.PETS[starterId].name + ' 加入了队伍。', 'success');
+    ui.signInPrompted = false;
+    maybeShowDailySignIn();
   }
 
   function enterSavedGame() {
@@ -3002,6 +3158,7 @@
     renderGame();
     window.scrollTo(0, 0);
     sfx('confirm');
+    maybeShowDailySignIn();
   }
 
   function switchTab(tab) {
@@ -3493,6 +3650,8 @@
     window.scrollTo(0, 0);
     sfx('confirm');
     toast('存档已导入。', 'success');
+    ui.signInPrompted = false;
+    maybeShowDailySignIn();
   }
 
   function handleAction(action, el) {
@@ -3504,6 +3663,13 @@
         break;
       case 'continue':
         enterSavedGame();
+        break;
+      case 'open-sign-in':
+        openSignInModal();
+        sfx('click');
+        break;
+      case 'claim-sign-in':
+        handleClaimSignIn();
         break;
       case 'pick-starter':
         beginGame(ds.pet);
