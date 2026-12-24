@@ -389,7 +389,7 @@ async function main() {
   // 打第一关：抓一张技能切入/超杀演出截图，再加速到结果。
   // 固定种子让“截图里恰好出现超杀切入”成为可重复的检查，而不是碰运气。
   await evaluate('window.__AQ_FORCE_SEED = 1; window.__meleeSawMove = false; clearInterval(window.__meleeTimer); window.__meleeTimer = setInterval(()=>{const el=document.querySelector(".unit.is-melee-moving"); if(el && getComputedStyle(el).transform !== "none") window.__meleeSawMove = true;}, 20);');
-  await evaluate(`(()=>{window.__aqFloatOverlap=0;if(window.__aqFloatObserver)window.__aqFloatObserver.disconnect();window.__aqFloatObserver=new MutationObserver(()=>{document.querySelectorAll('.battle-arena .unit-sprite').forEach(area=>{const list=Array.from(area.querySelectorAll('.float-text'));for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i].getBoundingClientRect(),b=list[j].getBoundingClientRect();if(a.width&&b.width&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)window.__aqFloatOverlap++;}});});window.__aqFloatObserver.observe(document.querySelector('#battle-root')||document.body,{childList:true,subtree:true});})()`);
+  await evaluate(`(()=>{window.__aqFloatOverlap=0;if(window.__aqFloatObserver)window.__aqFloatObserver.disconnect();window.__aqFloatObserver=new MutationObserver(()=>{document.querySelectorAll('.battle-arena .unit-sprite').forEach(area=>{const list=Array.from(area.querySelectorAll('.float-text'));for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const rect=el=>{const w=el.offsetWidth,h=el.offsetHeight;return {left:el.offsetLeft-w/2,right:el.offsetLeft+w/2,top:el.offsetTop,bottom:el.offsetTop+h,w:w,h:h};};const a=rect(list[i]),b=rect(list[j]);if(a.w&&b.w&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)window.__aqFloatOverlap++;}});});window.__aqFloatObserver.observe(document.querySelector('#battle-root')||document.body,{childList:true,subtree:true});})()`);
   await click('[data-action="start-battle"]');
   await waitFor('.battle-screen');
   const sideOrder = await evaluate('Array.from(document.querySelectorAll("#battle-arena .battle-field")).map(x=>x.className)');
@@ -409,7 +409,8 @@ async function main() {
   if (Math.abs(battleScaleView.unitW - 132) > 0.6 || Math.abs(battleScaleView.spriteW - 105) > 0.6 || Math.abs(battleScaleView.canvasW - 102) > 0.6) throw new Error('战斗宠物没有随九宫格按 1.5× 放大: ' + JSON.stringify(battleScaleView));
   const battle25d = await evaluate(`(()=>{const q=s=>document.querySelector(s);const wrap=q('.player-field .battle-grid-wrap');const enemyWrap=q('.enemy-field .battle-grid-wrap');return {stage:!!q('.battle-stage'),plane:!!q('.battle-stage-plane'),bg:!!q('.battle-unified-backdrop'),transform:wrap?getComputedStyle(wrap).transform:'',enemyTransform:enemyWrap?getComputedStyle(enemyWrap).transform:''};})()`);
   if (!battle25d.stage || !battle25d.plane || !battle25d.bg) throw new Error('2.5D 战斗舞台或统一背景缺失: ' + JSON.stringify(battle25d));
-  if (!/^matrix3d/.test(battle25d.transform) || battle25d.transform !== battle25d.enemyTransform) throw new Error('战斗棋盘没有做对称透视: ' + JSON.stringify(battle25d));
+  const b25abs = t => String(t).replace(/^matrix3d\(|\)$/g, '').split(',').map(v => Math.abs(Number(v)).toFixed(4)).join(',');
+  if (!/^matrix3d/.test(battle25d.transform) || !/^matrix3d/.test(battle25d.enemyTransform) || b25abs(battle25d.transform) !== b25abs(battle25d.enemyTransform)) throw new Error('战斗棋盘没有做对称透视: ' + JSON.stringify(battle25d));
   const fxEnd = Date.now() + 7000;
   let sawCutin = false;
   while (Date.now() < fxEnd) {

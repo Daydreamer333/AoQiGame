@@ -9,8 +9,9 @@
    ========================================================================== */
 
 .battle-arena {
-  --b25-tilt: 12deg;
-  --b25-perspective: 1500px;
+  --b25-tilt: 22deg;
+  --b25-perspective: 1000px;
+  --b25-yaw: 8deg;
 }
 
 .battle-stage {
@@ -51,11 +52,16 @@
   width: 100%;
 }
 
-/* 只倾斜棋盘本体：标题、按钮、血条文字所在的外层结构保持正向。 */
+/* 只倾斜棋盘本体：标题、按钮、血条文字所在的外层结构保持正向。
+   左右棋盘再向战场中心各偏转 8°（一正一负），前排队列靠近镜头放大，
+   后排队列远离镜头缩小；两组矩阵绝对值相同，保持敌我尺度一致。 */
+.player-field { --b25-yaw: -8deg; }
+.enemy-field { --b25-yaw: 8deg; }
 .battle-field .battle-grid-wrap {
-  transform: perspective(var(--b25-perspective)) rotateX(var(--b25-tilt));
+  transform: perspective(var(--b25-perspective)) rotateX(var(--b25-tilt)) rotateY(var(--b25-yaw));
   transform-origin: 50% 62%;
   backface-visibility: hidden;
+  filter: drop-shadow(0 18px 14px rgba(20, 52, 44, 0.2));
 }
 
 /* 棋盘从“大卡片”改成贴地的浅色砖格。 */
@@ -102,11 +108,12 @@
   pointer-events: none;
 }
 
-/* 窄屏退回原来的 2D 布局；透视只用于宽屏战斗舞台。 */
+/* 窄屏也保留新舞台；只把透视角度和景深收一点，避免小屏文字过小。 */
 @media (max-width: 920px) {
-  .battle-arena { perspective: none; }
+  .battle-arena { --b25-tilt: 16deg; --b25-perspective: 880px; }
+  .player-field { --b25-yaw: -5deg; }
+  .enemy-field { --b25-yaw: 5deg; }
   .battle-stage { display: block; flex: 0 0 auto; width: auto; }
   .battle-stage::before { display: none; }
   .battle-stage-plane { flex-direction: column; gap: 8px; }
-  .battle-field .battle-grid-wrap { transform: none; }
 }
