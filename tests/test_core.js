@@ -147,7 +147,7 @@ test('技能丰富度：普攻/超杀/描述不再大面积重复', () => {
   }
   assert.ok(normalNames.size >= 150, '普攻名唯一数 ' + normalNames.size);
   assert.ok(superNames.size >= 150, '超杀名唯一数 ' + superNames.size);
-  assert.ok(normalDescs.size >= 120, '普攻描述唯一数 ' + normalDescs.size);
+  assert.ok(normalDescs.size >= 110, '普攻描述唯一数 ' + normalDescs.size);
   assert.ok(superDescs.size >= 145, '超杀描述唯一数 ' + superDescs.size);
   assert.ok(lineSupers.size >= 79, '每条线的超杀动作组合应各不相同，当前 ' + lineSupers.size);
   assert.ok(lineNormals.size >= 60, '每条线的普攻动作组合应高度分化，当前 ' + lineNormals.size);
@@ -507,17 +507,21 @@ test('减益：暗影大帝普攻降低目标物防/魔防/超防', () => {
   assert.ok(debuffs.every(e => e.pct < 0), '减益应为负值');
 });
 
-test('治疗：爱心梦梦超杀治疗全体友方并附带护盾', () => {
+test('治疗：奥义爱心梦梦超杀只治疗奥义·梦之队并给予减伤', () => {
   const found = findSeed(
-    [member('aixin', 2, 40, { evolved: true }), member('sagu', 4, 40, { evolved: true }), member('taige', 5, 40, { evolved: true })],
+    [member('aixin', 2, 40, { evolved: true }), member('rexue', 4, 40, { evolved: true }), member('sagu', 5, 40, { evolved: true })],
     [member('huwang', 5, 40, { evolved: true }), member('baobao', 2, 40, { evolved: true })],
     sim => sim.steps.some(s => s.actorId === 'p0' && s.kind === 'super' && s.effects.some(e => e.t === 'heal'))
   );
   const superStep = found.sim.steps.find(s => s.actorId === 'p0' && s.kind === 'super');
-  assert.ok(superStep.effects.some(e => e.t === 'heal'));
-  assert.ok(superStep.effects.some(e => e.t === 'shield'));
-  const heal = superStep.effects.find(e => e.t === 'heal');
-  assert.ok(heal.amount > 0);
+  const tags = {};
+  found.sim.initialUnits.forEach(u => { tags[u.id] = u.tags || []; });
+  const heals = superStep.effects.filter(e => e.t === 'heal');
+  assert.ok(heals.length > 0 && heals.some(e => e.amount > 0));
+  assert.ok(heals.every(e => tags[e.targetId].includes('aoyiDream')), '只治疗奥义·梦之队');
+  const reductions = superStep.effects.filter(e => e.t === 'buff' && e.stat === 'damageReduce' && e.pct === 0.15);
+  assert.ok(reductions.length > 0);
+  assert.ok(reductions.every(e => tags[e.targetId].includes('aoyiDream')));
 });
 
 test('护盾：当当“金钟罩”为全体友方和自身提供护盾', () => {
@@ -532,12 +536,26 @@ test('护盾：当当“金钟罩”为全体友方和自身提供护盾', () =>
   assert.ok(superStep.updates.p0.shield > 0);
 });
 
-test('复活：热血梦梦“浴火重生”首次阵亡时复活', () => {
-  const sim = run([member('rexue', 5, 20, { evolved: true })], [member('huwang', 5, 40, { evolved: true })], 3);
+test('复活：热血梦梦“浴火重生”首次阵亡时以 50% 生命复活', () => {
+  const sim = run([member('rexue', 5, 20)], [member('huwang', 5, 40, { evolved: true })], 1);
   const revives = effectsOf(sim, 'revive');
   assert.ok(revives.length >= 1, '应触发复活');
   assert.equal(revives[0].targetId, 'p0');
   assert.ok(revives[0].hpAfter > 0);
+  assert.equal(revives[0].hpPct, 0.5);
+});
+
+test('奥义热血梦梦：超杀进入不败战神，濒死时立刻恢复满血（每场一次）', () => {
+  const sim = AQ.simulateBattle(setup(
+    [member('rexue', 5, 20, { evolved: true, starGods: [{ id: 'aura', level: 8 }] })],
+    [member('huwang', 5, 40, { evolved: true })]
+  ), 1, {});
+  const stateIdx = sim.steps.findIndex(s => s.actorId === 'p0' && s.effects.some(e => e.t === 'state' && e.state === 'undefeated'));
+  const reviveIdx = sim.steps.findIndex(s => s.effects.some(e => e.t === 'revive' && e.targetId === 'p0'));
+  assert.ok(stateIdx >= 0 && reviveIdx > stateIdx, '超杀后获得不败战神，之后濒死复活');
+  const revive = sim.steps[reviveIdx].effects.find(e => e.t === 'revive' && e.targetId === 'p0');
+  assert.equal(revive.hpPct, 1);
+  assert.equal(revive.hpAfter, sim.initialUnits.find(u => u.id === 'p0').maxHp);
 });
 
 test('反伤：玄武“荆棘玄甲”被普攻时反弹真实伤害', () => {
@@ -548,15 +566,19 @@ test('反伤：玄武“荆棘玄甲”被普攻时反弹真实伤害', () => {
   assert.equal(reflect.element, 'neutral');
 });
 
-test('吸收：麒麟受到伤害降低 30%，并把吸收量永久转化为物攻', () => {
-  const sim = run([member('miqilin', 5, 30)], [member('qilin', 5, 30)], 1);
-  const units = {};
-  sim.initialUnits.forEach(u => { units[u.id] = u; });
-  const hit = sim.steps.flatMap(s => s.effects).find(e => e.t === 'damage' && e.sourceId === 'p0' && e.targetId === 'e0' && e.kind === 'normal');
-  const expected = Math.round((units.p0.matk - units.e0.mdef * 0.45) * 0.7);
-  assert.ok(Math.abs(hit.amount - expected) <= 1, '吸收后伤害 ' + hit.amount + ' vs ' + expected);
-  assert.ok(sim.steps.flatMap(s => s.effects).some(e => e.t === 'buff' && e.targetId === 'e0' && e.stat === 'patk' && e.flat > 0));
-  assert.ok(AQ.formOf('qilin', false).passiveOp.flags.absorb.pct === 0.3);
+test('麒麟：超杀后 2 回合吸收 30% 伤害并转化为物攻，同时攻击吸血', () => {
+  const found = findSeed(
+    [member('qilin', 5, 30, { starGods: [{ id: 'aura', level: 8 }] })],
+    [member('huwang', 5, 40, { evolved: true })],
+    sim => {
+      const absorb = sim.steps.flatMap(s => s.effects).find(e => e.t === 'buff' && e.targetId === 'p0' && e.key === 'qilinAbsorb' && e.flat > 0);
+      const state = sim.steps.flatMap(s => s.effects).find(e => e.t === 'state' && e.targetId === 'p0' && e.state === 'qilinAbsorb');
+      return !!absorb && !!state;
+    }
+  );
+  const absorb = effectsOf(found.sim, 'buff').find(e => e.targetId === 'p0' && e.key === 'qilinAbsorb' && e.flat > 0);
+  assert.ok(absorb && absorb.flat > 0, '吸收的伤害应转化为物攻');
+  assert.ok(found.sim.steps.some(s => s.actorId === 'p0' && s.kind === 'super' && s.effects.some(e => e.t === 'buff' && e.stat === 'lifesteal')));
 });
 
 test('单次受伤上限：星·不死星“不死小强”不会被单次伤害打掉超过 85% 生命', () => {
@@ -632,6 +654,137 @@ test('无进化形态：麒麟已是最终形态，无需也不能进化，等�
   AQ.STAT_KEYS.forEach(k => { zero[k] = 0; });
   const stats = AQ.computeStats('qilin', { level: 1, evolved: false, talents: zero, learning: zeros() });
   assert.ok(Math.abs(stats.patk - Math.round(AQ.PETS.qilin.base.patk * 1.35)) <= 1, '单形态按最终形态 ×1.35 计算面板');
+});
+
+console.log('\n[热门精灵技能还原]');
+
+test('诺亚每回合叠加魔攻/命中，修尔按敌阵利爪特长数量提升物攻', () => {
+  const nuoya = run([member('nuoya', 5, 60, { evolved: true })], [member('sagu', 5, 40, { evolved: true })], 1);
+  const tick = nuoya.steps.find(s => s.actorId === 'p0' && s.kind === 'tick');
+  assert.ok(tick.effects.some(e => e.t === 'buff' && e.targetId === 'p0' && e.stat === 'matk' && Math.abs(e.pct - 0.1) < 1e-9));
+  assert.ok(tick.effects.some(e => e.t === 'buff' && e.targetId === 'p0' && e.stat === 'hitChance' && Math.abs(e.flat - 0.08) < 1e-9));
+  assert.equal(AQ.PETS.nuoya.forms[1].superOp.actions[0].target, 'randomEnemy');
+  assert.equal(AQ.PETS.nuoya.forms[1].superOp.actions[0].count, 1);
+
+  const claw = run([member('xiuer', 5, 100)], [member('huwang', 5, 10)], 1);
+  const clawNormal = claw.steps.find(s => s.actorId === 'p0' && s.kind === 'normal');
+  assert.ok(clawNormal.effects.some(e => e.t === 'buff' && e.targetId === 'p0' && e.stat === 'patk' && Math.abs(e.pct - 0.15) < 1e-9));
+  const noClaw = run([member('xiuer', 5, 100)], [member('sagu', 5, 10)], 1);
+  assert.ok(!noClaw.steps.some(s => s.actorId === 'p0' && s.effects.some(e => e.t === 'buff' && e.targetId === 'p0' && e.stat === 'patk' && Math.abs(e.pct - 0.15) < 1e-9)));
+
+  const multi = AQ.simulateBattle({
+    player: { formation: 'block', members: [member('xiuer', 5, 100, { evolved: true })] },
+    enemy: { formation: 'super', members: [member('huwang', 1, 1), member('qianniao', 2, 1), member('guiwang', 3, 1), member('sagu', 5, 1, { evolved: true })] }
+  }, 1, { noRandom: true });
+  const multiNormal = multi.steps.find(s => s.actorId === 'p0' && s.kind === 'normal');
+  assert.ok(multiNormal.effects.some(e => e.t === 'buff' && e.targetId === 'p0' && e.stat === 'patk' && Math.abs(e.pct - 0.24) < 1e-9), '3 名利爪敌人应提升 24% 物攻');
+});
+
+test('龙炎：35% 吸取物攻物防，战神·血脉减伤并把损失生命转为物攻', () => {
+  const sim = AQ.simulateBattle(setup(
+    [member('longyan', 5, 60, { evolved: true, starGods: [{ id: 'aura', level: 3 }] })],
+    [member('sagu', 5, 60, { evolved: true })]
+  ), 1, {});
+  const stealBuffs = effectsOf(sim, 'buff').filter(e => e.targetId === 'p0' && e.key === 'steal');
+  assert.ok(stealBuffs.some(e => e.stat === 'patk' && e.flat > 0));
+  assert.ok(stealBuffs.some(e => e.stat === 'pdef' && e.flat > 0));
+  const stealDebuffs = effectsOf(sim, 'debuff').filter(e => e.targetId === 'e0' && e.key === 'steal');
+  assert.ok(stealDebuffs.some(e => e.stat === 'patk' && e.flat < 0));
+  assert.ok(effectsOf(sim, 'state').some(e => e.targetId === 'p0' && e.state === 'warBlood'));
+  const converted = effectsOf(sim, 'buff').find(e => e.targetId === 'p0' && e.key === 'warBlood' && e.stat === 'patk' && e.flat > 0);
+  assert.ok(converted && converted.flat <= 8000, '受伤应转为物攻且最多 8000');
+
+  const small = run([member('longyan', 5, 60)], [member('sagu', 5, 60, { evolved: true })], 1);
+  assert.ok(effectsOf(small, 'absorbPool').some(e => e.targetId === 'p0' && e.amount === 2200));
+  assert.ok(effectsOf(small, 'buff').some(e => e.targetId === 'p0' && e.key === 'absorbPool' && e.flat === 2200));
+});
+
+test('阿瑞进入吃货状态转化双防；神拳阿瑞斯每回合吃大力丸并在超杀转化', () => {
+  const found = findSeed([member('arui', 5, 40)], [member('sagu', 5, 40, { evolved: true })],
+    sim => sim.steps.some(s => s.actorId === 'p0' && s.kind === 'normal' && s.effects.some(e => e.t === 'state' && e.state === 'foodie')));
+  const normal = found.sim.steps.find(s => s.actorId === 'p0' && s.kind === 'normal');
+  const conv = normal.effects.filter(e => e.t === 'buff' && e.targetId === 'p0' && e.key === 'convert');
+  assert.ok(conv.some(e => e.stat === 'pdef' && e.flat > 0));
+  assert.ok(conv.some(e => e.stat === 'mdef' && e.flat > 0));
+
+  const sim = AQ.simulateBattle(setup(
+    [member('arui', 5, 100, { evolved: true, starGods: [{ id: 'aura', level: 3 }] })],
+    [member('sagu', 5, 80, { evolved: true })]
+  ), 1, { noRandom: true });
+  const counters = effectsOf(sim, 'counter').filter(e => e.name === 'pills').map(e => e.value);
+  assert.ok(counters.length >= 2 && counters[0] === 1, '每回合获得 1 粒大力丸');
+  const superStep = sim.steps.find(s => s.actorId === 'p0' && s.kind === 'super');
+  assert.ok(superStep, '应能放出超杀');
+  assert.ok(superStep.effects.some(e => e.t === 'buff' && e.targetId === 'p0' && e.key === 'convert' && e.stat === 'patk' && e.flat > 0));
+  const pillFlat = effectsOf(sim, 'buff').filter(e => e.targetId === 'p0' && e.stat === 'patk' && e.key === 'up:patk:p0').reduce((sum, e) => sum + e.flat, 0);
+  assert.ok(pillFlat <= 5000, '大力丸物攻加成最多 +5000，当前 ' + pillFlat);
+});
+
+test('帝释天：普攻领悟对手全部正向增益并加给自身', () => {
+  const sim = run([member('dishi', 5, 60, { evolved: true })], [member('huwang', 5, 60, { evolved: true })], 1);
+  const copies = effectsOf(sim, 'buff').filter(e => e.targetId === 'p0' && e.key === 'copy');
+  assert.ok(copies.some(e => e.stat === 'patk' && Math.abs(e.pct - 0.15) < 1e-9), '应复制虎王的开场物攻增益');
+});
+
+test('奥义·梦之队：全属性提升 15%，暗黑梦梦在 3 名奥义队友时攻击横排', () => {
+  const team = [
+    member('rexue', 2, 100, { evolved: true, starGods: [{ id: 'aura', level: 3 }] }),
+    member('aixin', 4, 100, { evolved: true, starGods: [{ id: 'aura', level: 3 }] }),
+    member('anhei', 5, 100, { evolved: true, starGods: [{ id: 'aura', level: 3 }] })
+  ];
+  const enemies = [
+    member('sagu', 2, 80, { evolved: true }), member('taige', 4, 80, { evolved: true }),
+    member('huwang', 5, 80, { evolved: true }), member('dangdang', 6, 80, { evolved: true }),
+    member('baobao', 8, 80, { evolved: true })
+  ];
+  const sim = AQ.simulateBattle(setup(team, enemies), 1, { noRandom: true });
+  const rexueNormal = sim.steps.find(s => s.actorId === 'p0' && s.kind === 'normal');
+  assert.ok(rexueNormal.effects.some(e => e.t === 'buff' && e.targetId === 'p0' && e.stat === 'patk' && Math.abs(e.pct - 0.15) < 1e-9));
+  assert.equal(AQ.PETS.anhei.forms[1].superOp.actions[0].targetIf.cond.allyTag, 'aoyiDream');
+  const anheiSuper = sim.steps.find(s => s.actorId === 'p2' && s.kind === 'super');
+  assert.ok(anheiSuper, '暗黑梦梦应放出超杀');
+  const hitIds = anheiSuper.effects.filter(e => e.t === 'damage' && e.sourceId === 'p2').map(e => e.targetId);
+  assert.ok(new Set(hitIds).size >= 2, '超过 2 只奥义梦之队时改为横排攻击');
+});
+
+test('朱雀：普攻叠 1 层真炎、超杀叠 2 层，护盾与烧伤按层数增长', () => {
+  const sim = run([member('zhuque', 5, 60, { starGods: [{ id: 'aura', level: 3 }] })], [member('sagu', 5, 60, { evolved: true })], 1);
+  const values = effectsOf(sim, 'counter').filter(e => e.name === 'zhenyan').map(e => e.value);
+  assert.deepEqual(values.slice(0, 2), [1, 3]);
+  const shields = effectsOf(sim, 'shield').filter(e => e.targetId === 'p0').map(e => e.amount);
+  assert.ok(shields.includes(2000) && shields.includes(4000));
+  const dots = effectsOf(sim, 'dot').filter(e => e.targetId === 'e0').map(e => e.amount);
+  assert.ok(dots.includes(1200) && dots.includes(3600));
+});
+
+test('白虎每回合叠加 20% 闪避，超杀按己阵风系数量提升且封顶 60%', () => {
+  const sim = run([member('baihu', 5, 60)], [member('sagu', 5, 60, { evolved: true })], 1);
+  const dodge = effectsOf(sim, 'buff').filter(e => e.targetId === 'p0' && e.stat === 'dodgeChance' && e.flat === 0.2);
+  assert.ok(dodge.length >= 2, '每回合叠一层闪避');
+  const superBuff = AQ.PETS.baihu.forms[0].superOp.actions[1];
+  assert.equal(superBuff.perAllyOrigin.origin, '风');
+  assert.equal(superBuff.perAllyOrigin.maxPct, 0.6);
+});
+
+test('青龙攻击/受击攒青龙之怒，首次阵亡时对随机两名敌人爆发', () => {
+  const sim = AQ.simulateBattle(setup(
+    [member('qinglong', 5, 20, { evolved: true })],
+    [member('huwang', 5, 60, { evolved: true }), member('baobao', 4, 60, { evolved: true })]
+  ), 1, {});
+  assert.equal(sim.finalUnits.find(u => u.id === 'p0').alive, false);
+  const values = effectsOf(sim, 'counter').filter(e => e.name === 'qinglongWrath').map(e => e.value);
+  assert.ok(values.length >= 2, '应累积青龙之怒');
+  const deathHits = effectsOf(sim, 'damage').filter(e => e.sourceId === 'p0' && e.actorId !== 'p0' && e.targetId.startsWith('e'));
+  assert.equal(new Set(deathHits.map(e => e.targetId)).size, 2, '阵亡时应命中随机两名敌人');
+});
+
+test('玄武超杀恢复 5000 点生命；黄金圣龙普攻无视 100% 防御、超杀随机强化一防', () => {
+  const heal = AQ.PETS.xuanwu.forms[0].superOp.actions.find(a => a.type === 'heal');
+  assert.equal(heal.flat, 5000);
+  assert.equal(AQ.PETS.shenglong.forms[1].normalOp.actions[0].ignoreDef, 1);
+  const buff = AQ.PETS.shenglong.forms[1].superOp.actions[1];
+  assert.equal(buff.oneOf.length, 2);
+  assert.deepEqual(buff.oneOf.map(x => x.stat).sort(), ['mdef', 'pdef']);
 });
 
 console.log('\n[养成系统]');

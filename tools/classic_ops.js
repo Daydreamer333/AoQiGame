@@ -25,6 +25,26 @@ const rage = (target, amount, extra) => Object.assign({ type: 'rage', target, am
 const heal = (target, satkMult, hpPct, extra) => Object.assign({ type: 'heal', target, satkMult, hpPct }, extra || {});
 const shield = (target, hpPct, extra) => Object.assign({ type: 'shield', target, hpPct }, extra || {});
 const cleanse = (target, extra) => Object.assign({ type: 'cleanse', target }, extra || {});
+const stealPct = (target, stat, pct, extra) => Object.assign({ type: 'steal', target, stat, pct }, extra || {});
+const stealFlat = (target, stat, flat, extra) => Object.assign({ type: 'steal', target, stat, flat }, extra || {});
+const copyBuff = (target, extra) => Object.assign({ type: 'copyBuff', target }, extra || {});
+const convert = (from, to, pct, extra) => Object.assign({ type: 'convert', target: 'self', from, to, pct }, extra || {});
+const setState = (state, extra) => Object.assign({ type: 'state', target: 'self', state }, extra || {});
+const addCounter = (name, amount, extra) => Object.assign({ type: 'counter', target: 'self', name, amount }, extra || {});
+const growHp = (flat, extra) => Object.assign({ type: 'growHp', target: 'self', flat }, extra || {});
+const absorbPool = (amount, stat, extra) => Object.assign({ type: 'absorbPool', target: 'self', amount, stat: stat || 'patk' }, extra || {});
+const aoyi = (name, pct) => buff('self', 'all', pct, 0, {
+  maxStacks: 1,
+  desc: '触发奥义·' + name + '：全属性提升 ' + Math.round(pct * 100) + '%（持续整场，不叠加）'
+});
+const zhenyan = (amount) => addCounter('zhenyan', amount, {
+  max: 6,
+  desc: '进入真炎状态并叠加 ' + amount + ' 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）',
+  then: [
+    shield('self', 0, { flat: 2000 * amount }),
+    dot('hitTarget', 'burn', 0, 1, { dmgByCounter: { name: 'zhenyan', per: 1200 } })
+  ]
+});
 
 // 常见特性（原版没有独立被动栏，从技能描述提炼；名称沿用原版设定）
 const P = {
@@ -86,9 +106,9 @@ const OPS = {
       passive: P.revive('浴火重生', 0.5)
     },
     evo: {
-      normal: { actions: [n({ mult: 1.08 }), buff('self', 'all', 0.08, 2, { chance: 0.6 })] },
-      super: { actions: [s(2.6, { lifesteal: 0.3 }), buff('self', 'all', 0.15, 3)] },
-      passive: P.revive('浴火重生', 0.7)
+      normal: { actions: [n({ mult: 1.08 }), aoyi('不败战神', 0.15)] },
+      super: { actions: [s(2.6), aoyi('不败战神', 0.15), setState('undefeated', { desc: '进入不败战神状态：濒死时立刻恢复满血（每场战斗一次）' })] },
+      passive: { name: '不败战神', triggers: {}, flags: {} }
     }
   },
   aixin: {
@@ -98,9 +118,9 @@ const OPS = {
       passive: { name: '守护天使', triggers: { turnStart: [heal('lowestHpAllies', 0.35, 0.03)] }, flags: { healTakenMult: 1.2 } }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), heal('lowestHpAllies', 0.75, 0.04)] },
-      super: { actions: [heal('allAllies', 1.1, 0.08), shield('allAllies', 0.12), buff('allAllies', 'damageReduce', 0.1, 2)] },
-      passive: { name: '守护天使', triggers: { turnStart: [heal('lowestHpAllies', 0.45, 0.04)] }, flags: { healTakenMult: 1.3 } }
+      normal: { actions: [n({ mult: 1.05 }), aoyi('守护天使', 0.15)] },
+      super: { actions: [s(2.4), aoyi('守护天使', 0.15), heal('allAllies', 0.8, 0.05, { tagFilter: 'aoyiDream' }), buff('allAllies', 'damageReduce', 0.15, 2, { tagFilter: 'aoyiDream' })] },
+      passive: { name: '守护天使', triggers: {}, flags: {} }
     }
   },
   lianjin: {
@@ -110,9 +130,9 @@ const OPS = {
       passive: { name: '百炼金刚', triggers: {}, flags: {}, start: [buff('self', 'pdef', 0.15, 0)] }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), shield('self', 0.08)] },
-      super: { actions: [s(2.3), deb('hitTarget', ['pdef', 'mdef', 'sdef'], 0.2, 2), buff('self', ['pdef', 'mdef', 'sdef'], 0.2, 2), shield('laneAllies', 0.12)] },
-      passive: { name: '百炼金刚', triggers: {}, flags: {}, start: [buff('self', 'pdef', 0.2, 0), shield('self', 0.08)] }
+      normal: { actions: [n({ mult: 1.05 }), aoyi('百炼金刚', 0.15)] },
+      super: { actions: [s(2.3, { onHit: [stealPct('hitTarget', ['pdef', 'mdef', 'sdef'], 0.3)] }), aoyi('百炼金刚', 0.15)] },
+      passive: { name: '百炼金刚', triggers: {}, flags: {} }
     }
   },
   anhei: {
@@ -122,9 +142,9 @@ const OPS = {
       passive: { name: '灵魂汲取', triggers: { afterSuper: [heal('self', 0.4, 0.06)] }, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), deb('hitTarget', 'damageReduce', 0.12, 2, { chance: 0.6 })] },
-      super: { actions: [s(2.7, { lifesteal: 0.25 }), buff('self', ['matk', 'satk'], 0.15, 2)] },
-      passive: { name: '灵魂汲取', triggers: { afterSuper: [heal('self', 0.5, 0.08)] }, flags: {} }
+      normal: { actions: [n({ mult: 1.05, onHit: [deb('hitTarget', 'damageReduce', 0.2, 2, { chance: 0.5, desc: '令目标受到的伤害加深 20%，持续 2 回合' })] }), aoyi('死神翱翔', 0.15)] },
+      super: { actions: [s(2.5, { target: 'laneFront', targetIf: { cond: { allyTag: 'aoyiDream', min: 3 }, target: 'enemyRow' } }), aoyi('死神翱翔', 0.15), buff('self', ['matk', 'satk'], 0.3, 2)] },
+      passive: { name: '死神翱翔', triggers: {}, flags: {} }
     }
   },
   duola: {
@@ -134,124 +154,138 @@ const OPS = {
       passive: { name: '钢铁意志', triggers: {}, flags: {}, start: [shield('self', 0.15)] }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), shield('self', 0.08), heal('self', 0, 0.03)] },
-      super: { actions: [s(2.1), shield('allAllies', 0.14), buff('allAllies', 'damageReduce', 0.1, 2), heal('self', 0, 0.06)] },
-      passive: { name: '钢铁意志', triggers: {}, flags: {}, start: [shield('self', 0.2)] }
+      normal: { actions: [n({ mult: 1.05 }), aoyi('钢铁意志', 0.15), heal('self', 0, 0.4)] },
+      super: { actions: [s(2.4), aoyi('钢铁意志', 0.15), heal('self', 0, 0.4), setState('steelWill', { turns: 2, data: { healPct: 0.2 }, desc: '进入钢铁战甲状态：受到的所有伤害降低 50%，被攻击后回复 20% 最大生命（持续 2 回合）' })] },
+      passive: { name: '钢铁意志', triggers: {}, flags: {} }
     }
   },
   chaoneng: {
     base: {
-      normal: { actions: [n(), buff('self', 'critChance', 0.1, 2)] },
-      super: { actions: [s(2.4, { critBonus: 0.2, cannotBlock: true }), buff('self', 'critChance', 0.25, 2)] },
-      passive: { name: '超梦归来', triggers: { turnStart: [buff('self', 'critChance', 0.08, 0, { maxStacks: 5 })] }, flags: {} }
+      normal: { actions: [n()] },
+      super: { actions: [s(2.4, { cannotBlock: true }), buff('self', 'critChance', 0, 2, { flat: 0.4 })] },
+      passive: { name: '超能', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), buff('self', 'all', 0.08, 2), buff('self', 'critChance', 0.1, 0, { maxStacks: 5 })] },
+      normal: { actions: [n({ mult: 1.05 }), aoyi('超梦归来', 0.3)] },
       super: { actions: [s(2.7, { guaranteedCrit: true, cannotBlock: true })] },
-      passive: { name: '超梦归来', triggers: { turnStart: [buff('self', 'critChance', 0.1, 0, { maxStacks: 5 })] }, flags: {} }
+      passive: { name: '超梦归来', triggers: { turnStart: [buff('self', 'critChance', 0, 0, { flat: 0.35, maxStacks: 2, flatCap: 0.6, desc: '提升自身暴击率 35%，最多叠加到 60%' })] }, flags: {} }
     }
   },
 
   // ===================== 五王 =====================
   nuoya: {
     base: {
-      normal: { actions: [n(), buff('self', 'matk', 0.2, 2, { chance: 0.6 })] },
+      normal: { actions: [n(), buff('self', 'matk', 0.2, 2, { chance: 0.8 })] },
       super: { actions: [randomEnemies(1, 2.5)] },
-      passive: { name: '星之印记', triggers: { turnStart: [buff('self', 'matk', 0.1, 0, { maxStacks: 4 }), buff('self', 'hitChance', 0.08, 0, { maxStacks: 4 })] }, flags: {} }
+      passive: { name: '星之印记', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), buff('self', 'matk', 0.22, 2, { chance: 0.65 })] },
-      super: { actions: [randomEnemies(2, 1.8)] },
-      passive: { name: '星之印记', triggers: { turnStart: [buff('self', 'matk', 0.12, 0, { maxStacks: 5 }), buff('self', 'hitChance', 0.1, 0, { maxStacks: 5 })] }, flags: {} }
+      normal: { actions: [n()] },
+      super: { actions: [randomEnemies(1, 2.6)] },
+      passive: { name: '星之印记', triggers: { turnStart: [buff('self', 'matk', 0.1, 0), buff('self', 'hitChance', 0, 0, { flat: 0.08 })] }, flags: {} }
     }
   },
   xiuer: {
     base: {
-      normal: { actions: [n({ bonusIf: { enemyOrigin: '武', mult: 1.2 } }), buff('self', 'patk', 0.15, 2, { cond: { enemyOrigin: '武' } })] },
-      super: { actions: [s(2.4, { bonusIf: { allyOrigin: '暗', mult: 1.15 } })] },
-      passive: { name: '利爪克星', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.08, 0)] }
+      normal: { actions: [buff('self', 'patk', 0.15, 2, { cond: { enemySpecialty: '利爪' } }), n()] },
+      super: { actions: [s(2.4, { chanceBonus: { chance: 0.7, mult: 1.3 } })] },
+      passive: { name: '利爪克星', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05, bonusIf: { enemyOrigin: '武', mult: 1.25 } }), buff('self', 'patk', 0.18, 2, { cond: { enemyOrigin: '武' } })] },
-      super: { actions: [s(2.6), dot('hitTarget', 'pain', 0.3, 2, { chance: 0.3 }), buff('self', 'damage', 0.15, 2, { chance: 0.7 })] },
-      passive: { name: '利爪克星', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.1, 0)] }
+      normal: { actions: [buff('self', 'patk', 0, 2, { perEnemySpecialty: { name: '利爪', pct: 0.08 } }), n({ mult: 1.05 })] },
+      super: { actions: [s(2.6, { chanceBonus: { chance: 0.7, mult: 1.35 }, onHit: [dot('hitTarget', 'pain', 0.3, 2, { chance: 0.3 })] })] },
+      passive: { name: '利爪克星', triggers: {}, flags: {} }
     }
   },
   longyan: {
     base: {
-      normal: { actions: [n(), buff('self', 'patk', 0.15, 2), deb('hitTarget', 'patk', 0.1, 2)] },
-      super: { actions: [s(2.3), buff('self', 'damageReduce', 0.3, 2), buff('self', 'lifesteal', 0.3, 2)] },
-      passive: { name: '战神之血', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.08, 0)] }
+      normal: { actions: [n({ onHit: [stealFlat('hitTarget', 'patk', 800, { chance: 0.9 })] })] },
+      super: { actions: [s(2.3), absorbPool(2200, 'patk', { desc: '吸收接下来最多 2200 点伤害并转化为自身物攻' })] },
+      passive: { name: '战神之血', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), buff('self', 'patk', 0.18, 2), deb('hitTarget', ['patk', 'pdef'], 0.15, 2)] },
-      super: { actions: [s(2.6), buff('self', 'damageReduce', 0.5, 2), buff('self', 'lifesteal', 0.4, 2)] },
-      passive: { name: '战神之血', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.1, 0)] }
+      normal: { actions: [n({ mult: 1.05, onHit: [stealPct('hitTarget', ['patk', 'pdef'], 0.35)] })] },
+      super: { actions: [s(2.6), setState('warBlood', { data: { convertCap: 8000 }, desc: '进入战神·血脉状态：受到的所有伤害降低 50%，把损失的生命转化为自身物攻（最多 8000 点，持续整场）' })] },
+      passive: { name: '战神之血', triggers: {}, flags: {} }
     }
   },
   arui: {
     base: {
-      normal: { actions: [n(), buff('self', ['pdef', 'mdef'], 0.12, 0, { maxStacks: 4 })] },
-      super: { actions: [s(2.2, { onHit: [stun('hitTarget', 1, 0.5)] }), buff('self', 'patk', 0.15, 2)] },
-      passive: { name: '吃货', triggers: { turnStart: [buff('self', ['pdef', 'mdef'], 0.1, 0, { maxStacks: 4 })] }, flags: {} }
+      normal: { actions: [n(), setState('foodie', { chance: 0.9, desc: '进入吃货状态：自身物攻的 40% 转化为物防和魔防（持续整场）', then: [convert('patk', ['pdef', 'mdef'], 0.4)] })] },
+      super: { actions: [s(2.2), buff('self', 'satk', 0.6, 0, { chance: 0.5, cond: { selfState: 'foodie' }, desc: '变身超能阿瑞，超攻提升 60%' })] },
+      passive: { name: '吃货', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), buff('self', ['patk', 'satk'], 0.12, 0, { maxStacks: 4 })] },
-      super: { actions: [s(2.5, { onHit: [stun('hitTarget', 1, 0.8)] }), buff('self', ['patk', 'satk'], 0.15, 2)] },
-      passive: { name: '大力丸', triggers: { turnStart: [buff('self', ['patk', 'satk'], 0.12, 0, { maxStacks: 4 })] }, flags: {} }
+      normal: { actions: [n({ mult: 1.05 })] },
+      super: { actions: [convert(['pdef', 'sdef'], ['patk', 'satk'], 0, { pctByCounter: { name: 'pills', values: [0, 0.65, 0.75, 0.85, 0.95], label: '大力丸' } }), s(2.5, { onHit: [stun('hitTarget', 1, 0.8)] })] },
+      passive: {
+        name: '大力丸',
+        triggers: {
+          turnStart: [
+            addCounter('pills', 1, { max: 4, desc: '吃下 1 粒大力丸（最多 4 粒）' }),
+            buff('self', ['patk', 'satk'], 0, 0, { flat: 2000, maxStacks: 4, flatCap: 5000, desc: '每粒大力丸使自身物攻、超攻 +2000 点，最多累计 +5000 点' })
+          ]
+        },
+        flags: {}
+      }
     }
   },
   dishi: {
     base: {
-      normal: { actions: [n(), buff('self', ['patk', 'satk'], 0.12, 2), buff('self', 'critChance', 0.15, 2)] },
-      super: { actions: [s(2.4, { critBonus: 0.35 })] },
-      passive: { name: '天神之翼', triggers: { turnStart: [buff('self', 'dodgeChance', 0.08, 0, { maxStacks: 3 })] }, flags: {} }
+      normal: { actions: [n({ onHit: [copyBuff('hitTarget')] })] },
+      super: { actions: [s(2.4)] },
+      passive: { name: '天神之翼', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), buff('self', ['patk', 'satk'], 0.15, 2), buff('self', 'critChance', 0.15, 2)] },
-      super: { actions: [s(2.6, { critBonus: 0.6 }), buff('self', 'dodgeChance', 0.3, 2)] },
-      passive: { name: '天神之翼', triggers: { turnStart: [buff('self', 'dodgeChance', 0.1, 0, { maxStacks: 4 })] }, flags: {} }
+      normal: { actions: [n({ mult: 1.05, onHit: [copyBuff('hitTarget')] })] },
+      super: { actions: [s(2.6), buff('self', 'satk', 0, 0, { flat: 1000, desc: '提升自身超攻 +1000 点（持续整场）' })] },
+      passive: { name: '天神之翼', triggers: {}, flags: {} }
     }
   },
 
   // ===================== 神兽团队（单形态） =====================
   qilin: {
     base: {
-      normal: { actions: [n(), buff('self', ['patk', 'damage'], 0.12, 0, { maxStacks: 3 })] },
-      super: { actions: [s(2.4, { lifesteal: 0.3 }), buff('self', 'lifesteal', 0.3, 2)] },
-      passive: P.absorb('麒麟之躯', 0.3, 'patk')
+      normal: { actions: [n({ selfOnHit: [growHp(1200, { maxStacks: 3, key: 'qilinHp' }), buff('self', 'damage', 0.1, 0, { maxStacks: 3, desc: '提升自身伤害 10%（最多 3 层，每层与生命上限一同 +1200）' })] })] },
+      super: { actions: [s(2.4, { selfOnHit: [setState('qilinAbsorb', { turns: 2, data: { pct: 0.3 }, desc: '2 回合内吸收受到伤害的 30% 并转化为物攻' }), buff('self', 'lifesteal', 0.5, 2)] })] },
+      passive: { name: '麒麟之躯', triggers: {}, flags: {} }
     }
   },
   zhuque: {
     base: {
-      normal: { actions: [n({ onHit: [dot('hitTarget', 'burn', 0.35, 2)] }), buff('self', 'damageReduce', 0.1, 0, { maxStacks: 6 })] },
-      super: { actions: [s(2.4, { onHit: [dot('hitTarget', 'burn', 0.5, 3)] }), buff('self', 'damageReduce', 0.1, 0, { maxStacks: 6 }), buff('self', 'damageReduce', 0.1, 0, { maxStacks: 6 })] },
-      passive: { name: '真炎', triggers: { turnStart: [buff('self', 'damageReduce', 0.08, 0, { maxStacks: 6 })] }, flags: {} }
+      normal: { actions: [n({ onHit: [zhenyan(1)] })] },
+      super: { actions: [s(2.4, { onHit: [zhenyan(2)] })] },
+      passive: { name: '真炎', triggers: {}, flags: {} }
     }
   },
   xuanwu: {
     base: {
       normal: { actions: [n()] },
-      super: { actions: [heal('self', 0, 0.2), shield('self', 0.15)] },
+      super: { actions: [s(2.4), heal('self', 0, 0, { flat: 5000 })] },
       passive: P.thorns('荆棘玄甲', 0.3, 1.2)
     }
   },
   qinglong: {
     base: {
-      normal: { actions: [n(), buff('self', 'patk', 0.12, 0, { maxStacks: 5 })] },
-      super: { actions: [s(2.5), deb('hitTarget', 'damageReduce', 0.3, 2), buff('self', 'patk', 0.15, 2)] },
+      normal: { actions: [n()] },
+      super: { actions: [s(2.5, { onHit: [deb('hitTarget', 'damageReduce', 0.5, 2, { desc: '令对手受到的伤害加深 50%，持续 2 回合' })] }), setState('longxiao', { desc: '进入龙啸九天状态' }), addCounter('qinglongWrath', 5, { desc: '提升大量青龙之怒：青龙之怒 +5' })] },
       passive: {
         name: '青龙之怒',
-        triggers: { onDeath: [randomEnemies(2, 1.8), rage('randomEnemy', -25)] },
+        triggers: {
+          afterNormal: [addCounter('qinglongWrath', 1, { desc: '青龙之怒 +1' })],
+          afterSuper: [addCounter('qinglongWrath', 1, { desc: '青龙之怒 +1' })],
+          onDamaged: [addCounter('qinglongWrath', 1, { desc: '青龙之怒 +1' })],
+          onDeath: [randomEnemies(2, 1.8, { stat: 'satk', scaleByCounter: { name: 'qinglongWrath', per: 0.3, label: '青龙之怒' } })]
+        },
         flags: {}
       }
     }
   },
   baihu: {
     base: {
-      normal: { actions: [n(), buff('self', 'dodgeChance', 0.2, 0, { maxStacks: 5 })] },
-      super: { actions: [s(2.4, { critBonus: 0.2 }), buff('self', 'dodgeChance', 0.2, 2, { cond: { allyOrigin: '风', min: 1 } })] },
-      passive: { name: '虎王风影', triggers: { turnStart: [buff('self', 'dodgeChance', 0.2, 0, { maxStacks: 3 })] }, flags: {} }
+      normal: { actions: [n()] },
+      super: { actions: [s(2.4), buff('self', 'dodgeChance', 0, 2, { perAllyOrigin: { origin: '风', pct: 0.2, maxPct: 0.6 } })] },
+      passive: { name: '虎王风影', triggers: { turnStart: [buff('self', 'dodgeChance', 0, 0, { flat: 0.2 })] }, flags: {} }
     }
   },
 
@@ -342,14 +376,14 @@ const OPS = {
   },
   shenglong: {
     base: {
-      normal: { actions: [n({ ignoreDef: 0.6 }), buff('self', 'pdef', 0.15, 2)] },
-      super: { actions: [s(2.2), buff('self', 'pdef', 0.35, 2), shield('self', 0.15)] },
-      passive: { name: '龙鳞', triggers: {}, flags: {}, start: [buff('self', 'damageReduce', 0.12, 0)] }
+      normal: { actions: [n({ ignoreDef: 1 })] },
+      super: { actions: [s(2.2), buff('self', 'pdef', 0, 2, { oneOf: [{ stat: 'pdef', pct: 0.5 }, { stat: 'mdef', pct: 0.5 }], desc: '100% 概率大幅提升自身物防或魔防 50%，持续 2 回合' })] },
+      passive: { name: '龙鳞', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05, ignoreDef: 0.8 }), buff('self', 'pdef', 0.2, 2)] },
-      super: { actions: [s(2.5), buff('self', ['pdef', 'mdef'], 0.4, 2), shield('allAllies', 0.12)] },
-      passive: { name: '龙鳞', triggers: {}, flags: {}, start: [buff('self', 'damageReduce', 0.15, 0)] }
+      normal: { actions: [n({ mult: 1.05, ignoreDef: 1 })] },
+      super: { actions: [s(2.5), buff('self', 'pdef', 0, 2, { oneOf: [{ stat: 'pdef', pct: 0.5 }, { stat: 'mdef', pct: 0.5 }], desc: '100% 概率大幅提升自身物防或魔防 50%，持续 2 回合' })] },
+      passive: { name: '龙鳞', triggers: {}, flags: {} }
     }
   },
   akalis: {
@@ -398,13 +432,13 @@ const OPS = {
   xingge: {
     base: {
       normal: { actions: [n()] },
-      super: { actions: [rowAll(1.5, { onHit: [stun('hitTarget', 1, 0.3)] })] },
-      passive: { name: '雷纹', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.1, 0)] }
+      super: { actions: [rowAll(1.5)] },
+      passive: { name: '雷纹', triggers: {}, flags: {} }
     },
     evo: {
       normal: { actions: [n({ mult: 1.05 })] },
-      super: { actions: [rowAll(1.8, { onHit: [stun('hitTarget', 1, 0.4)] })] },
-      passive: { name: '雷纹', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.12, 0)] }
+      super: { actions: [rowAll(1.8)] },
+      passive: { name: '雷纹', triggers: {}, flags: {} }
     }
   },
   luosa: {
@@ -481,14 +515,14 @@ const OPS = {
   },
   anying: {
     base: {
-      normal: { actions: [n(), deb('hitTarget', ['pdef', 'mdef', 'sdef'], 0.15, 2, { chance: 0.8 })] },
-      super: { actions: [s(2.3), deb('hitTarget', ['pdef', 'mdef', 'sdef'], 0.2, 2)] },
-      passive: { name: '暗夜魔王', triggers: { turnStart: [buff('self', 'damage', 0.06, 0, { maxStacks: 5 })] }, flags: {} }
+      normal: { actions: [n({ onHit: [deb('hitTarget', ['pdef', 'mdef', 'sdef'], 0.15, 2, { chance: 0.3 })] })] },
+      super: { actions: [s(2.3)] },
+      passive: { name: '暗夜魔王', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), deb('hitTarget', ['pdef', 'mdef', 'sdef'], 0.2, 2, { chance: 0.85 })] },
-      super: { actions: [s(2.6), deb('hitTarget', ['pdef', 'mdef', 'sdef'], 0.25, 3), dot('hitTarget', 'dark', 0.25, 2)] },
-      passive: { name: '暗夜魔王', triggers: { turnStart: [buff('self', 'damage', 0.08, 0, { maxStacks: 5 })] }, flags: {} }
+      normal: { actions: [n({ mult: 1.05, onHit: [deb('hitTarget', ['pdef', 'mdef', 'sdef'], 0.2, 2, { chance: 0.8 })] })] },
+      super: { actions: [s(2.6)] },
+      passive: { name: '暗夜魔王', triggers: {}, flags: {} }
     }
   },
   xiongmao: {
@@ -506,13 +540,13 @@ const OPS = {
   qianniao: {
     base: {
       normal: { actions: [n({ instakill: 0.1 })] },
-      super: { actions: [s(2.4, { critBonus: 0.2 })] },
-      passive: { name: '忍者直觉', triggers: {}, flags: {}, start: [buff('self', 'dodgeChance', 0.12, 0)] }
+      super: { actions: [s(2.4)] },
+      passive: { name: '忍者直觉', triggers: {}, flags: {} }
     },
     evo: {
       normal: { actions: [n({ mult: 1.05, instakill: 0.15 })] },
-      super: { actions: [s(2.7, { critBonus: 0.3 })] },
-      passive: { name: '忍者直觉', triggers: {}, flags: {}, start: [buff('self', 'dodgeChance', 0.15, 0)] }
+      super: { actions: [s(2.7)] },
+      passive: { name: '忍者直觉', triggers: {}, flags: {} }
     }
   },
   buzhi: {
@@ -553,14 +587,14 @@ const OPS = {
   },
   xingmiao: {
     base: {
-      normal: { actions: [n(), buff('self', 'matk', 0.1, 2)] },
-      super: { actions: [randomEnemies(3, 0.9), buff('self', 'matk', 0.25, 2, { chance: 0.5 }), buff('self', 'critChance', 0.2, 2, { chance: 0.5 })] },
-      passive: { name: '零食口袋', triggers: { turnStart: [heal('self', 0, 0.04)] }, flags: {} }
+      normal: { actions: [n()] },
+      super: { actions: [s(2.4), buff('self', 'matk', 0, 2, { chance: 0.7, oneOf: [{ stat: 'matk', pct: 0.25 }, { stat: 'critChance', flat: 0.2 }], desc: '随机提升自身魔攻 25% 或暴击率 20%，持续 2 回合' })] },
+      passive: { name: '零食口袋', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), buff('self', 'matk', 0.12, 2)] },
-      super: { actions: [randomEnemies(4, 0.9), buff('self', 'matk', 0.3, 2, { chance: 0.6 }), buff('self', 'critChance', 0.25, 2, { chance: 0.6 })] },
-      passive: { name: '零食口袋', triggers: { turnStart: [heal('self', 0, 0.06)] }, flags: {} }
+      normal: { actions: [n({ mult: 1.05 })] },
+      super: { actions: [s(2.6), buff('self', 'matk', 0, 2, { oneOf: [{ stat: 'matk', pct: 0.3 }, { stat: 'critChance', flat: 0.25 }], desc: '随机提升自身魔攻 30% 或暴击率 25%，持续 2 回合' })] },
+      passive: { name: '零食口袋', triggers: {}, flags: {} }
     }
   },
   hadisi: {
@@ -577,14 +611,14 @@ const OPS = {
   },
   guiwang: {
     base: {
-      normal: { actions: [n(), rage('self', 50, { cond: { allyElement: 'dark', min: 1 } })] },
-      super: { actions: [s(2.3, { bonusIf: { enemyElement: 'dark', mult: 1.4 } })] },
-      passive: { name: '暗夜威压', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.08, 0)] }
+      normal: { actions: [n(), rage('self', 50, { cond: { allyOrigin: '暗', min: 1 } })] },
+      super: { actions: [s(2.3, { bonusIf: { enemyOrigin: '暗', mult: 1.4 } })] },
+      passive: { name: '暗夜威压', triggers: {}, flags: {} }
     },
     evo: {
-      normal: { actions: [n({ mult: 1.05 }), rage('self', 50, { cond: { allyElement: 'dark', min: 1 } })] },
-      super: { actions: [s(2.6, { bonusIf: { enemyElement: 'dark', mult: 1.4 } })] },
-      passive: { name: '暗夜威压', triggers: {}, flags: {}, start: [buff('self', 'critChance', 0.1, 0)] }
+      normal: { actions: [n({ mult: 1.05 }), rage('self', 50, { cond: { allyOrigin: '暗', min: 1 } })] },
+      super: { actions: [s(2.6, { bonusIf: { enemyOrigin: '暗', mult: 1.4 } })] },
+      passive: { name: '暗夜威压', triggers: {}, flags: {} }
     }
   },
   nangua: {

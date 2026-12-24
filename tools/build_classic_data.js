@@ -15,6 +15,8 @@ const root = path.resolve(__dirname, '..');
 const spec = JSON.parse(fs.readFileSync(path.join(root, 'log/roster_spec.json'), 'utf8'));
 const raw = JSON.parse(fs.readFileSync(path.join(root, 'log/roster_raw.json'), 'utf8'));
 const OPS = require('./classic_ops.js');
+let SPECIALTY = {};
+try { SPECIALTY = JSON.parse(fs.readFileSync(path.join(root, 'tools/specialty_map.json'), 'utf8')); } catch (e) { SPECIALTY = {}; }
 
 const rawById = {};
 raw.lines.forEach(l => { rawById[l.id] = l; });
@@ -133,8 +135,12 @@ const TARGET_LABEL = {
 };
 const DOT_LABEL = { poison: '中毒', burn: '烧伤', frost: '冻伤', pain: '痛苦', dark: '暗蚀' };
 const STATUS_LABEL = { poison: '中毒', burn: '烧伤', stun: '眩晕', seal: '超杀封印' };
+const STATE_LABEL = { foodie: '吃货', undefeated: '不败战神', warBlood: '战神·血脉', steelWill: '钢铁战甲', qilinAbsorb: '麒麟之护', longxiao: '龙啸九天' };
+const TAG_LABEL = { aoyiDream: '奥义·梦之队' };
+const RATE_STATS = new Set(['critChance', 'dodgeChance', 'blockChance', 'hitChance', 'critResist', 'breakChance']);
 
 function targetText(action) {
+  if (action.tagFilter === 'aoyiDream') return '全体奥义·梦之队精灵';
   let t = TARGET_LABEL[action.target] || TARGET_LABEL.laneFront;
   if (action.target === 'randomEnemy') t = '随机 ' + (action.count || 1) + ' 名敌人';
   if (action.target === 'lowestHpAllies') t = '生命比例最低的 ' + (action.count || 1) + ' 名友方';
@@ -159,6 +165,11 @@ function condText(cond) {
   if (cond.enemyElement) parts.push('敌方有' + ({ fire: '火', water: '水', grass: '草', light: '光', dark: '暗' }[cond.enemyElement] || cond.enemyElement) + '系精灵');
   if (cond.enemyOrigin) parts.push('敌方有' + cond.enemyOrigin + '系精灵');
   if (cond.enemyTeam) parts.push('敌方有' + cond.enemyTeam + '成员');
+  if (cond.allyTag) parts.push('己阵' + (TAG_LABEL[cond.allyTag] || cond.allyTag) + ' ≥ ' + (cond.min || 1) + ' 只');
+  if (cond.enemyTag) parts.push('敌方有' + (TAG_LABEL[cond.enemyTag] || cond.enemyTag) + '成员');
+  if (cond.enemySpecialty) parts.push('敌方有' + cond.enemySpecialty + '特长精灵');
+  if (cond.selfState) parts.push('自身处于' + (STATE_LABEL[cond.selfState] || cond.selfState) + '状态');
+  if (cond.targetState) parts.push('目标处于' + (STATE_LABEL[cond.targetState] || cond.targetState) + '状态');
   if (cond.selfOnlyAlive) parts.push('己方仅剩自身');
   if (cond.allyCountAtLeast) parts.push('己方存活 ≥ ' + cond.allyCountAtLeast + ' 只');
   if (cond.enemyCountAtLeast) parts.push('敌方存活 ≥ ' + cond.enemyCountAtLeast + ' 只');
@@ -175,6 +186,7 @@ function describeAction(a) {
   const target = targetText(a);
   const cond = condText(a.cond);
   const prefix = cond ? '若' + cond + '，' : '';
+  if (a.desc) return prefix + a.desc + (a.chance != null && a.chance < 1 ? chanceText(a.chance) : '');
   switch (a.type) {
     case 'damage': {
       const statLabel = a.stat === 'satk' ? '超攻' : (a.stat === 'patk' ? '物攻' : (a.stat === 'matk' ? '魔攻' : '攻击'));
@@ -188,7 +200,10 @@ function describeAction(a) {
       if (a.execute) s += '，目标生命低于 ' + Math.round(a.execute.threshold * 100) + '% 时伤害 ×' + a.execute.mult;
       if (a.lifesteal) s += '，回复造成伤害的 ' + Math.round(a.lifesteal * 100) + '%';
       if (a.bonusIf) s += '，' + condText(a.bonusIf) + '时伤害 ×' + (a.bonusIf.mult || 1);
+      if (a.chanceBonus) s += '，有 ' + Math.round(a.chanceBonus.chance * 100) + '% 概率使本次伤害 ×' + (a.chanceBonus.mult || 1.3);
+      if (a.scaleByCounter) s += '，每有 1 层' + (a.scaleByCounter.label || a.scaleByCounter.name) + '，伤害再提高 ' + Math.round(a.scaleByCounter.per * 100) + '%';
       if (a.bonusVs) s += '，对' + (STATUS_LABEL[a.bonusVs.status] || a.bonusVs.status) + '目标伤害 ×' + (a.bonusVs.mult || 1);
+      if (a.targetIf) s += '；若' + condText(a.targetIf.cond) + '，改为攻击' + targetText({ target: a.targetIf.target });
       if (a.onHit && a.onHit.length) s += '，并' + a.onHit.map(describeAction).join('，');
       if (a.selfOnHit && a.selfOnHit.length) s += '，同时' + a.selfOnHit.map(describeAction).join('，');
       return s;
@@ -213,13 +228,20 @@ function describeAction(a) {
       const neg = (a.pct || 0) < 0 || (a.flat || 0) < 0;
       const verb = neg ? '降低' : '提升';
       const stat = statLabelText(a.stat);
-      let s = prefix + '使' + target + verb + stat + ' ' + Math.abs(Math.round((a.pct || 0) * 100)) + '%';
-      if (a.flat) s += (a.flat > 0 ? '+' : '') + a.flat;
+      let s = prefix + '使' + target + verb + stat;
+      if (a.pct) s += ' ' + Math.abs(Math.round(a.pct * 100)) + '%';
+      if (a.flat) s += ' ' + (RATE_STATS.has(a.stat) ? Math.abs(Math.round(a.flat * 100)) + '%' : (a.flat > 0 ? '+' : '') + a.flat + ' 点');
       s += '，' + turnsText(a.turns);
       if (a.maxStacks) s += '（最多叠加 ' + a.maxStacks + ' 层）';
+      if (a.perEnemySpecialty) s = prefix + '敌方每有 1 名' + a.perEnemySpecialty.name + '特长精灵，使' + target + verb + stat + ' ' + Math.round(a.perEnemySpecialty.pct * 100) + '%' + (a.perEnemySpecialty.maxPct && a.perEnemySpecialty.maxPct < 1 ? '（最多 ' + Math.round(a.perEnemySpecialty.maxPct * 100) + '%）' : '') + '，' + turnsText(a.turns);
+      if (a.perAllyOrigin) s = prefix + '己阵每有 1 名' + a.perAllyOrigin.origin + '系精灵，使' + target + verb + stat + ' ' + Math.round(a.perAllyOrigin.pct * 100) + '%（最多 ' + Math.round((a.perAllyOrigin.maxPct || 0) * 100) + '%），' + turnsText(a.turns) + chanceText(a.chance);
       if (a.chance != null && a.chance < 1) s += chanceText(a.chance);
       if (a.stat === 'physicalImmune') {
         s = prefix + '使' + target + '获得物理免疫（免疫物攻伤害），' + turnsText(a.turns) + (a.chance != null && a.chance < 1 ? chanceText(a.chance) : '');
+      }
+      if (Array.isArray(a.oneOf) && a.oneOf.length) {
+        s = prefix + '随机' + verb + target + '一项：' + a.oneOf.map(x => statLabelText(x.stat) + ' ' + (x.flat && RATE_STATS.has(x.stat) ? Math.round(x.flat * 100) + '%' : Math.round((x.pct || 0) * 100) + '%')).join(' 或 ') + '，' + turnsText(a.turns);
+        if (a.chance != null && a.chance < 1) s += chanceText(a.chance);
       }
       return s;
     }
@@ -238,6 +260,29 @@ function describeAction(a) {
       return prefix + (a.amount >= 0 ? '使' : '使') + target + '气势 ' + (a.amount >= 0 ? '+' : '') + a.amount + chanceText(a.chance);
     case 'cleanse':
       return prefix + '净化' + target + '的持续伤害、控制与减益';
+    case 'steal': {
+      const stats = statLabelText(a.stat);
+      const amount = a.flat != null ? a.flat + ' 点' : Math.round((a.pct == null ? 1 : a.pct) * 100) + '%';
+      return prefix + '吸收' + target + ' ' + amount + ' ' + stats + '并加给自身' + chanceText(a.chance);
+    }
+    case 'convert': {
+      const from = statLabelText(a.from);
+      const to = statLabelText(a.to);
+      let amount;
+      if (a.pctByCounter) amount = '按' + (a.pctByCounter.label || a.pctByCounter.name) + '层数依次为 ' + a.pctByCounter.values.map(v => Math.round(v * 100) + '%').join(' / ');
+      else amount = Math.round((a.pct || 0) * 100) + '%';
+      return prefix + '将自身' + from + '的 ' + amount + ' 转化为' + to + '（固定加点）' + chanceText(a.chance);
+    }
+    case 'copyBuff':
+      return prefix + '领悟' + target + '的所有增益效果并加给自身' + chanceText(a.chance);
+    case 'state':
+      return prefix + (a.desc || ('进入' + (a.label || a.state) + '状态')) + chanceText(a.chance);
+    case 'counter':
+      return prefix + (a.desc || ('获得 ' + (a.amount == null ? 1 : a.amount) + ' 层' + (a.label || a.name) + (a.max ? '（最多 ' + a.max + ' 层）' : ''))) + chanceText(a.chance);
+    case 'growHp':
+      return prefix + '使' + target + '的生命上限与当前生命各 +' + Math.round(a.flat || 0) + ' 点' + (a.maxStacks ? '（最多叠加 ' + a.maxStacks + ' 层，共 +' + Math.round((a.flat || 0) * a.maxStacks) + ' 点）' : '') + chanceText(a.chance);
+    case 'absorbPool':
+      return prefix + '吸收接下来最多 ' + Math.round(a.amount || 0) + ' 点伤害，并转化为自身' + statLabelText(a.stat || 'patk') + chanceText(a.chance);
     default:
       return '';
   }
@@ -365,6 +410,7 @@ function buildPet(line, index) {
       normalName: formRaw.normalName,
       superName: formRaw.superName,
       passiveName: passive.name || '特性',
+      tags: evolved && line.group === '梦之队' ? ['aoyiDream'] : [],
       normalDesc,
       superDesc,
       passiveDesc: describePassive(passive),
@@ -409,6 +455,7 @@ function buildPet(line, index) {
   return {
     id: line.id,
     group: line.group,
+    specialty: SPECIALTY[line.id] || '',
     name: line.baseName,
     evolvedName: line.evolvedName || line.baseName,
     noEvolution: !evolvedForm,

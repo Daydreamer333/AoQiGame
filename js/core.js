@@ -384,6 +384,7 @@
         noEvolution: !!spec.noEvolution || forms.length < 2,
         element: spec.element,
         originElement: spec.originElement,
+        specialty: spec.specialty || '',
         role: spec.role,
         atkType: spec.atkType,
         rarity: spec.rarity || 'common',
@@ -1090,6 +1091,8 @@
       element: def.element,
       originElement: def.originElement || '',
       group: def.group || '',
+      specialty: def.specialty || '',
+      tags: (form.tags || []).slice(),
       role: def.role,
       atkType: def.atkType,
       motion: def.motion || 'melee',
@@ -1115,11 +1118,15 @@
       breakChance: godBonuses.breakChance,
       buffs: [],
       dots: [],
+      counters: {},
+      states: {},
       flags: {
         lethalSaveUsed: false,
         firstHitUsed: false,
         reviveUsed: false,
-        onDeathDone: false
+        onDeathDone: false,
+        undefeatedUsed: false,
+        warBloodConverted: 0
       }
     };
   }
@@ -1254,6 +1261,12 @@
     function hasBuff(unit, key) {
       return (unit.buffs || []).some(b => b.key === key || (b.tag && b.tag === key) || b.stat === key || (b.key && b.key.indexOf(':' + key + ':') >= 0));
     }
+    function hasState(unit, key) {
+      return !!(unit && unit.states && unit.states[key]);
+    }
+    function countAlive(side, predicate) {
+      return living(side).filter(predicate).length;
+    }
 
     function condOk(cond, actor, target) {
       if (!cond) return true;
@@ -1263,6 +1276,11 @@
       if (cond.enemyElement && !living(other(actor.side)).some(u => u.element === cond.enemyElement)) return false;
       if (cond.enemyOrigin && !living(other(actor.side)).some(u => u.originElement === cond.enemyOrigin)) return false;
       if (cond.enemyTeam && !living(other(actor.side)).some(u => u.group === cond.enemyTeam)) return false;
+      if (cond.allyTag && countAlive(actor.side, u => (u.tags || []).indexOf(cond.allyTag) >= 0) < (cond.min || 1)) return false;
+      if (cond.enemyTag && !living(other(actor.side)).some(u => (u.tags || []).indexOf(cond.enemyTag) >= 0)) return false;
+      if (cond.enemySpecialty && !living(other(actor.side)).some(u => u.specialty === cond.enemySpecialty)) return false;
+      if (cond.selfState && !hasState(actor, cond.selfState)) return false;
+      if (cond.targetState && (!target || !hasState(target, cond.targetState))) return false;
       if (cond.selfOnlyAlive && living(actor.side).length !== 1) return false;
       if (cond.allyCountAtLeast && living(actor.side).length < cond.allyCountAtLeast) return false;
       if (cond.enemyCountAtLeast && living(other(actor.side)).length < cond.enemyCountAtLeast) return false;
@@ -1308,7 +1326,8 @@
     function resolveTargets(actor, selector, ctx) {
       selector = selector || 'laneFront';
       if (selector === 'hitTarget') {
-        if (ctx && ctx.hitTarget && ctx.hitTarget.alive) return [ctx.hitTarget];
+        // 允许从已阵亡的命中目标身上复制增益（伤害结算后目标可能已死）。
+        if (ctx && ctx.hitTarget) return [ctx.hitTarget];
         // 顶层动作里写 hitTarget 时，按“同路最靠前”的主目标处理。
         const sideForHit = ctx && ctx.confused ? actor.side : other(actor.side);
         let listForHit = living(sideForHit);
@@ -1362,6 +1381,13 @@
         default: return [];
       }
     }
+    function resolveActionTargets(actor, action, ctx, fallback) {
+      let selector = action.target || fallback;
+      if (action.targetIf && condOk(action.targetIf.cond, actor, null)) selector = action.targetIf.target || selector;
+      let targets = resolveTargets(actor, selector, ctx);
+      if (action.tagFilter) targets = targets.filter(t => (t.tags || []).indexOf(action.tagFilter) >= 0);
+      return targets;
+    }
 
     // ---------------------------------------------------------------------
     // 基础效果：治疗、护盾、气势、增益、持续伤害、控制
@@ -1407,14 +1433,31 @@
       if (!target.alive) return;
       if (!condOk(action.cond, actor, target)) return;
       if (!chanceOk(action.chance)) return;
-      const stats = Array.isArray(action.stat)
-        ? action.stat
-        : (action.stat === 'all'
+      let spec = action;
+      if (Array.isArray(action.oneOf) && action.oneOf.length) {
+        spec = Object.assign({}, action, action.oneOf[noRandom ? 0 : Math.floor(rng() * action.oneOf.length)]);
+      }
+      let pct = spec.pct || 0;
+      const flat = spec.flat || 0;
+      if (action.perEnemySpecialty) {
+        const count = living(other(actor.side)).filter(u => u.specialty === action.perEnemySpecialty.name).length;
+        if (!count) return;
+        pct = Math.min(action.perEnemySpecialty.maxPct == null ? Infinity : action.perEnemySpecialty.maxPct, count * action.perEnemySpecialty.pct);
+      }
+      if (action.perAllyOrigin) {
+        const count = living(actor.side).filter(u => u.originElement === action.perAllyOrigin.origin).length;
+        if (!count) return;
+        pct = Math.min(action.perAllyOrigin.maxPct == null ? Infinity : action.perAllyOrigin.maxPct, count * action.perAllyOrigin.pct);
+      }
+      const stats = Array.isArray(spec.stat)
+        ? spec.stat
+        : (spec.stat === 'all'
           ? ['patk', 'matk', 'pdef', 'mdef', 'satk', 'sdef', 'spd']
-          : [action.stat || 'patk']);
+          : [spec.stat || 'patk']);
       stats.forEach(stat => {
-        const key = action.key || ((action.pct || 0) < 0 || (action.flat || 0) < 0 ? 'down:' : 'up:') + stat + ':' + actor.id;
+        const key = action.key || ((pct || 0) < 0 || flat < 0 ? 'down:' : 'up:') + stat + ':' + actor.id;
         const maxStacks = action.maxStacks || 0;
+        let flatValue = flat;
         if (maxStacks > 0) {
           const same = target.buffs.filter(b => b.key === key);
           while (same.length >= maxStacks) {
@@ -1423,7 +1466,13 @@
             if (idx >= 0) target.buffs.splice(idx, 1);
           }
         }
-        addBuffRaw(target, stat, action.pct || 0, action.flat || 0, action.turns == null ? 2 : action.turns, key, action.tag || null, actor.id, effects);
+        if (action.flatCap != null) {
+          const used = target.buffs.filter(b => b.key === key).reduce((sum, b) => sum + (b.flat || 0), 0);
+          const allowed = action.flatCap - used;
+          if (allowed <= 0) return;
+          if (flatValue > allowed) flatValue = allowed;
+        }
+        addBuffRaw(target, stat, pct, flatValue, action.turns == null ? 2 : action.turns, key, action.tag || null, actor.id, effects);
       });
     }
 
@@ -1433,7 +1482,8 @@
       if (!chanceOk(action.chance)) return;
       if (passiveFlags(target).immuneNegative) return;
       let dmg;
-      if (action.dmg != null) dmg = action.dmg;
+      if (action.dmgByCounter) dmg = ((actor.counters && actor.counters[action.dmgByCounter.name]) || 0) * (action.dmgByCounter.per || 0);
+      else if (action.dmg != null) dmg = action.dmg;
       else {
         const statKey = action.stat || 'satk';
         dmg = eff(actor, statKey) * (action.pctAtk == null ? 0.3 : action.pctAtk) * skillMultiplier(actor.skillLevel);
@@ -1490,6 +1540,125 @@
       target.stun = 0; target.seal = 0; target.confuse = 0;
       target.buffs = target.buffs.filter(b => !((b.pct || 0) < 0 || (b.flat || 0) < 0));
       effects.push({ t: 'cleanse', targetId: target.id });
+    }
+
+    // 吸收属性：按目标当前有效属性的百分比（或固定值）扣减目标并等量加给施法者。
+    function applyStealAction(actor, target, action, effects) {
+      if (!target.alive || !actor.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      if (passiveFlags(target).immuneNegative) return;
+      const stats = Array.isArray(action.stat) ? action.stat : [action.stat || 'patk'];
+      stats.forEach(stat => {
+        let amount = action.flat != null ? action.flat : eff(target, stat) * (action.pct == null ? 1 : action.pct);
+        amount = Math.round(amount);
+        if (!(amount > 0)) return;
+        amount = Math.min(amount, Math.max(0, Math.round(eff(target, stat) - 1)));
+        if (!(amount > 0)) return;
+        const turns = action.turns == null ? 0 : action.turns;
+        addBuffRaw(target, stat, 0, -amount, turns, 'steal-down:' + stat + ':' + actor.id, 'steal', actor.id, effects);
+        addBuffRaw(actor, stat, 0, amount, turns, 'steal-up:' + stat + ':' + target.id, 'steal', actor.id, effects);
+        effects.push({ t: 'steal', sourceId: actor.id, targetId: target.id, stat, amount });
+      });
+    }
+
+    // 属性转化：把一项有效属性的一定比例转化为另一项属性的固定加成。
+    function applyConvertAction(actor, target, action, effects) {
+      if (!target.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const froms = Array.isArray(action.from) ? action.from : [action.from];
+      const tos = Array.isArray(action.to) ? action.to : [action.to];
+      let pct = action.pct;
+      if (action.pctByCounter) {
+        const count = (actor.counters && actor.counters[action.pctByCounter.name]) || 0;
+        const values = action.pctByCounter.values || [];
+        pct = values[Math.min(count, values.length - 1)] || 0;
+      }
+      if (!pct) return;
+      const count = Math.max(froms.length, tos.length);
+      for (let i = 0; i < count; i++) {
+        const from = froms[froms.length === 1 ? 0 : i];
+        const to = tos[tos.length === 1 ? 0 : i];
+        if (!from || !to) continue;
+        const amount = Math.round(eff(target, from) * pct);
+        if (amount > 0) {
+          addBuffRaw(target, to, 0, amount, action.turns == null ? 0 : action.turns, 'convert:' + from + ':' + to + ':' + actor.id, 'convert', actor.id, effects);
+        }
+      }
+    }
+
+    // 领悟/复制目标身上的全部正向增益。
+    function applyCopyBuffAction(actor, target, action, effects) {
+      if (!target) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      (target.buffs || []).forEach(b => {
+        if (!((b.pct || 0) > 0 || (b.flat || 0) > 0)) return;
+        addBuffRaw(actor, b.stat, b.pct || 0, b.flat || 0, b.turns, 'copy:' + b.key + ':' + target.id, 'copy', actor.id, effects);
+      });
+      effects.push({ t: 'buffCopy', sourceId: actor.id, targetId: target.id });
+    }
+
+    // 道具/状态标记：isActive 判定和 tickBuffs 中的回合衰减共用 unit.states。
+    function applyStateAction(actor, target, action, ctx, effects) {
+      if (!target || !target.alive) return false;
+      if (!condOk(action.cond, actor, target)) return false;
+      if (!chanceOk(action.chance)) return false;
+      const existed = !!target.states[action.state];
+      const state = Object.assign({}, action.data || {});
+      state.turns = action.turns != null ? action.turns : (existed ? (target.states[action.state].turns || 0) : 0);
+      if (action.stacks) {
+        state.stacks = (existed ? (target.states[action.state].stacks || 1) : 0) + action.stacks;
+        if (action.maxStacks) state.stacks = Math.min(action.maxStacks, state.stacks);
+      }
+      target.states[action.state] = existed ? Object.assign(target.states[action.state], state) : state;
+      effects.push({
+        t: 'state', targetId: target.id, state: action.state, label: action.label || action.state,
+        turns: state.turns || 0, stacks: state.stacks || 1
+      });
+      if (!existed && action.then && action.then.length) runActions(actor, action.then, ctx, effects);
+      return !existed;
+    }
+
+    function applyCounterAction(actor, target, action, ctx, effects) {
+      if (!target.alive) return 0;
+      if (!condOk(action.cond, actor, target)) return 0;
+      if (!chanceOk(action.chance)) return 0;
+      const before = target.counters[action.name] || 0;
+      const max = action.max == null ? Infinity : action.max;
+      const next = Math.max(0, Math.min(max, before + (action.amount == null ? 1 : action.amount)));
+      target.counters[action.name] = next;
+      effects.push({ t: 'counter', targetId: target.id, name: action.name, value: next, amount: next - before, label: action.label || action.name });
+      if (next !== before && action.then && action.then.length) runActions(actor, action.then, ctx, effects);
+      return next - before;
+    }
+
+    // 血量上限与当前血量一起提升（麒麟的叠加效果）。
+    function applyGrowHpAction(actor, target, action, effects) {
+      if (!target.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const key = action.key || 'growHp';
+      const used = target.flags[key] || 0;
+      if (action.maxStacks && used >= action.maxStacks) return;
+      const add = Math.round(action.flat || 0);
+      if (!(add > 0)) return;
+      target.flags[key] = used + 1;
+      target.maxHp += add;
+      target.hp = Math.min(target.maxHp, target.hp + add);
+      effects.push({ t: 'maxHp', targetId: target.id, amount: add, maxHpAfter: target.maxHp, hpAfter: target.hp });
+    }
+
+    // 吸收伤害的护盾池：接下来最多 amount 点伤害转为指定属性的永久加成。
+    function applyAbsorbPoolAction(actor, target, action, effects) {
+      if (!target.alive) return;
+      if (!condOk(action.cond, actor, target)) return;
+      if (!chanceOk(action.chance)) return;
+      const amount = Math.max(0, Math.round(action.amount || 0));
+      if (!amount) return;
+      target.states.absorbPool = { remaining: amount, stat: action.stat || 'patk', turns: action.turns == null ? 0 : action.turns };
+      effects.push({ t: 'absorbPool', targetId: target.id, amount, stat: action.stat || 'patk' });
     }
 
     // ---------------------------------------------------------------------
@@ -1553,6 +1722,11 @@
         if (spec.flat) raw += spec.flat;
       }
       let dmg = Math.max(1, raw);
+      if (spec.chanceBonus && !trueDmg && chanceOk(spec.chanceBonus.chance)) dmg *= spec.chanceBonus.mult || 1.3;
+      if (spec.scaleByCounter) {
+        const count = (source.counters && source.counters[spec.scaleByCounter.name]) || 0;
+        dmg *= 1 + (spec.scaleByCounter.per || 0) * count;
+      }
 
       // 3) 伤害乘区
       if (!trueDmg) {
@@ -1574,6 +1748,14 @@
           if (target.role === 'tank') dmg *= BOSS_SUPER_TANK_MULT;
         }
         if (spec.bonusIfTarget && condOk(spec.bonusIfTarget, source, target)) dmg *= spec.bonusIfTarget.mult || 1;
+      }
+      // 持续/状态减伤与吸收：战神·血脉、钢铁战甲、麒麟的定时吸收。
+      if (target.states.warBlood) dmg *= 0.5;
+      if (target.states.steelWill) dmg *= 0.5;
+      let stateAbsorbed = 0;
+      if (target.states.qilinAbsorb) {
+        stateAbsorbed = dmg * (target.states.qilinAbsorb.pct || 0.3);
+        dmg -= stateAbsorbed;
       }
 
       // 4) 吸收伤害并转化为属性
@@ -1612,6 +1794,19 @@
       // 8) 单次受伤上限
       if (pf.damageCap) amount = Math.min(amount, Math.max(1, Math.round(target.maxHp * pf.damageCap)));
 
+      // 8.5) 定时吸收池（小炎“炎灭火舞”：吸收至多 2200 点伤害并转化为物攻）
+      let absorbedByPool = 0;
+      if (target.states.absorbPool && target.states.absorbPool.remaining > 0) {
+        const pool = target.states.absorbPool;
+        absorbedByPool = Math.min(amount, pool.remaining);
+        amount -= absorbedByPool;
+        pool.remaining -= absorbedByPool;
+        if (absorbedByPool > 0) {
+          addBuffRaw(target, pool.stat || 'patk', 0, absorbedByPool, 0, 'absorbPool:' + target.id, 'absorbPool', source.id, effects);
+        }
+        if (pool.remaining <= 0) delete target.states.absorbPool;
+      }
+
       // 9) 护盾吸收
       const shieldLoss = Math.min(target.shield, amount);
       target.shield -= shieldLoss;
@@ -1619,12 +1814,19 @@
 
       // 10) 免死 / 复活
       let lethalSaved = false, revived = false;
+      let reviveHpPct = 1;
       if (hpLoss >= target.hp) {
-        if (pf.revive && !target.flags.reviveUsed) {
+        if (target.states.undefeated && !target.flags.undefeatedUsed) {
+          target.flags.undefeatedUsed = true;
+          target.hp = target.maxHp;
+          target.alive = true;
+          revived = true;
+        } else if (pf.revive && !target.flags.reviveUsed) {
           target.flags.reviveUsed = true;
           target.hp = Math.max(1, Math.round(target.maxHp * (pf.revive.hpPct || 0.3)));
           target.alive = true;
           revived = true;
+          reviveHpPct = pf.revive.hpPct || 0.3;
         } else if (pf.lethalSave && !target.flags.lethalSaveUsed) {
           target.flags.lethalSaveUsed = true;
           hpLoss = Math.max(0, target.hp - 1);
@@ -1652,12 +1854,29 @@
         dodged: false, blocked, crit, lethalSaved, revived, kind, element: elementRelation
       });
       if (lethalSaved) effects.push({ t: 'passive', unitId: target.id, text: '免死：保留 1 点生命' });
-      if (revived) effects.push({ t: 'revive', targetId: target.id, hpAfter: target.hp, hpPct: pf.revive.hpPct || 0.3 });
+      if (revived) effects.push({ t: 'revive', targetId: target.id, hpAfter: target.hp, hpPct: reviveHpPct });
 
       // 11) 吸收转化
       if (absorbed > 0 && target.alive && pf.absorb) {
         const stat = pf.absorb.stat || 'patk';
         addBuffRaw(target, stat, 0, Math.round(absorbed), 0, 'absorb:' + stat + ':' + source.id, 'absorb', source.id, effects);
+      }
+      if (stateAbsorbed > 0 && target.alive) {
+        addBuffRaw(target, 'patk', 0, Math.round(stateAbsorbed), 0, 'qilinAbsorb:' + source.id, 'qilinAbsorb', source.id, effects);
+      }
+      // 战神·血脉：实际损失的生命转为物攻，整场最多 8000。
+      if (target.alive && target.states.warBlood && hpLoss > 0) {
+        const cap = target.states.warBlood.convertCap || 8000;
+        const used = target.flags.warBloodConverted || 0;
+        const add = Math.min(hpLoss, Math.max(0, cap - used));
+        if (add > 0) {
+          target.flags.warBloodConverted = used + add;
+          addBuffRaw(target, 'patk', 0, add, 0, 'warBlood:' + target.id, 'warBlood', target.id, effects);
+        }
+      }
+      // 钢铁战甲：被攻击后回复自身生命（解析约 20% 最大生命）。
+      if (target.alive && target.states.steelWill && (ctx.kind === 'normal' || ctx.kind === 'super')) {
+        healUnit(target, target, target.maxHp * (target.states.steelWill.healPct || 0.2), effects);
       }
 
       // 12) 吸血
@@ -1706,7 +1925,7 @@
         const actionCtx = { ...ctx, actionCount: action.count };
         switch (action.type) {
           case 'damage': {
-            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'laneFront');
             for (const target of targets) {
               if (!target.alive) continue;
               if (action.cond && !condOk(action.cond, actor, target)) continue;
@@ -1730,7 +1949,7 @@
           }
           case 'heal': {
             if (!chanceOk(action.chance)) break;
-            const targets = resolveTargets(actor, action.target || 'lowestHpAllies', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'lowestHpAllies');
             targets.forEach(target => {
               if (!target.alive) return;
               if (action.cond && !condOk(action.cond, actor, target)) return;
@@ -1741,7 +1960,7 @@
           }
           case 'shield': {
             if (!chanceOk(action.chance)) break;
-            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
             targets.forEach(target => {
               if (!target.alive) return;
               if (action.cond && !condOk(action.cond, actor, target)) return;
@@ -1752,38 +1971,73 @@
           }
           case 'buff':
           case 'debuff': {
-            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
             targets.forEach(target => applyBuffAction(actor, target, action, effects));
             break;
           }
           case 'dot': {
-            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'laneFront');
             targets.forEach(target => applyDotAction(actor, target, action, effects));
             break;
           }
           case 'stun': {
-            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'laneFront');
             targets.forEach(target => applyStunAction(actor, target, action, effects));
             break;
           }
           case 'seal': {
-            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'laneFront');
             targets.forEach(target => applySealAction(actor, target, action, effects));
             break;
           }
           case 'confuse': {
-            const targets = resolveTargets(actor, action.target || 'laneFront', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'laneFront');
             targets.forEach(target => applyConfuseAction(actor, target, action, effects));
             break;
           }
           case 'rage': {
-            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
             targets.forEach(target => applyRageAction(actor, target, action, effects));
             break;
           }
           case 'cleanse': {
-            const targets = resolveTargets(actor, action.target || 'self', actionCtx);
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
             targets.forEach(target => applyCleanseAction(actor, target, action, effects));
+            break;
+          }
+          case 'steal': {
+            const targets = resolveActionTargets(actor, action, actionCtx, 'laneFront');
+            targets.forEach(target => applyStealAction(actor, target, action, effects));
+            break;
+          }
+          case 'convert': {
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
+            targets.forEach(target => applyConvertAction(actor, target, action, effects));
+            break;
+          }
+          case 'copyBuff': {
+            const targets = resolveActionTargets(actor, action, actionCtx, 'laneFront');
+            targets.forEach(target => applyCopyBuffAction(actor, target, action, effects));
+            break;
+          }
+          case 'state': {
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
+            targets.forEach(target => applyStateAction(actor, target, action, actionCtx, effects));
+            break;
+          }
+          case 'counter': {
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
+            targets.forEach(target => applyCounterAction(actor, target, action, actionCtx, effects));
+            break;
+          }
+          case 'growHp': {
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
+            targets.forEach(target => applyGrowHpAction(actor, target, action, effects));
+            break;
+          }
+          case 'absorbPool': {
+            const targets = resolveActionTargets(actor, action, actionCtx, 'self');
+            targets.forEach(target => applyAbsorbPoolAction(actor, target, action, effects));
             break;
           }
           default:
@@ -1864,9 +2118,19 @@
     let roundCursor = 0;
 
     function tickBuffs(unit) {
-      if (!unit.buffs || !unit.buffs.length) return;
-      unit.buffs.forEach(b => { if (!b.permanent && b.turns > 0) b.turns -= 1; });
-      unit.buffs = unit.buffs.filter(b => b.permanent || b.turns > 0);
+      if (unit.buffs && unit.buffs.length) {
+        unit.buffs.forEach(b => { if (!b.permanent && b.turns > 0) b.turns -= 1; });
+        unit.buffs = unit.buffs.filter(b => b.permanent || b.turns > 0);
+      }
+      if (unit.states) {
+        Object.keys(unit.states).forEach(key => {
+          const state = unit.states[key];
+          if (state.turns > 0) {
+            state.turns -= 1;
+            if (state.turns <= 0) delete unit.states[key];
+          }
+        });
+      }
     }
 
     while (guard++ < MAX_BATTLE_STEPS) {

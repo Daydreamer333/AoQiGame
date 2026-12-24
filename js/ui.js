@@ -2161,6 +2161,15 @@
   function statShort(stat) {
     return ({ patk: '物攻', matk: '魔攻', pdef: '物防', mdef: '魔防', satk: '超攻', sdef: '超防', spd: '速度', critChance: '暴击率', dodgeChance: '闪避率', blockChance: '格挡率', hitChance: '命中率', damage: '伤害', damageReduce: '减伤', lifesteal: '吸血', thorns: '反伤', healTaken: '受治疗', all: '全属性' })[stat] || stat;
   }
+  const BUFF_RATE_STATS = { critChance: 1, dodgeChance: 1, blockChance: 1, hitChance: 1, critResist: 1, breakChance: 1 };
+  const BATTLE_STATE_LABEL = { undefeated: '不败战神', warBlood: '战神·血脉', steelWill: '钢铁战甲', qilinAbsorb: '麒麟之护', foodie: '吃货', longxiao: '龙啸九天' };
+  const BATTLE_COUNTER_LABEL = { pills: '大力丸', qinglongWrath: '青龙之怒', zhenyan: '真炎' };
+  function buffValueText(ef) {
+    const bits = [];
+    if (ef.pct) bits.push((ef.pct > 0 ? '+' : '') + Math.round(ef.pct * 100) + '%');
+    if (ef.flat) bits.push(BUFF_RATE_STATS[ef.stat] ? Math.round(ef.flat * 100) + '%' : (ef.flat > 0 ? '+' : '') + ef.flat);
+    return bits.join(' ') || '+0%';
+  }
   function describeStep(step) {
     if (!battle) return '';
     const actor = battle.units[step.actorId];
@@ -2172,11 +2181,15 @@
         if (ef.t === 'damage') {
           parts.push(esc(effectTargetName(ef.targetId)) + ' 受到 ' + ef.amount + ' 点持续伤害');
         } else if (ef.t === 'buff' || ef.t === 'debuff') {
-          parts.push(esc(effectTargetName(ef.targetId)) + ' ' + statShort(ef.stat) + (ef.pct >= 0 ? ' +' : ' ') + Math.round(ef.pct * 100) + '%');
+          parts.push(esc(effectTargetName(ef.targetId)) + ' ' + statShort(ef.stat) + ' ' + buffValueText(ef));
         } else if (ef.t === 'heal') {
           parts.push(esc(effectTargetName(ef.targetId)) + ' 回复 ' + ef.amount + ' 点生命');
         } else if (ef.t === 'rage' || ef.t === 'rageDown') {
           parts.push(esc(effectTargetName(ef.targetId)) + ' 气势 ' + (ef.t === 'rage' ? '+' : '−') + ef.amount);
+        } else if (ef.t === 'state') {
+          parts.push(esc(effectTargetName(ef.targetId)) + ' 进入' + (ef.label || BATTLE_STATE_LABEL[ef.state] || ef.state) + '状态');
+        } else if (ef.t === 'counter') {
+          parts.push(esc(effectTargetName(ef.targetId)) + ' ' + (ef.label || BATTLE_COUNTER_LABEL[ef.name] || ef.name) + ' +' + ef.amount);
         }
       });
       if (!parts.length) parts.push('持续效果生效');
@@ -2216,8 +2229,7 @@
       } else if (ef.t === 'rage') {
         parts.push(esc(effectTargetName(ef.targetId)) + ' 气势 +' + ef.amount);
       } else if (ef.t === 'buff' || ef.t === 'debuff') {
-        const sign = ef.pct >= 0 ? '+' : ' ';
-        parts.push(esc(effectTargetName(ef.targetId)) + ' ' + statShort(ef.stat) + sign + Math.round(ef.pct * 100) + '%');
+        parts.push(esc(effectTargetName(ef.targetId)) + ' ' + statShort(ef.stat) + ' ' + buffValueText(ef));
       } else if (ef.t === 'dot') {
         const label = ({ poison: '中毒', burn: '烧伤', frost: '冻伤', pain: '痛苦', dark: '暗蚀' })[ef.kind] || '持续伤害';
         parts.push(esc(effectTargetName(ef.targetId)) + ' ' + label + '（每回合 ' + ef.amount + '，' + ef.turns + ' 回合）');
@@ -2229,6 +2241,14 @@
         parts.push(esc(effectTargetName(ef.targetId)) + ' 被一击必杀');
       } else if (ef.t === 'passive') {
         parts.push(esc(ef.text || '被动触发'));
+      } else if (ef.t === 'state') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 进入' + (ef.label || BATTLE_STATE_LABEL[ef.state] || ef.state) + '状态');
+      } else if (ef.t === 'counter') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' ' + (ef.label || BATTLE_COUNTER_LABEL[ef.name] || ef.name) + ' +' + ef.amount);
+      } else if (ef.t === 'maxHp') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 生命上限 +' + ef.amount);
+      } else if (ef.t === 'absorbPool') {
+        parts.push(esc(effectTargetName(ef.targetId)) + ' 获得 ' + ef.amount + ' 点伤害吸收');
       }
     });
     if (!parts.length) parts.push('没有命中任何目标');

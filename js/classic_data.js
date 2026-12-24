@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   return {
- "generatedAt": "2026-12-23T14:59:17.602Z",
+ "generatedAt": "2026-12-24T01:58:53.091Z",
  "source": "奥奇传说早期页游图鉴（100bt.com 精灵大全）",
  "note": "形态名、技能名与特效原文来自 100bt 早期图鉴页；数值、五属性映射与技能动作由本作规则适配。",
  "starters": [
@@ -18,6 +18,7 @@
   {
    "id": "kula",
    "group": "初始三主宠",
+   "specialty": "利爪",
    "name": "小酷",
    "evolvedName": "酷拉兽",
    "noEvolution": false,
@@ -71,6 +72,7 @@
      "normalName": "草击",
      "superName": "冲击",
      "passiveName": "藤之守护",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标中毒：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
      "passiveDesc": "每场战斗首次受到致命伤害时，保留 1 点生命。",
@@ -116,6 +118,7 @@
      "normalName": "青牙",
      "superName": "野性冲击",
      "passiveName": "藤之守护",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，并使目标中毒：每回合受到 40% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "每场战斗首次受到致命伤害时，保留 1 点生命。",
@@ -240,6 +243,7 @@
   {
    "id": "baobao",
    "group": "初始三主宠",
+   "specialty": "利爪",
    "name": "小爆",
    "evolvedName": "爆爆龙",
    "noEvolution": false,
@@ -293,6 +297,7 @@
      "normalName": "热爪",
      "superName": "火球",
      "passiveName": "爆裂",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标烧伤：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -346,6 +351,7 @@
      "normalName": "火拳",
      "superName": "火龙之怒",
      "passiveName": "爆裂",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，并使目标烧伤：每回合受到 40% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -486,6 +492,7 @@
   {
    "id": "lanlan",
    "group": "初始三主宠",
+   "specialty": "治疗",
    "name": "小蓝",
    "evolvedName": "蓝蓝露",
    "noEvolution": false,
@@ -539,6 +546,7 @@
      "normalName": "拍水",
      "superName": "浪花",
      "passiveName": "浪花护体",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；治疗生命比例最低的 1 名友方：超攻 ×35% + 目标最大生命 2%。",
      "superDesc": "对同路最靠前的敌人造成 200% 超攻伤害，并使目标眩晕 1 回合（30% 概率），使目标冻伤：每回合受到 20% 超攻的持续伤害，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -602,6 +610,7 @@
      "normalName": "戏水",
      "superName": "水舞轻扬",
      "passiveName": "浪花护体",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；治疗生命比例最低的 1 名友方：超攻 ×45% + 目标最大生命 3%。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，并使目标眩晕 1 回合（40% 概率），使目标冻伤：每回合受到 30% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -762,6 +771,7 @@
   {
    "id": "rexue",
    "group": "梦之队",
+   "specialty": "利爪",
    "name": "热血梦梦",
    "evolvedName": "奥义热血梦梦",
    "noEvolution": false,
@@ -815,6 +825,7 @@
      "normalName": "飞火流星",
      "superName": "热血战魂",
      "passiveName": "浴火重生",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，回复造成伤害的 20%；使自身提升全属性 12%，持续 2 回合。",
      "passiveDesc": "每场战斗首次阵亡时，以 50% 生命复活。",
@@ -860,10 +871,13 @@
      "name": "奥义热血梦梦",
      "normalName": "火影流星",
      "superName": "燃烧的意志",
-     "passiveName": "浴火重生",
-     "normalDesc": "对同路最靠前的敌人造成 108% 物攻伤害；使自身提升全属性 8%，持续 2 回合（60% 概率）。",
-     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，回复造成伤害的 30%；使自身提升全属性 15%，持续 3 回合。",
-     "passiveDesc": "每场战斗首次阵亡时，以 70% 生命复活。",
+     "passiveName": "不败战神",
+     "tags": [
+      "aoyiDream"
+     ],
+     "normalDesc": "对同路最靠前的敌人造成 108% 物攻伤害；触发奥义·不败战神：全属性提升 15%（持续整场，不叠加）。",
+     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；触发奥义·不败战神：全属性提升 15%（持续整场，不叠加）；进入不败战神状态：濒死时立刻恢复满血（每场战斗一次）。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
@@ -875,9 +889,10 @@
         "type": "buff",
         "target": "self",
         "stat": "all",
-        "pct": 0.08,
-        "turns": 2,
-        "chance": 0.6
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·不败战神：全属性提升 15%（持续整场，不叠加）"
        }
       ]
      },
@@ -886,26 +901,29 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.6,
-        "lifesteal": 0.3
+        "mult": 2.6
        },
        {
         "type": "buff",
         "target": "self",
         "stat": "all",
         "pct": 0.15,
-        "turns": 3
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·不败战神：全属性提升 15%（持续整场，不叠加）"
+       },
+       {
+        "type": "state",
+        "target": "self",
+        "state": "undefeated",
+        "desc": "进入不败战神状态：濒死时立刻恢复满血（每场战斗一次）"
        }
       ]
      },
      "passiveOp": {
-      "name": "浴火重生",
+      "name": "不败战神",
       "triggers": {},
-      "flags": {
-       "revive": {
-        "hpPct": 0.7
-       }
-      }
+      "flags": {}
      },
      "originNormalEffect": "触发奥义·不败战神，全属性提升",
      "originSuperEffect": "触发奥义·不败战神，全属性提升，不败战神，濒死时立刻恢复满血"
@@ -989,6 +1007,7 @@
   {
    "id": "aixin",
    "group": "梦之队",
+   "specialty": "治疗",
    "name": "爱心梦梦",
    "evolvedName": "奥义爱心梦梦",
    "noEvolution": false,
@@ -1042,6 +1061,7 @@
      "normalName": "灵动水环",
      "superName": "圣水祈福",
      "passiveName": "守护天使",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×60% + 目标最大生命 3%。",
      "superDesc": "治疗全体友方：超攻 ×90% + 目标最大生命 6%；为全体友方提供最大生命 8% 的护盾。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×35% + 目标最大生命 3%；受到的治疗效果提高 20%。",
@@ -1099,9 +1119,12 @@
      "normalName": "爱之心",
      "superName": "天使守护神",
      "passiveName": "守护天使",
-     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×75% + 目标最大生命 4%。",
-     "superDesc": "治疗全体友方：超攻 ×110% + 目标最大生命 8%；为全体友方提供最大生命 12% 的护盾；使全体友方提升减伤 10%，持续 2 回合。",
-     "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×45% + 目标最大生命 4%；受到的治疗效果提高 30%。",
+     "tags": [
+      "aoyiDream"
+     ],
+     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；触发奥义·守护天使：全属性提升 15%（持续整场，不叠加）。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；触发奥义·守护天使：全属性提升 15%（持续整场，不叠加）；治疗全体奥义·梦之队精灵：超攻 ×80% + 目标最大生命 5%；使全体奥义·梦之队精灵提升减伤 15%，持续 2 回合。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
@@ -1110,50 +1133,53 @@
         "mult": 1.05
        },
        {
-        "type": "heal",
-        "target": "lowestHpAllies",
-        "satkMult": 0.75,
-        "hpPct": 0.04
+        "type": "buff",
+        "target": "self",
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·守护天使：全属性提升 15%（持续整场，不叠加）"
        }
       ]
      },
      "superOp": {
       "actions": [
        {
-        "type": "heal",
-        "target": "allAllies",
-        "satkMult": 1.1,
-        "hpPct": 0.08
+        "type": "damage",
+        "target": "laneFront",
+        "mult": 2.4
        },
        {
-        "type": "shield",
+        "type": "buff",
+        "target": "self",
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·守护天使：全属性提升 15%（持续整场，不叠加）"
+       },
+       {
+        "type": "heal",
         "target": "allAllies",
-        "hpPct": 0.12
+        "satkMult": 0.8,
+        "hpPct": 0.05,
+        "tagFilter": "aoyiDream"
        },
        {
         "type": "buff",
         "target": "allAllies",
         "stat": "damageReduce",
-        "pct": 0.1,
-        "turns": 2
+        "pct": 0.15,
+        "turns": 2,
+        "tagFilter": "aoyiDream"
        }
       ]
      },
      "passiveOp": {
       "name": "守护天使",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "heal",
-         "target": "lowestHpAllies",
-         "satkMult": 0.45,
-         "hpPct": 0.04
-        }
-       ]
-      },
-      "flags": {
-       "healTakenMult": 1.3
-      }
+      "triggers": {},
+      "flags": {}
      },
      "originNormalEffect": "触发奥义·守护天使，全属性提升",
      "originSuperEffect": "触发奥义·守护天使，全属性提升，治疗全阵奥义·梦之队精灵，并使他们受到的伤害减少"
@@ -1248,6 +1274,7 @@
   {
    "id": "lianjin",
    "group": "梦之队",
+   "specialty": "平衡",
    "name": "炼金梦梦",
    "evolvedName": "奥义炼金梦梦",
    "noEvolution": false,
@@ -1301,6 +1328,7 @@
      "normalName": "强力一击",
      "superName": "破盾神力",
      "passiveName": "百炼金刚",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；为自身提供最大生命 6% 的护盾。",
      "superDesc": "对同路最靠前的敌人造成 200% 超攻伤害；使目标降低物防、魔防、超防 15%，持续 2 回合；使自身提升物防、魔防、超防 15%，持续 2 回合；为自身提供最大生命 15% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -1377,8 +1405,11 @@
      "normalName": "石之堡垒",
      "superName": "泰山压顶",
      "passiveName": "百炼金刚",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；为自身提供最大生命 8% 的护盾。",
-     "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使目标降低物防、魔防、超防 20%，持续 2 回合；使自身提升物防、魔防、超防 20%，持续 2 回合；为同路友方提供最大生命 12% 的护盾。",
+     "tags": [
+      "aoyiDream"
+     ],
+     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；触发奥义·百炼金刚：全属性提升 15%（持续整场，不叠加）。",
+     "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，并吸收目标 30% 物防、魔防、超防并加给自身；触发奥义·百炼金刚：全属性提升 15%（持续整场，不叠加）。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -1388,9 +1419,13 @@
         "mult": 1.05
        },
        {
-        "type": "shield",
+        "type": "buff",
         "target": "self",
-        "hpPct": 0.08
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·百炼金刚：全属性提升 15%（持续整场，不叠加）"
        }
       ]
      },
@@ -1399,55 +1434,34 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.3
-       },
-       {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": [
-         "pdef",
-         "mdef",
-         "sdef"
-        ],
-        "pct": -0.2,
-        "turns": 2
+        "mult": 2.3,
+        "onHit": [
+         {
+          "type": "steal",
+          "target": "hitTarget",
+          "stat": [
+           "pdef",
+           "mdef",
+           "sdef"
+          ],
+          "pct": 0.3
+         }
+        ]
        },
        {
         "type": "buff",
         "target": "self",
-        "stat": [
-         "pdef",
-         "mdef",
-         "sdef"
-        ],
-        "pct": 0.2,
-        "turns": 2
-       },
-       {
-        "type": "shield",
-        "target": "laneAllies",
-        "hpPct": 0.12
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·百炼金刚：全属性提升 15%（持续整场，不叠加）"
        }
       ]
      },
      "passiveOp": {
       "name": "百炼金刚",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "pdef",
-         "pct": 0.2,
-         "turns": 0
-        },
-        {
-         "type": "shield",
-         "target": "self",
-         "hpPct": 0.08
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "触发奥义·百炼金刚，全属性提升",
@@ -1562,6 +1576,7 @@
   {
    "id": "anhei",
    "group": "梦之队",
+   "specialty": "魔法",
    "name": "暗黑梦梦",
    "evolvedName": "奥义暗黑梦梦",
    "noEvolution": false,
@@ -1615,6 +1630,7 @@
      "normalName": "暗黑狂暴",
      "superName": "吞噬苍穹",
      "passiveName": "灵魂汲取",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低减伤 10%，持续 2 回合（50% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，回复造成伤害的 20%。",
      "passiveDesc": "超杀后治疗自身：超攻 ×40% + 目标最大生命 6%。",
@@ -1666,24 +1682,39 @@
      "name": "奥义暗黑梦梦",
      "normalName": "暗之风暴",
      "superName": "死神的召唤",
-     "passiveName": "灵魂汲取",
-     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使目标降低减伤 12%，持续 2 回合（60% 概率）。",
-     "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害，回复造成伤害的 25%；使自身提升魔攻、超攻 15%，持续 2 回合。",
-     "passiveDesc": "超杀后治疗自身：超攻 ×50% + 目标最大生命 8%。",
+     "passiveName": "死神翱翔",
+     "tags": [
+      "aoyiDream"
+     ],
+     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害，并令目标受到的伤害加深 20%，持续 2 回合（50% 概率）；触发奥义·死神翱翔：全属性提升 15%（持续整场，不叠加）。",
+     "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；若己阵奥义·梦之队 ≥ 3 只，改为攻击横向一排的敌人；触发奥义·死神翱翔：全属性提升 15%（持续整场，不叠加）；使自身提升魔攻、超攻 30%，持续 2 回合。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1.05
+        "mult": 1.05,
+        "onHit": [
+         {
+          "type": "debuff",
+          "target": "hitTarget",
+          "stat": "damageReduce",
+          "pct": -0.2,
+          "turns": 2,
+          "chance": 0.5,
+          "desc": "令目标受到的伤害加深 20%，持续 2 回合"
+         }
+        ]
        },
        {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": "damageReduce",
-        "pct": -0.12,
-        "turns": 2,
-        "chance": 0.6
+        "type": "buff",
+        "target": "self",
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·死神翱翔：全属性提升 15%（持续整场，不叠加）"
        }
       ]
      },
@@ -1692,8 +1723,23 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.7,
-        "lifesteal": 0.25
+        "mult": 2.5,
+        "targetIf": {
+         "cond": {
+          "allyTag": "aoyiDream",
+          "min": 3
+         },
+         "target": "enemyRow"
+        }
+       },
+       {
+        "type": "buff",
+        "target": "self",
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·死神翱翔：全属性提升 15%（持续整场，不叠加）"
        },
        {
         "type": "buff",
@@ -1702,23 +1748,14 @@
          "matk",
          "satk"
         ],
-        "pct": 0.15,
+        "pct": 0.3,
         "turns": 2
        }
       ]
      },
      "passiveOp": {
-      "name": "灵魂汲取",
-      "triggers": {
-       "afterSuper": [
-        {
-         "type": "heal",
-         "target": "self",
-         "satkMult": 0.5,
-         "hpPct": 0.08
-        }
-       ]
-      },
+      "name": "死神翱翔",
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "触发奥义·死神翱翔，全属性提升，50%概率令对手受伤加深",
@@ -1809,6 +1846,7 @@
   {
    "id": "duola",
    "group": "梦之队",
+   "specialty": "肉盾",
    "name": "哆啦梦梦",
    "evolvedName": "奥义哆啦梦梦",
    "noEvolution": false,
@@ -1862,6 +1900,7 @@
      "normalName": "铁甲钢拳",
      "superName": "变形金刚",
      "passiveName": "钢铁意志",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；为自身提供最大生命 6% 的护盾。",
      "superDesc": "对同路最靠前的敌人造成 180% 超攻伤害；为全体友方提供最大生命 10% 的护盾；使自身提升物防、魔防 15%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -1924,8 +1963,11 @@
      "normalName": "钢刺螺旋",
      "superName": "超合金战甲",
      "passiveName": "钢铁意志",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；为自身提供最大生命 8% 的护盾；治疗自身：目标最大生命 3%。",
-     "superDesc": "对同路最靠前的敌人造成 210% 超攻伤害；为全体友方提供最大生命 14% 的护盾；使全体友方提升减伤 10%，持续 2 回合；治疗自身：目标最大生命 6%。",
+     "tags": [
+      "aoyiDream"
+     ],
+     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；触发奥义·钢铁意志：全属性提升 15%（持续整场，不叠加）；治疗自身：目标最大生命 40%。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；触发奥义·钢铁意志：全属性提升 15%（持续整场，不叠加）；治疗自身：目标最大生命 40%；进入钢铁战甲状态：受到的所有伤害降低 50%，被攻击后回复 20% 最大生命（持续 2 回合）。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -1935,15 +1977,19 @@
         "mult": 1.05
        },
        {
-        "type": "shield",
+        "type": "buff",
         "target": "self",
-        "hpPct": 0.08
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·钢铁意志：全属性提升 15%（持续整场，不叠加）"
        },
        {
         "type": "heal",
         "target": "self",
         "satkMult": 0,
-        "hpPct": 0.03
+        "hpPct": 0.4
        }
       ]
      },
@@ -1952,39 +1998,38 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.1
-       },
-       {
-        "type": "shield",
-        "target": "allAllies",
-        "hpPct": 0.14
+        "mult": 2.4
        },
        {
         "type": "buff",
-        "target": "allAllies",
-        "stat": "damageReduce",
-        "pct": 0.1,
-        "turns": 2
+        "target": "self",
+        "stat": "all",
+        "pct": 0.15,
+        "turns": 0,
+        "maxStacks": 1,
+        "desc": "触发奥义·钢铁意志：全属性提升 15%（持续整场，不叠加）"
        },
        {
         "type": "heal",
         "target": "self",
         "satkMult": 0,
-        "hpPct": 0.06
+        "hpPct": 0.4
+       },
+       {
+        "type": "state",
+        "target": "self",
+        "state": "steelWill",
+        "turns": 2,
+        "data": {
+         "healPct": 0.2
+        },
+        "desc": "进入钢铁战甲状态：受到的所有伤害降低 50%，被攻击后回复 20% 最大生命（持续 2 回合）"
        }
       ]
      },
      "passiveOp": {
       "name": "钢铁意志",
-      "triggers": {
-       "start": [
-        {
-         "type": "shield",
-         "target": "self",
-         "hpPct": 0.2
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "触发奥义·钢铁意志，全属性提升并恢复自身血量",
@@ -2085,6 +2130,7 @@
   {
    "id": "chaoneng",
    "group": "梦之队",
+   "specialty": "射击",
    "name": "超能梦梦",
    "evolvedName": "奥义·超能梦梦",
    "noEvolution": false,
@@ -2137,23 +2183,17 @@
      "name": "超能梦梦",
      "normalName": "威力光波",
      "superName": "震荡风暴",
-     "passiveName": "超梦归来",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升暴击率 10%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +20%，无视格挡；使自身提升暴击率 25%，持续 2 回合。",
-     "passiveDesc": "每回合开始时使自身提升暴击率 8%，持续整场（最多叠加 5 层）。",
+     "passiveName": "超能",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，无视格挡；使自身提升暴击率 40%，持续 2 回合。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
         "mult": 1
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "critChance",
-        "pct": 0.1,
-        "turns": 2
        }
       ]
      },
@@ -2163,32 +2203,21 @@
         "type": "damage",
         "target": "laneFront",
         "mult": 2.4,
-        "critBonus": 0.2,
         "cannotBlock": true
        },
        {
         "type": "buff",
         "target": "self",
         "stat": "critChance",
-        "pct": 0.25,
-        "turns": 2
+        "pct": 0,
+        "turns": 2,
+        "flat": 0.4
        }
       ]
      },
      "passiveOp": {
-      "name": "超梦归来",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.08,
-         "turns": 0,
-         "maxStacks": 5
-        }
-       ]
-      },
+      "name": "超能",
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "无",
@@ -2199,9 +2228,12 @@
      "normalName": "动感光波",
      "superName": "无敌震荡波",
      "passiveName": "超梦归来",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升全属性 8%，持续 2 回合；使自身提升暴击率 10%，持续整场（最多叠加 5 层）。",
+     "tags": [
+      "aoyiDream"
+     ],
+     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；触发奥义·超梦归来：全属性提升 30%（持续整场，不叠加）。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害，必定暴击，无视格挡。",
-     "passiveDesc": "每回合开始时使自身提升暴击率 10%，持续整场（最多叠加 5 层）。",
+     "passiveDesc": "每回合开始时提升自身暴击率 35%，最多叠加到 60%。",
      "normalOp": {
       "actions": [
        {
@@ -2213,16 +2245,10 @@
         "type": "buff",
         "target": "self",
         "stat": "all",
-        "pct": 0.08,
-        "turns": 2
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "critChance",
-        "pct": 0.1,
+        "pct": 0.3,
         "turns": 0,
-        "maxStacks": 5
+        "maxStacks": 1,
+        "desc": "触发奥义·超梦归来：全属性提升 30%（持续整场，不叠加）"
        }
       ]
      },
@@ -2245,9 +2271,12 @@
          "type": "buff",
          "target": "self",
          "stat": "critChance",
-         "pct": 0.1,
+         "pct": 0,
          "turns": 0,
-         "maxStacks": 5
+         "flat": 0.35,
+         "maxStacks": 2,
+         "flatCap": 0.6,
+         "desc": "提升自身暴击率 35%，最多叠加到 60%"
         }
        ]
       },
@@ -2292,23 +2321,16 @@
    "shopPrice": 1024,
    "normalName": "威力光波",
    "superName": "震荡风暴",
-   "passiveName": "超梦归来",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升暴击率 10%，持续 2 回合。",
-   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +20%，无视格挡；使自身提升暴击率 25%，持续 2 回合。",
-   "passiveDesc": "每回合开始时使自身提升暴击率 8%，持续整场（最多叠加 5 层）。",
+   "passiveName": "超能",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，无视格挡；使自身提升暴击率 40%，持续 2 回合。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
       "mult": 1
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "critChance",
-      "pct": 0.1,
-      "turns": 2
      }
     ]
    },
@@ -2318,38 +2340,28 @@
       "type": "damage",
       "target": "laneFront",
       "mult": 2.4,
-      "critBonus": 0.2,
       "cannotBlock": true
      },
      {
       "type": "buff",
       "target": "self",
       "stat": "critChance",
-      "pct": 0.25,
-      "turns": 2
+      "pct": 0,
+      "turns": 2,
+      "flat": 0.4
      }
     ]
    },
    "passiveOp": {
-    "name": "超梦归来",
-    "triggers": {
-     "turnStart": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "critChance",
-       "pct": 0.08,
-       "turns": 0,
-       "maxStacks": 5
-      }
-     ]
-    },
+    "name": "超能",
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "nuoya",
    "group": "五王",
+   "specialty": "魔法",
    "name": "小诺",
    "evolvedName": "诺亚",
    "noEvolution": false,
@@ -2403,9 +2415,10 @@
      "normalName": "流光破晓",
      "superName": "传奇星印",
      "passiveName": "星之印记",
-     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 20%，持续 2 回合（60% 概率）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 20%，持续 2 回合（80% 概率）。",
      "superDesc": "对随机 1 名敌人造成 250% 超攻伤害。",
-     "passiveDesc": "每回合开始时使自身提升魔攻 10%，持续整场（最多叠加 4 层），使自身提升命中率 8%，持续整场（最多叠加 4 层）。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
@@ -2419,7 +2432,7 @@
         "stat": "matk",
         "pct": 0.2,
         "turns": 2,
-        "chance": 0.6
+        "chance": 0.8
        }
       ]
      },
@@ -2435,26 +2448,7 @@
      },
      "passiveOp": {
       "name": "星之印记",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "matk",
-         "pct": 0.1,
-         "turns": 0,
-         "maxStacks": 4
-        },
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "hitChance",
-         "pct": 0.08,
-         "turns": 0,
-         "maxStacks": 4
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "高几率提高魔攻",
@@ -2465,23 +2459,16 @@
      "normalName": "锋芒破晓",
      "superName": "创世天芒阵",
      "passiveName": "星之印记",
-     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使自身提升魔攻 22%，持续 2 回合（65% 概率）。",
-     "superDesc": "对随机 2 名敌人造成 180% 超攻伤害。",
-     "passiveDesc": "每回合开始时使自身提升魔攻 12%，持续整场（最多叠加 5 层），使自身提升命中率 10%，持续整场（最多叠加 5 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害。",
+     "superDesc": "对随机 1 名敌人造成 260% 超攻伤害。",
+     "passiveDesc": "每回合开始时使自身提升魔攻 10%，持续整场，使自身提升命中率 8%，持续整场。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1.05
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "matk",
-        "pct": 0.22,
-        "turns": 2,
-        "chance": 0.65
+        "mult": 1
        }
       ]
      },
@@ -2490,8 +2477,8 @@
        {
         "type": "damage",
         "target": "randomEnemy",
-        "mult": 1.8,
-        "count": 2
+        "mult": 2.6,
+        "count": 1
        }
       ]
      },
@@ -2503,17 +2490,16 @@
          "type": "buff",
          "target": "self",
          "stat": "matk",
-         "pct": 0.12,
-         "turns": 0,
-         "maxStacks": 5
+         "pct": 0.1,
+         "turns": 0
         },
         {
          "type": "buff",
          "target": "self",
          "stat": "hitChance",
-         "pct": 0.1,
+         "pct": 0,
          "turns": 0,
-         "maxStacks": 5
+         "flat": 0.08
         }
        ]
       },
@@ -2559,9 +2545,9 @@
    "normalName": "流光破晓",
    "superName": "传奇星印",
    "passiveName": "星之印记",
-   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 20%，持续 2 回合（60% 概率）。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 20%，持续 2 回合（80% 概率）。",
    "superDesc": "对随机 1 名敌人造成 250% 超攻伤害。",
-   "passiveDesc": "每回合开始时使自身提升魔攻 10%，持续整场（最多叠加 4 层），使自身提升命中率 8%，持续整场（最多叠加 4 层）。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
@@ -2575,7 +2561,7 @@
       "stat": "matk",
       "pct": 0.2,
       "turns": 2,
-      "chance": 0.6
+      "chance": 0.8
      }
     ]
    },
@@ -2591,32 +2577,14 @@
    },
    "passiveOp": {
     "name": "星之印记",
-    "triggers": {
-     "turnStart": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "matk",
-       "pct": 0.1,
-       "turns": 0,
-       "maxStacks": 4
-      },
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "hitChance",
-       "pct": 0.08,
-       "turns": 0,
-       "maxStacks": 4
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "xiuer",
    "group": "五王",
+   "specialty": "利爪",
    "name": "阿修",
    "evolvedName": "修尔",
    "noEvolution": false,
@@ -2670,20 +2638,12 @@
      "normalName": "暗刃裂穿",
      "superName": "瞬息星芒",
      "passiveName": "利爪克星",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，敌方有武系精灵时伤害 ×1.2；若敌方有武系精灵，使自身提升物攻 15%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，己阵暗系精灵 ≥ 1 只时伤害 ×1.15。",
+     "tags": [],
+     "normalDesc": "若敌方有利爪特长精灵，使自身提升物攻 15%，持续 2 回合；对同路最靠前的敌人造成 100% 物攻伤害。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，有 70% 概率使本次伤害 ×1.3。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
-       {
-        "type": "damage",
-        "target": "laneFront",
-        "mult": 1,
-        "bonusIf": {
-         "enemyOrigin": "武",
-         "mult": 1.2
-        }
-       },
        {
         "type": "buff",
         "target": "self",
@@ -2691,8 +2651,13 @@
         "pct": 0.15,
         "turns": 2,
         "cond": {
-         "enemyOrigin": "武"
+         "enemySpecialty": "利爪"
         }
+       },
+       {
+        "type": "damage",
+        "target": "laneFront",
+        "mult": 1
        }
       ]
      },
@@ -2702,26 +2667,16 @@
         "type": "damage",
         "target": "laneFront",
         "mult": 2.4,
-        "bonusIf": {
-         "allyOrigin": "暗",
-         "mult": 1.15
+        "chanceBonus": {
+         "chance": 0.7,
+         "mult": 1.3
         }
        }
       ]
      },
      "passiveOp": {
       "name": "利爪克星",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.08,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "当敌阵有利爪特长精灵存在时，提升物攻",
@@ -2732,29 +2687,27 @@
      "normalName": "暗刃破袭",
      "superName": "末日天星落",
      "passiveName": "利爪克星",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，敌方有武系精灵时伤害 ×1.25；若敌方有武系精灵，使自身提升物攻 18%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；使目标痛苦：每回合受到 30% 超攻的持续伤害，持续 2 回合（30% 概率）；使自身提升伤害 15%，持续 2 回合（70% 概率）。",
+     "tags": [],
+     "normalDesc": "敌方每有 1 名利爪特长精灵，使自身提升物攻 8%，持续 2 回合；对同路最靠前的敌人造成 105% 物攻伤害。",
+     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，有 70% 概率使本次伤害 ×1.35，并使目标痛苦：每回合受到 30% 超攻的持续伤害，持续 2 回合（30% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
-        "type": "damage",
-        "target": "laneFront",
-        "mult": 1.05,
-        "bonusIf": {
-         "enemyOrigin": "武",
-         "mult": 1.25
-        }
-       },
-       {
         "type": "buff",
         "target": "self",
         "stat": "patk",
-        "pct": 0.18,
+        "pct": 0,
         "turns": 2,
-        "cond": {
-         "enemyOrigin": "武"
+        "perEnemySpecialty": {
+         "name": "利爪",
+         "pct": 0.08
         }
+       },
+       {
+        "type": "damage",
+        "target": "laneFront",
+        "mult": 1.05
        }
       ]
      },
@@ -2763,39 +2716,27 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.6
-       },
-       {
-        "type": "dot",
-        "target": "hitTarget",
-        "kind": "pain",
-        "pctAtk": 0.3,
-        "turns": 2,
-        "chance": 0.3
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "damage",
-        "pct": 0.15,
-        "turns": 2,
-        "chance": 0.7
+        "mult": 2.6,
+        "chanceBonus": {
+         "chance": 0.7,
+         "mult": 1.35
+        },
+        "onHit": [
+         {
+          "type": "dot",
+          "target": "hitTarget",
+          "kind": "pain",
+          "pctAtk": 0.3,
+          "turns": 2,
+          "chance": 0.3
+         }
+        ]
        }
       ]
      },
      "passiveOp": {
       "name": "利爪克星",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.1,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "当敌阵利爪特长精灵越多，增加物攻越多",
@@ -2838,20 +2779,11 @@
    "normalName": "暗刃裂穿",
    "superName": "瞬息星芒",
    "passiveName": "利爪克星",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，敌方有武系精灵时伤害 ×1.2；若敌方有武系精灵，使自身提升物攻 15%，持续 2 回合。",
-   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，己阵暗系精灵 ≥ 1 只时伤害 ×1.15。",
+   "normalDesc": "若敌方有利爪特长精灵，使自身提升物攻 15%，持续 2 回合；对同路最靠前的敌人造成 100% 物攻伤害。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，有 70% 概率使本次伤害 ×1.3。",
    "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
-     {
-      "type": "damage",
-      "target": "laneFront",
-      "mult": 1,
-      "bonusIf": {
-       "enemyOrigin": "武",
-       "mult": 1.2
-      }
-     },
      {
       "type": "buff",
       "target": "self",
@@ -2859,8 +2791,13 @@
       "pct": 0.15,
       "turns": 2,
       "cond": {
-       "enemyOrigin": "武"
+       "enemySpecialty": "利爪"
       }
+     },
+     {
+      "type": "damage",
+      "target": "laneFront",
+      "mult": 1
      }
     ]
    },
@@ -2870,32 +2807,23 @@
       "type": "damage",
       "target": "laneFront",
       "mult": 2.4,
-      "bonusIf": {
-       "allyOrigin": "暗",
-       "mult": 1.15
+      "chanceBonus": {
+       "chance": 0.7,
+       "mult": 1.3
       }
      }
     ]
    },
    "passiveOp": {
     "name": "利爪克星",
-    "triggers": {
-     "start": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "critChance",
-       "pct": 0.08,
-       "turns": 0
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "longyan",
    "group": "五王",
+   "specialty": "利爪",
    "name": "小炎",
    "evolvedName": "龙炎",
    "noEvolution": false,
@@ -2949,29 +2877,25 @@
      "normalName": "火炎爆",
      "superName": "炎灭火舞",
      "passiveName": "战神之血",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 15%，持续 2 回合；使目标降低物攻 10%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升减伤 30%，持续 2 回合；使自身提升吸血 30%，持续 2 回合。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并吸收目标 800 点 物攻并加给自身（90% 概率）。",
+     "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；吸收接下来最多 2200 点伤害并转化为自身物攻。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "patk",
-        "pct": 0.15,
-        "turns": 2
-       },
-       {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": "patk",
-        "pct": -0.1,
-        "turns": 2
+        "mult": 1,
+        "onHit": [
+         {
+          "type": "steal",
+          "target": "hitTarget",
+          "stat": "patk",
+          "flat": 800,
+          "chance": 0.9
+         }
+        ]
        }
       ]
      },
@@ -2983,34 +2907,17 @@
         "mult": 2.3
        },
        {
-        "type": "buff",
+        "type": "absorbPool",
         "target": "self",
-        "stat": "damageReduce",
-        "pct": 0.3,
-        "turns": 2
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "lifesteal",
-        "pct": 0.3,
-        "turns": 2
+        "amount": 2200,
+        "stat": "patk",
+        "desc": "吸收接下来最多 2200 点伤害并转化为自身物攻"
        }
       ]
      },
      "passiveOp": {
       "name": "战神之血",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.08,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "高概率吸收对手800点物攻",
@@ -3021,32 +2928,27 @@
      "normalName": "爆炎流星",
      "superName": "战龙火炎啸",
      "passiveName": "战神之血",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻 18%，持续 2 回合；使目标降低物攻、物防 15%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；使自身提升减伤 50%，持续 2 回合；使自身提升吸血 40%，持续 2 回合。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，并吸收目标 35% 物攻、物防并加给自身。",
+     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；进入战神·血脉状态：受到的所有伤害降低 50%，把损失的生命转化为自身物攻（最多 8000 点，持续整场）。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1.05
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "patk",
-        "pct": 0.18,
-        "turns": 2
-       },
-       {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": [
-         "patk",
-         "pdef"
-        ],
-        "pct": -0.15,
-        "turns": 2
+        "mult": 1.05,
+        "onHit": [
+         {
+          "type": "steal",
+          "target": "hitTarget",
+          "stat": [
+           "patk",
+           "pdef"
+          ],
+          "pct": 0.35
+         }
+        ]
        }
       ]
      },
@@ -3058,34 +2960,19 @@
         "mult": 2.6
        },
        {
-        "type": "buff",
+        "type": "state",
         "target": "self",
-        "stat": "damageReduce",
-        "pct": 0.5,
-        "turns": 2
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "lifesteal",
-        "pct": 0.4,
-        "turns": 2
+        "state": "warBlood",
+        "data": {
+         "convertCap": 8000
+        },
+        "desc": "进入战神·血脉状态：受到的所有伤害降低 50%，把损失的生命转化为自身物攻（最多 8000 点，持续整场）"
        }
       ]
      },
      "passiveOp": {
       "name": "战神之血",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.1,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "吸收对手物攻和物防各35%，可叠加提升。",
@@ -3128,29 +3015,24 @@
    "normalName": "火炎爆",
    "superName": "炎灭火舞",
    "passiveName": "战神之血",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 15%，持续 2 回合；使目标降低物攻 10%，持续 2 回合。",
-   "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升减伤 30%，持续 2 回合；使自身提升吸血 30%，持续 2 回合。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并吸收目标 800 点 物攻并加给自身（90% 概率）。",
+   "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；吸收接下来最多 2200 点伤害并转化为自身物攻。",
    "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 1
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "patk",
-      "pct": 0.15,
-      "turns": 2
-     },
-     {
-      "type": "debuff",
-      "target": "hitTarget",
-      "stat": "patk",
-      "pct": -0.1,
-      "turns": 2
+      "mult": 1,
+      "onHit": [
+       {
+        "type": "steal",
+        "target": "hitTarget",
+        "stat": "patk",
+        "flat": 800,
+        "chance": 0.9
+       }
+      ]
      }
     ]
    },
@@ -3162,40 +3044,24 @@
       "mult": 2.3
      },
      {
-      "type": "buff",
+      "type": "absorbPool",
       "target": "self",
-      "stat": "damageReduce",
-      "pct": 0.3,
-      "turns": 2
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "lifesteal",
-      "pct": 0.3,
-      "turns": 2
+      "amount": 2200,
+      "stat": "patk",
+      "desc": "吸收接下来最多 2200 点伤害并转化为自身物攻"
      }
     ]
    },
    "passiveOp": {
     "name": "战神之血",
-    "triggers": {
-     "start": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "critChance",
-       "pct": 0.08,
-       "turns": 0
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "arui",
    "group": "五王",
+   "specialty": "利爪",
    "name": "阿瑞",
    "evolvedName": "神拳阿瑞斯",
    "noEvolution": false,
@@ -3249,9 +3115,10 @@
      "normalName": "绿藤拳",
      "superName": "无极叶旋",
      "passiveName": "吃货",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防、魔防 12%，持续整场（最多叠加 4 层）。",
-     "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标眩晕 1 回合（50% 概率）；使自身提升物攻 15%，持续 2 回合。",
-     "passiveDesc": "每回合开始时使自身提升物防、魔防 10%，持续整场（最多叠加 4 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；进入吃货状态：自身物攻的 40% 转化为物防和魔防（持续整场）（90% 概率）。",
+     "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；若自身处于吃货状态，变身超能阿瑞，超攻提升 60%（50% 概率）。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
@@ -3260,15 +3127,23 @@
         "mult": 1
        },
        {
-        "type": "buff",
+        "type": "state",
         "target": "self",
-        "stat": [
-         "pdef",
-         "mdef"
-        ],
-        "pct": 0.12,
-        "turns": 0,
-        "maxStacks": 4
+        "state": "foodie",
+        "chance": 0.9,
+        "desc": "进入吃货状态：自身物攻的 40% 转化为物防和魔防（持续整场）",
+        "then": [
+         {
+          "type": "convert",
+          "target": "self",
+          "from": "patk",
+          "to": [
+           "pdef",
+           "mdef"
+          ],
+          "pct": 0.4
+         }
+        ]
        }
       ]
      },
@@ -3277,42 +3152,25 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.2,
-        "onHit": [
-         {
-          "type": "stun",
-          "target": "hitTarget",
-          "turns": 1,
-          "chance": 0.5
-         }
-        ]
+        "mult": 2.2
        },
        {
         "type": "buff",
         "target": "self",
-        "stat": "patk",
-        "pct": 0.15,
-        "turns": 2
+        "stat": "satk",
+        "pct": 0.6,
+        "turns": 0,
+        "chance": 0.5,
+        "cond": {
+         "selfState": "foodie"
+        },
+        "desc": "变身超能阿瑞，超攻提升 60%"
        }
       ]
      },
      "passiveOp": {
       "name": "吃货",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": [
-          "pdef",
-          "mdef"
-         ],
-         "pct": 0.1,
-         "turns": 0,
-         "maxStacks": 4
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "高概率进入吃货状态,自身物攻一定量转化成物防和魔防",
@@ -3323,31 +3181,45 @@
      "normalName": "爆裂神拳",
      "superName": "森罗神裂拳",
      "passiveName": "大力丸",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻、超攻 12%，持续整场（最多叠加 4 层）。",
-     "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，并使目标眩晕 1 回合（80% 概率）；使自身提升物攻、超攻 15%，持续 2 回合。",
-     "passiveDesc": "每回合开始时使自身提升物攻、超攻 12%，持续整场（最多叠加 4 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害。",
+     "superDesc": "将自身物防、超防的 按大力丸层数依次为 0% / 65% / 75% / 85% / 95% 转化为物攻、超攻（固定加点）；对同路最靠前的敌人造成 250% 超攻伤害，并使目标眩晕 1 回合（80% 概率）。",
+     "passiveDesc": "每回合开始时吃下 1 粒大力丸（最多 4 粒），每粒大力丸使自身物攻、超攻 +2000 点，最多累计 +5000 点。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
         "mult": 1.05
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": [
-         "patk",
-         "satk"
-        ],
-        "pct": 0.12,
-        "turns": 0,
-        "maxStacks": 4
        }
       ]
      },
      "superOp": {
       "actions": [
+       {
+        "type": "convert",
+        "target": "self",
+        "from": [
+         "pdef",
+         "sdef"
+        ],
+        "to": [
+         "patk",
+         "satk"
+        ],
+        "pct": 0,
+        "pctByCounter": {
+         "name": "pills",
+         "values": [
+          0,
+          0.65,
+          0.75,
+          0.85,
+          0.95
+         ],
+         "label": "大力丸"
+        }
+       },
        {
         "type": "damage",
         "target": "laneFront",
@@ -3360,16 +3232,6 @@
           "chance": 0.8
          }
         ]
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": [
-         "patk",
-         "satk"
-        ],
-        "pct": 0.15,
-        "turns": 2
        }
       ]
      },
@@ -3378,15 +3240,26 @@
       "triggers": {
        "turnStart": [
         {
+         "type": "counter",
+         "target": "self",
+         "name": "pills",
+         "amount": 1,
+         "max": 4,
+         "desc": "吃下 1 粒大力丸（最多 4 粒）"
+        },
+        {
          "type": "buff",
          "target": "self",
          "stat": [
           "patk",
           "satk"
          ],
-         "pct": 0.12,
+         "pct": 0,
          "turns": 0,
-         "maxStacks": 4
+         "flat": 2000,
+         "maxStacks": 4,
+         "flatCap": 5000,
+         "desc": "每粒大力丸使自身物攻、超攻 +2000 点，最多累计 +5000 点"
         }
        ]
       },
@@ -3432,9 +3305,9 @@
    "normalName": "绿藤拳",
    "superName": "无极叶旋",
    "passiveName": "吃货",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防、魔防 12%，持续整场（最多叠加 4 层）。",
-   "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标眩晕 1 回合（50% 概率）；使自身提升物攻 15%，持续 2 回合。",
-   "passiveDesc": "每回合开始时使自身提升物防、魔防 10%，持续整场（最多叠加 4 层）。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；进入吃货状态：自身物攻的 40% 转化为物防和魔防（持续整场）（90% 概率）。",
+   "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；若自身处于吃货状态，变身超能阿瑞，超攻提升 60%（50% 概率）。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
@@ -3443,15 +3316,23 @@
       "mult": 1
      },
      {
-      "type": "buff",
+      "type": "state",
       "target": "self",
-      "stat": [
-       "pdef",
-       "mdef"
-      ],
-      "pct": 0.12,
-      "turns": 0,
-      "maxStacks": 4
+      "state": "foodie",
+      "chance": 0.9,
+      "desc": "进入吃货状态：自身物攻的 40% 转化为物防和魔防（持续整场）",
+      "then": [
+       {
+        "type": "convert",
+        "target": "self",
+        "from": "patk",
+        "to": [
+         "pdef",
+         "mdef"
+        ],
+        "pct": 0.4
+       }
+      ]
      }
     ]
    },
@@ -3460,48 +3341,32 @@
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 2.2,
-      "onHit": [
-       {
-        "type": "stun",
-        "target": "hitTarget",
-        "turns": 1,
-        "chance": 0.5
-       }
-      ]
+      "mult": 2.2
      },
      {
       "type": "buff",
       "target": "self",
-      "stat": "patk",
-      "pct": 0.15,
-      "turns": 2
+      "stat": "satk",
+      "pct": 0.6,
+      "turns": 0,
+      "chance": 0.5,
+      "cond": {
+       "selfState": "foodie"
+      },
+      "desc": "变身超能阿瑞，超攻提升 60%"
      }
     ]
    },
    "passiveOp": {
     "name": "吃货",
-    "triggers": {
-     "turnStart": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": [
-        "pdef",
-        "mdef"
-       ],
-       "pct": 0.1,
-       "turns": 0,
-       "maxStacks": 4
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "dishi",
    "group": "五王",
+   "specialty": "射击",
    "name": "小天",
    "evolvedName": "帝释天",
    "noEvolution": false,
@@ -3555,32 +3420,22 @@
      "normalName": "潜能爆发",
      "superName": "冲天疾风破",
      "passiveName": "天神之翼",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻、超攻 12%，持续 2 回合；使自身提升暴击率 15%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +35%。",
-     "passiveDesc": "每回合开始时使自身提升闪避率 8%，持续整场（最多叠加 3 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并领悟目标的所有增益效果并加给自身。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": [
-         "patk",
-         "satk"
-        ],
-        "pct": 0.12,
-        "turns": 2
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "critChance",
-        "pct": 0.15,
-        "turns": 2
+        "mult": 1,
+        "onHit": [
+         {
+          "type": "copyBuff",
+          "target": "hitTarget"
+         }
+        ]
        }
       ]
      },
@@ -3589,25 +3444,13 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.4,
-        "critBonus": 0.35
+        "mult": 2.4
        }
       ]
      },
      "passiveOp": {
       "name": "天神之翼",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "dodgeChance",
-         "pct": 0.08,
-         "turns": 0,
-         "maxStacks": 3
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "领悟对手的所有增益效果，并加给自身",
@@ -3618,32 +3461,22 @@
      "normalName": "天神之翼",
      "superName": "惊天疾风袭",
      "passiveName": "天神之翼",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻、超攻 15%，持续 2 回合；使自身提升暴击率 15%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，暴击率 +60%；使自身提升闪避率 30%，持续 2 回合。",
-     "passiveDesc": "每回合开始时使自身提升闪避率 10%，持续整场（最多叠加 4 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，并领悟目标的所有增益效果并加给自身。",
+     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；提升自身超攻 +1000 点（持续整场）。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1.05
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": [
-         "patk",
-         "satk"
-        ],
-        "pct": 0.15,
-        "turns": 2
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "critChance",
-        "pct": 0.15,
-        "turns": 2
+        "mult": 1.05,
+        "onHit": [
+         {
+          "type": "copyBuff",
+          "target": "hitTarget"
+         }
+        ]
        }
       ]
      },
@@ -3652,32 +3485,22 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.6,
-        "critBonus": 0.6
+        "mult": 2.6
        },
        {
         "type": "buff",
         "target": "self",
-        "stat": "dodgeChance",
-        "pct": 0.3,
-        "turns": 2
+        "stat": "satk",
+        "pct": 0,
+        "turns": 0,
+        "flat": 1000,
+        "desc": "提升自身超攻 +1000 点（持续整场）"
        }
       ]
      },
      "passiveOp": {
       "name": "天神之翼",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "dodgeChance",
-         "pct": 0.1,
-         "turns": 0,
-         "maxStacks": 4
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "领悟对手的所有增益效果，并加给自身",
@@ -3719,32 +3542,21 @@
    "normalName": "潜能爆发",
    "superName": "冲天疾风破",
    "passiveName": "天神之翼",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻、超攻 12%，持续 2 回合；使自身提升暴击率 15%，持续 2 回合。",
-   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +35%。",
-   "passiveDesc": "每回合开始时使自身提升闪避率 8%，持续整场（最多叠加 3 层）。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并领悟目标的所有增益效果并加给自身。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 1
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": [
-       "patk",
-       "satk"
-      ],
-      "pct": 0.12,
-      "turns": 2
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "critChance",
-      "pct": 0.15,
-      "turns": 2
+      "mult": 1,
+      "onHit": [
+       {
+        "type": "copyBuff",
+        "target": "hitTarget"
+       }
+      ]
      }
     ]
    },
@@ -3753,31 +3565,20 @@
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 2.4,
-      "critBonus": 0.35
+      "mult": 2.4
      }
     ]
    },
    "passiveOp": {
     "name": "天神之翼",
-    "triggers": {
-     "turnStart": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "dodgeChance",
-       "pct": 0.08,
-       "turns": 0,
-       "maxStacks": 3
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "qilin",
    "group": "神兽",
+   "specialty": "肉盾",
    "name": "麒麟",
    "evolvedName": "麒麟",
    "noEvolution": true,
@@ -3831,26 +3632,34 @@
      "normalName": "麟压四方",
      "superName": "神圣麒麟破",
      "passiveName": "麒麟之躯",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻、伤害 12%，持续整场（最多叠加 3 层）。",
-     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，回复造成伤害的 30%；使自身提升吸血 30%，持续 2 回合。",
-     "passiveDesc": "受到的伤害降低 30%，并将吸收量永久转化为自身物攻（可叠加）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，同时使自身的生命上限与当前生命各 +1200 点（最多叠加 3 层，共 +3600 点），提升自身伤害 10%（最多 3 层，每层与生命上限一同 +1200）。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，同时2 回合内吸收受到伤害的 30% 并转化为物攻，使自身提升吸血 50%，持续 2 回合。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": [
-         "patk",
-         "damage"
-        ],
-        "pct": 0.12,
-        "turns": 0,
-        "maxStacks": 3
+        "mult": 1,
+        "selfOnHit": [
+         {
+          "type": "growHp",
+          "target": "self",
+          "flat": 1200,
+          "maxStacks": 3,
+          "key": "qilinHp"
+         },
+         {
+          "type": "buff",
+          "target": "self",
+          "stat": "damage",
+          "pct": 0.1,
+          "turns": 0,
+          "maxStacks": 3,
+          "desc": "提升自身伤害 10%（最多 3 层，每层与生命上限一同 +1200）"
+         }
+        ]
        }
       ]
      },
@@ -3860,26 +3669,32 @@
         "type": "damage",
         "target": "laneFront",
         "mult": 2.4,
-        "lifesteal": 0.3
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "lifesteal",
-        "pct": 0.3,
-        "turns": 2
+        "selfOnHit": [
+         {
+          "type": "state",
+          "target": "self",
+          "state": "qilinAbsorb",
+          "turns": 2,
+          "data": {
+           "pct": 0.3
+          },
+          "desc": "2 回合内吸收受到伤害的 30% 并转化为物攻"
+         },
+         {
+          "type": "buff",
+          "target": "self",
+          "stat": "lifesteal",
+          "pct": 0.5,
+          "turns": 2
+         }
+        ]
        }
       ]
      },
      "passiveOp": {
       "name": "麒麟之躯",
       "triggers": {},
-      "flags": {
-       "absorb": {
-        "pct": 0.3,
-        "stat": "patk"
-       }
-      }
+      "flags": {}
      },
      "originNormalEffect": "攻击时，提升自身伤害，血量和血量上限各1200点，所有效果可叠加提升，最高提升3600点",
      "originSuperEffect": "吸收受到的30%伤害并转化为自身物攻；且两回合内，攻击吸血"
@@ -3910,26 +3725,33 @@
    "normalName": "麟压四方",
    "superName": "神圣麒麟破",
    "passiveName": "麒麟之躯",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻、伤害 12%，持续整场（最多叠加 3 层）。",
-   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，回复造成伤害的 30%；使自身提升吸血 30%，持续 2 回合。",
-   "passiveDesc": "受到的伤害降低 30%，并将吸收量永久转化为自身物攻（可叠加）。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，同时使自身的生命上限与当前生命各 +1200 点（最多叠加 3 层，共 +3600 点），提升自身伤害 10%（最多 3 层，每层与生命上限一同 +1200）。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，同时2 回合内吸收受到伤害的 30% 并转化为物攻，使自身提升吸血 50%，持续 2 回合。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 1
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": [
-       "patk",
-       "damage"
-      ],
-      "pct": 0.12,
-      "turns": 0,
-      "maxStacks": 3
+      "mult": 1,
+      "selfOnHit": [
+       {
+        "type": "growHp",
+        "target": "self",
+        "flat": 1200,
+        "maxStacks": 3,
+        "key": "qilinHp"
+       },
+       {
+        "type": "buff",
+        "target": "self",
+        "stat": "damage",
+        "pct": 0.1,
+        "turns": 0,
+        "maxStacks": 3,
+        "desc": "提升自身伤害 10%（最多 3 层，每层与生命上限一同 +1200）"
+       }
+      ]
      }
     ]
    },
@@ -3939,31 +3761,38 @@
       "type": "damage",
       "target": "laneFront",
       "mult": 2.4,
-      "lifesteal": 0.3
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "lifesteal",
-      "pct": 0.3,
-      "turns": 2
+      "selfOnHit": [
+       {
+        "type": "state",
+        "target": "self",
+        "state": "qilinAbsorb",
+        "turns": 2,
+        "data": {
+         "pct": 0.3
+        },
+        "desc": "2 回合内吸收受到伤害的 30% 并转化为物攻"
+       },
+       {
+        "type": "buff",
+        "target": "self",
+        "stat": "lifesteal",
+        "pct": 0.5,
+        "turns": 2
+       }
+      ]
      }
     ]
    },
    "passiveOp": {
     "name": "麒麟之躯",
     "triggers": {},
-    "flags": {
-     "absorb": {
-      "pct": 0.3,
-      "stat": "patk"
-     }
-    }
+    "flags": {}
    }
   },
   {
    "id": "zhuque",
    "group": "神兽",
+   "specialty": "魔法",
    "name": "朱雀",
    "evolvedName": "朱雀",
    "noEvolution": true,
@@ -4017,9 +3846,10 @@
      "normalName": "炎袭",
      "superName": "天炎真火噬",
      "passiveName": "真炎",
-     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害，并使目标烧伤：每回合受到 35% 超攻的持续伤害，持续 2 回合；使自身提升减伤 10%，持续整场（最多叠加 6 层）。",
-     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，并使目标烧伤：每回合受到 50% 超攻的持续伤害，持续 3 回合；使自身提升减伤 10%，持续整场（最多叠加 6 层）；使自身提升减伤 10%，持续整场（最多叠加 6 层）。",
-     "passiveDesc": "每回合开始时使自身提升减伤 8%，持续整场（最多叠加 6 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害，并进入真炎状态并叠加 1 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，并进入真炎状态并叠加 2 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
@@ -4028,21 +3858,33 @@
         "mult": 1,
         "onHit": [
          {
-          "type": "dot",
-          "target": "hitTarget",
-          "kind": "burn",
-          "pctAtk": 0.35,
-          "turns": 2
+          "type": "counter",
+          "target": "self",
+          "name": "zhenyan",
+          "amount": 1,
+          "max": 6,
+          "desc": "进入真炎状态并叠加 1 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）",
+          "then": [
+           {
+            "type": "shield",
+            "target": "self",
+            "hpPct": 0,
+            "flat": 2000
+           },
+           {
+            "type": "dot",
+            "target": "hitTarget",
+            "kind": "burn",
+            "pctAtk": 0,
+            "turns": 1,
+            "dmgByCounter": {
+             "name": "zhenyan",
+             "per": 1200
+            }
+           }
+          ]
          }
         ]
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "damageReduce",
-        "pct": 0.1,
-        "turns": 0,
-        "maxStacks": 6
        }
       ]
      },
@@ -4054,46 +3896,39 @@
         "mult": 2.4,
         "onHit": [
          {
-          "type": "dot",
-          "target": "hitTarget",
-          "kind": "burn",
-          "pctAtk": 0.5,
-          "turns": 3
+          "type": "counter",
+          "target": "self",
+          "name": "zhenyan",
+          "amount": 2,
+          "max": 6,
+          "desc": "进入真炎状态并叠加 2 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）",
+          "then": [
+           {
+            "type": "shield",
+            "target": "self",
+            "hpPct": 0,
+            "flat": 4000
+           },
+           {
+            "type": "dot",
+            "target": "hitTarget",
+            "kind": "burn",
+            "pctAtk": 0,
+            "turns": 1,
+            "dmgByCounter": {
+             "name": "zhenyan",
+             "per": 1200
+            }
+           }
+          ]
          }
         ]
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "damageReduce",
-        "pct": 0.1,
-        "turns": 0,
-        "maxStacks": 6
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "damageReduce",
-        "pct": 0.1,
-        "turns": 0,
-        "maxStacks": 6
        }
       ]
      },
      "passiveOp": {
       "name": "真炎",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "damageReduce",
-         "pct": 0.08,
-         "turns": 0,
-         "maxStacks": 6
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "进入真炎状态；每次出手叠加一层真炎，吸收大量伤害，并烧伤对手，最多可叠加提升至六层，吸收12000点伤害，烧伤对手7200点血量",
@@ -4125,9 +3960,9 @@
    "normalName": "炎袭",
    "superName": "天炎真火噬",
    "passiveName": "真炎",
-   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害，并使目标烧伤：每回合受到 35% 超攻的持续伤害，持续 2 回合；使自身提升减伤 10%，持续整场（最多叠加 6 层）。",
-   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，并使目标烧伤：每回合受到 50% 超攻的持续伤害，持续 3 回合；使自身提升减伤 10%，持续整场（最多叠加 6 层）；使自身提升减伤 10%，持续整场（最多叠加 6 层）。",
-   "passiveDesc": "每回合开始时使自身提升减伤 8%，持续整场（最多叠加 6 层）。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害，并进入真炎状态并叠加 1 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，并进入真炎状态并叠加 2 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
@@ -4136,21 +3971,33 @@
       "mult": 1,
       "onHit": [
        {
-        "type": "dot",
-        "target": "hitTarget",
-        "kind": "burn",
-        "pctAtk": 0.35,
-        "turns": 2
+        "type": "counter",
+        "target": "self",
+        "name": "zhenyan",
+        "amount": 1,
+        "max": 6,
+        "desc": "进入真炎状态并叠加 1 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）",
+        "then": [
+         {
+          "type": "shield",
+          "target": "self",
+          "hpPct": 0,
+          "flat": 2000
+         },
+         {
+          "type": "dot",
+          "target": "hitTarget",
+          "kind": "burn",
+          "pctAtk": 0,
+          "turns": 1,
+          "dmgByCounter": {
+           "name": "zhenyan",
+           "per": 1200
+          }
+         }
+        ]
        }
       ]
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "damageReduce",
-      "pct": 0.1,
-      "turns": 0,
-      "maxStacks": 6
      }
     ]
    },
@@ -4162,52 +4009,46 @@
       "mult": 2.4,
       "onHit": [
        {
-        "type": "dot",
-        "target": "hitTarget",
-        "kind": "burn",
-        "pctAtk": 0.5,
-        "turns": 3
+        "type": "counter",
+        "target": "self",
+        "name": "zhenyan",
+        "amount": 2,
+        "max": 6,
+        "desc": "进入真炎状态并叠加 2 层（最多 6 层：共吸收 12000 点伤害、烧伤对手 7200 点生命）",
+        "then": [
+         {
+          "type": "shield",
+          "target": "self",
+          "hpPct": 0,
+          "flat": 4000
+         },
+         {
+          "type": "dot",
+          "target": "hitTarget",
+          "kind": "burn",
+          "pctAtk": 0,
+          "turns": 1,
+          "dmgByCounter": {
+           "name": "zhenyan",
+           "per": 1200
+          }
+         }
+        ]
        }
       ]
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "damageReduce",
-      "pct": 0.1,
-      "turns": 0,
-      "maxStacks": 6
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "damageReduce",
-      "pct": 0.1,
-      "turns": 0,
-      "maxStacks": 6
      }
     ]
    },
    "passiveOp": {
     "name": "真炎",
-    "triggers": {
-     "turnStart": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "damageReduce",
-       "pct": 0.08,
-       "turns": 0,
-       "maxStacks": 6
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "xuanwu",
    "group": "神兽",
+   "specialty": "肉盾",
    "name": "玄武",
    "evolvedName": "玄武",
    "noEvolution": true,
@@ -4261,8 +4102,9 @@
      "normalName": "荆棘玄甲",
      "superName": "真武镇山河",
      "passiveName": "荆棘玄甲",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
-     "superDesc": "治疗自身：目标最大生命 20%；为自身提供最大生命 15% 的护盾。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；治疗自身：5000 点。",
      "passiveDesc": "受到普攻时反弹 30% 伤害，被暴击时反弹 120% 伤害。",
      "normalOp": {
       "actions": [
@@ -4276,15 +4118,16 @@
      "superOp": {
       "actions": [
        {
+        "type": "damage",
+        "target": "laneFront",
+        "mult": 2.4
+       },
+       {
         "type": "heal",
         "target": "self",
         "satkMult": 0,
-        "hpPct": 0.2
-       },
-       {
-        "type": "shield",
-        "target": "self",
-        "hpPct": 0.15
+        "hpPct": 0,
+        "flat": 5000
        }
       ]
      },
@@ -4328,7 +4171,7 @@
    "superName": "真武镇山河",
    "passiveName": "荆棘玄甲",
    "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
-   "superDesc": "治疗自身：目标最大生命 20%；为自身提供最大生命 15% 的护盾。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；治疗自身：5000 点。",
    "passiveDesc": "受到普攻时反弹 30% 伤害，被暴击时反弹 120% 伤害。",
    "normalOp": {
     "actions": [
@@ -4342,15 +4185,16 @@
    "superOp": {
     "actions": [
      {
+      "type": "damage",
+      "target": "laneFront",
+      "mult": 2.4
+     },
+     {
       "type": "heal",
       "target": "self",
       "satkMult": 0,
-      "hpPct": 0.2
-     },
-     {
-      "type": "shield",
-      "target": "self",
-      "hpPct": 0.15
+      "hpPct": 0,
+      "flat": 5000
      }
     ]
    },
@@ -4368,6 +4212,7 @@
   {
    "id": "qinglong",
    "group": "神兽",
+   "specialty": "利爪",
    "name": "青龙",
    "evolvedName": "青龙",
    "noEvolution": true,
@@ -4421,23 +4266,16 @@
      "normalName": "青龙之怒",
      "superName": "龙啸九天",
      "passiveName": "青龙之怒",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 12%，持续整场（最多叠加 5 层）。",
-     "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；使目标降低减伤 30%，持续 2 回合；使自身提升物攻 15%，持续 2 回合。",
-     "passiveDesc": "阵亡时对随机 2 名敌人造成 180% 攻击伤害，使随机 1 名敌人气势 -25。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
+     "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，并令对手受到的伤害加深 50%，持续 2 回合；进入龙啸九天状态；提升大量青龙之怒：青龙之怒 +5。",
+     "passiveDesc": "普攻后青龙之怒 +1；超杀后青龙之怒 +1；受到伤害后青龙之怒 +1；阵亡时对随机 2 名敌人造成 180% 超攻伤害，每有 1 层青龙之怒，伤害再提高 30%。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
         "mult": 1
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "patk",
-        "pct": 0.12,
-        "turns": 0,
-        "maxStacks": 5
        }
       ]
      },
@@ -4446,38 +4284,75 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.5
+        "mult": 2.5,
+        "onHit": [
+         {
+          "type": "debuff",
+          "target": "hitTarget",
+          "stat": "damageReduce",
+          "pct": -0.5,
+          "turns": 2,
+          "desc": "令对手受到的伤害加深 50%，持续 2 回合"
+         }
+        ]
        },
        {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": "damageReduce",
-        "pct": -0.3,
-        "turns": 2
-       },
-       {
-        "type": "buff",
+        "type": "state",
         "target": "self",
-        "stat": "patk",
-        "pct": 0.15,
-        "turns": 2
+        "state": "longxiao",
+        "desc": "进入龙啸九天状态"
+       },
+       {
+        "type": "counter",
+        "target": "self",
+        "name": "qinglongWrath",
+        "amount": 5,
+        "desc": "提升大量青龙之怒：青龙之怒 +5"
        }
       ]
      },
      "passiveOp": {
       "name": "青龙之怒",
       "triggers": {
+       "afterNormal": [
+        {
+         "type": "counter",
+         "target": "self",
+         "name": "qinglongWrath",
+         "amount": 1,
+         "desc": "青龙之怒 +1"
+        }
+       ],
+       "afterSuper": [
+        {
+         "type": "counter",
+         "target": "self",
+         "name": "qinglongWrath",
+         "amount": 1,
+         "desc": "青龙之怒 +1"
+        }
+       ],
+       "onDamaged": [
+        {
+         "type": "counter",
+         "target": "self",
+         "name": "qinglongWrath",
+         "amount": 1,
+         "desc": "青龙之怒 +1"
+        }
+       ],
        "onDeath": [
         {
          "type": "damage",
          "target": "randomEnemy",
          "mult": 1.8,
-         "count": 2
-        },
-        {
-         "type": "rage",
-         "target": "randomEnemy",
-         "amount": -25
+         "count": 2,
+         "stat": "satk",
+         "scaleByCounter": {
+          "name": "qinglongWrath",
+          "per": 0.3,
+          "label": "青龙之怒"
+         }
         }
        ]
       },
@@ -4512,23 +4387,15 @@
    "normalName": "青龙之怒",
    "superName": "龙啸九天",
    "passiveName": "青龙之怒",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 12%，持续整场（最多叠加 5 层）。",
-   "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；使目标降低减伤 30%，持续 2 回合；使自身提升物攻 15%，持续 2 回合。",
-   "passiveDesc": "阵亡时对随机 2 名敌人造成 180% 攻击伤害，使随机 1 名敌人气势 -25。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
+   "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，并令对手受到的伤害加深 50%，持续 2 回合；进入龙啸九天状态；提升大量青龙之怒：青龙之怒 +5。",
+   "passiveDesc": "普攻后青龙之怒 +1；超杀后青龙之怒 +1；受到伤害后青龙之怒 +1；阵亡时对随机 2 名敌人造成 180% 超攻伤害，每有 1 层青龙之怒，伤害再提高 30%。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
       "mult": 1
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "patk",
-      "pct": 0.12,
-      "turns": 0,
-      "maxStacks": 5
      }
     ]
    },
@@ -4537,38 +4404,75 @@
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 2.5
+      "mult": 2.5,
+      "onHit": [
+       {
+        "type": "debuff",
+        "target": "hitTarget",
+        "stat": "damageReduce",
+        "pct": -0.5,
+        "turns": 2,
+        "desc": "令对手受到的伤害加深 50%，持续 2 回合"
+       }
+      ]
      },
      {
-      "type": "debuff",
-      "target": "hitTarget",
-      "stat": "damageReduce",
-      "pct": -0.3,
-      "turns": 2
-     },
-     {
-      "type": "buff",
+      "type": "state",
       "target": "self",
-      "stat": "patk",
-      "pct": 0.15,
-      "turns": 2
+      "state": "longxiao",
+      "desc": "进入龙啸九天状态"
+     },
+     {
+      "type": "counter",
+      "target": "self",
+      "name": "qinglongWrath",
+      "amount": 5,
+      "desc": "提升大量青龙之怒：青龙之怒 +5"
      }
     ]
    },
    "passiveOp": {
     "name": "青龙之怒",
     "triggers": {
+     "afterNormal": [
+      {
+       "type": "counter",
+       "target": "self",
+       "name": "qinglongWrath",
+       "amount": 1,
+       "desc": "青龙之怒 +1"
+      }
+     ],
+     "afterSuper": [
+      {
+       "type": "counter",
+       "target": "self",
+       "name": "qinglongWrath",
+       "amount": 1,
+       "desc": "青龙之怒 +1"
+      }
+     ],
+     "onDamaged": [
+      {
+       "type": "counter",
+       "target": "self",
+       "name": "qinglongWrath",
+       "amount": 1,
+       "desc": "青龙之怒 +1"
+      }
+     ],
      "onDeath": [
       {
        "type": "damage",
        "target": "randomEnemy",
        "mult": 1.8,
-       "count": 2
-      },
-      {
-       "type": "rage",
-       "target": "randomEnemy",
-       "amount": -25
+       "count": 2,
+       "stat": "satk",
+       "scaleByCounter": {
+        "name": "qinglongWrath",
+        "per": 0.3,
+        "label": "青龙之怒"
+       }
       }
      ]
     },
@@ -4578,6 +4482,7 @@
   {
    "id": "baihu",
    "group": "神兽",
+   "specialty": "利爪",
    "name": "白虎",
    "evolvedName": "白虎",
    "noEvolution": true,
@@ -4631,23 +4536,16 @@
      "normalName": "虎王风影",
      "superName": "虎啸山河动",
      "passiveName": "虎王风影",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升闪避率 20%，持续整场（最多叠加 5 层）。",
-     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +20%；若己阵风系精灵 ≥ 1 只，使自身提升闪避率 20%，持续 2 回合。",
-     "passiveDesc": "每回合开始时使自身提升闪避率 20%，持续整场（最多叠加 3 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；己阵每有 1 名风系精灵，使自身提升闪避率 20%（最多 60%），持续 2 回合。",
+     "passiveDesc": "每回合开始时使自身提升闪避率 20%，持续整场。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
         "mult": 1
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "dodgeChance",
-        "pct": 0.2,
-        "turns": 0,
-        "maxStacks": 5
        }
       ]
      },
@@ -4656,18 +4554,18 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.4,
-        "critBonus": 0.2
+        "mult": 2.4
        },
        {
         "type": "buff",
         "target": "self",
         "stat": "dodgeChance",
-        "pct": 0.2,
+        "pct": 0,
         "turns": 2,
-        "cond": {
-         "allyOrigin": "风",
-         "min": 1
+        "perAllyOrigin": {
+         "origin": "风",
+         "pct": 0.2,
+         "maxPct": 0.6
         }
        }
       ]
@@ -4680,9 +4578,9 @@
          "type": "buff",
          "target": "self",
          "stat": "dodgeChance",
-         "pct": 0.2,
+         "pct": 0,
          "turns": 0,
-         "maxStacks": 3
+         "flat": 0.2
         }
        ]
       },
@@ -4717,23 +4615,15 @@
    "normalName": "虎王风影",
    "superName": "虎啸山河动",
    "passiveName": "虎王风影",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升闪避率 20%，持续整场（最多叠加 5 层）。",
-   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +20%；若己阵风系精灵 ≥ 1 只，使自身提升闪避率 20%，持续 2 回合。",
-   "passiveDesc": "每回合开始时使自身提升闪避率 20%，持续整场（最多叠加 3 层）。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；己阵每有 1 名风系精灵，使自身提升闪避率 20%（最多 60%），持续 2 回合。",
+   "passiveDesc": "每回合开始时使自身提升闪避率 20%，持续整场。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
       "mult": 1
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "dodgeChance",
-      "pct": 0.2,
-      "turns": 0,
-      "maxStacks": 5
      }
     ]
    },
@@ -4742,18 +4632,18 @@
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 2.4,
-      "critBonus": 0.2
+      "mult": 2.4
      },
      {
       "type": "buff",
       "target": "self",
       "stat": "dodgeChance",
-      "pct": 0.2,
+      "pct": 0,
       "turns": 2,
-      "cond": {
-       "allyOrigin": "风",
-       "min": 1
+      "perAllyOrigin": {
+       "origin": "风",
+       "pct": 0.2,
+       "maxPct": 0.6
       }
      }
     ]
@@ -4766,9 +4656,9 @@
        "type": "buff",
        "target": "self",
        "stat": "dodgeChance",
-       "pct": 0.2,
+       "pct": 0,
        "turns": 0,
-       "maxStacks": 3
+       "flat": 0.2
       }
      ]
     },
@@ -4778,6 +4668,7 @@
   {
    "id": "huwang",
    "group": "经典",
+   "specialty": "利爪",
    "name": "小虎查尔",
    "evolvedName": "虎王查德",
    "noEvolution": false,
@@ -4831,6 +4722,7 @@
      "normalName": "小虎踏",
      "superName": "虎吼",
      "passiveName": "群殴",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并对目标造成 30% 攻击伤害。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升物攻、伤害 20%，持续 2 回合（80% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -4893,6 +4785,7 @@
      "normalName": "虎王碎地",
      "superName": "虎王震山吼",
      "passiveName": "群殴",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，并对目标造成 35% 攻击伤害。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；使自身提升物攻、伤害 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -5050,6 +4943,7 @@
   {
    "id": "sagu",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "撒古",
    "evolvedName": "撒古特",
    "noEvolution": false,
@@ -5103,6 +4997,7 @@
      "normalName": "坏笑",
      "superName": "木鼓鸣风",
      "passiveName": "鼓魂",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 200% 超攻伤害；使自身提升物防 40%，持续 2 回合；使目标眩晕 1 回合（60% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -5167,6 +5062,7 @@
      "normalName": "喧天鼓",
      "superName": "金鼓震天",
      "passiveName": "鼓魂",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物防 25%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升物防 40%，持续 2 回合；使目标眩晕 1 回合（80% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -5329,6 +5225,7 @@
   {
    "id": "lanbodi",
    "group": "经典",
+   "specialty": "射击",
    "name": "海蒂",
    "evolvedName": "蓝波蒂",
    "noEvolution": false,
@@ -5382,6 +5279,7 @@
      "normalName": "水炮一击",
      "superName": "聚水炮",
      "passiveName": "星能",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 60% 物攻伤害（2 段）。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，暴击率 +20%。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -5428,6 +5326,7 @@
      "normalName": "水炮百击",
      "superName": "星能水炮",
      "passiveName": "星能",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 55% 物攻伤害（3 段）。",
      "superDesc": "对同路最靠前的敌人造成 280% 超攻伤害，暴击率 +30%。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -5554,6 +5453,7 @@
   {
    "id": "sanyes",
    "group": "经典",
+   "specialty": "射击",
    "name": "一叶兽",
    "evolvedName": "三叶兽",
    "noEvolution": false,
@@ -5607,6 +5507,7 @@
      "normalName": "吐刺",
      "superName": "飞针",
      "passiveName": "毒针",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 55% 物攻伤害（2 段），并使目标中毒：每回合受到 20% 超攻的持续伤害，持续 2 回合（50% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标中毒：每回合受到 35% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -5671,6 +5572,7 @@
      "normalName": "吐刺三连击",
      "superName": "猛毒飞针",
      "passiveName": "毒针",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 50% 物攻伤害（3 段），并使目标中毒：每回合受到 25% 超攻的持续伤害，持续 2 回合（60% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，并使目标中毒：每回合受到 45% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -5833,6 +5735,7 @@
   {
    "id": "xingchen",
    "group": "经典",
+   "specialty": "飞行",
    "name": "星灵",
    "evolvedName": "星辰",
    "noEvolution": false,
@@ -5886,6 +5789,7 @@
      "normalName": "星灵幻",
      "superName": "星灵流转",
      "passiveName": "星愿",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×40% + 目标最大生命 2%。",
      "superDesc": "治疗全体友方：超攻 ×80% + 目标最大生命 5%；为全体友方提供最大生命 8% 的护盾。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×30% + 目标最大生命 3%；受到的治疗效果提高 15%。",
@@ -5943,6 +5847,7 @@
      "normalName": "星辰变",
      "superName": "斗转星移",
      "passiveName": "星愿",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×50% + 目标最大生命 3%。",
      "superDesc": "治疗全体友方：超攻 ×100% + 目标最大生命 7%；为全体友方提供最大生命 12% 的护盾；净化全体友方的持续伤害、控制与减益。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×40% + 目标最大生命 4%；受到的治疗效果提高 20%。",
@@ -6095,6 +6000,7 @@
   {
    "id": "lingfeng",
    "group": "经典",
+   "specialty": "利爪",
    "name": "小风",
    "evolvedName": "灵风",
    "noEvolution": false,
@@ -6148,6 +6054,7 @@
      "normalName": "聚灵术",
      "superName": "风卷",
      "passiveName": "御风",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 20%，持续整场（最多叠加 3 层）。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升物攻 20%，持续整场（最多叠加 3 层）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -6210,6 +6117,7 @@
      "normalName": "聚灵血脉",
      "superName": "风卷残云",
      "passiveName": "御风",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻 20%，持续整场（最多叠加 3 层）。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，拥有聚灵状态时伤害 ×1.15；使自身提升物攻 20%，持续整场（最多叠加 3 层）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -6372,6 +6280,7 @@
   {
    "id": "miqilin",
    "group": "经典",
+   "specialty": "魔法",
    "name": "小米淇",
    "evolvedName": "米淇淋",
    "noEvolution": false,
@@ -6425,6 +6334,7 @@
      "normalName": "小情歌",
      "superName": "美食诱惑",
      "passiveName": "美食家",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低暴击率 10%，持续 2 回合。",
      "superDesc": "对同路全体敌人造成 140% 超攻伤害，并使目标眩晕 1 回合（25% 概率）；治疗自身：目标最大生命 5%。",
      "passiveDesc": "每回合开始时治疗自身：目标最大生命 4%。",
@@ -6489,6 +6399,7 @@
      "normalName": "单身情歌",
      "superName": "美食主义",
      "passiveName": "美食家",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使目标降低暴击率、命中率 12%，持续 2 回合。",
      "superDesc": "对同路全体敌人造成 160% 超攻伤害，并使目标眩晕 1 回合（30% 概率）；治疗自身：目标最大生命 7%。",
      "passiveDesc": "每回合开始时治疗自身：目标最大生命 6%。",
@@ -6654,6 +6565,7 @@
   {
    "id": "shenglong",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "金龙宝宝",
    "evolvedName": "黄金圣龙",
    "noEvolution": false,
@@ -6707,8 +6619,9 @@
      "normalName": "飞龙之翼",
      "superName": "幼龙啸天",
      "passiveName": "龙鳞",
-     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，无视 60% 防御；使自身提升物防 15%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；使自身提升物防 35%，持续 2 回合；为自身提供最大生命 15% 的护盾。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，无视 100% 防御。",
+     "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；100% 概率大幅提升自身物防或魔防 50%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -6716,14 +6629,7 @@
         "type": "damage",
         "target": "laneFront",
         "mult": 1,
-        "ignoreDef": 0.6
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "pdef",
-        "pct": 0.15,
-        "turns": 2
+        "ignoreDef": 1
        }
       ]
      },
@@ -6738,29 +6644,25 @@
         "type": "buff",
         "target": "self",
         "stat": "pdef",
-        "pct": 0.35,
-        "turns": 2
-       },
-       {
-        "type": "shield",
-        "target": "self",
-        "hpPct": 0.15
+        "pct": 0,
+        "turns": 2,
+        "oneOf": [
+         {
+          "stat": "pdef",
+          "pct": 0.5
+         },
+         {
+          "stat": "mdef",
+          "pct": 0.5
+         }
+        ],
+        "desc": "100% 概率大幅提升自身物防或魔防 50%，持续 2 回合"
        }
       ]
      },
      "passiveOp": {
       "name": "龙鳞",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "damageReduce",
-         "pct": 0.12,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "攻击时，无视对手防御",
@@ -6771,8 +6673,9 @@
      "normalName": "翔龙在天",
      "superName": "神龙惊天劫",
      "passiveName": "龙鳞",
-     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，无视 80% 防御；使自身提升物防 20%，持续 2 回合。",
-     "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；使自身提升物防、魔防 40%，持续 2 回合；为全体友方提供最大生命 12% 的护盾。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，无视 100% 防御。",
+     "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；100% 概率大幅提升自身物防或魔防 50%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -6780,14 +6683,7 @@
         "type": "damage",
         "target": "laneFront",
         "mult": 1.05,
-        "ignoreDef": 0.8
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "pdef",
-        "pct": 0.2,
-        "turns": 2
+        "ignoreDef": 1
        }
       ]
      },
@@ -6801,33 +6697,26 @@
        {
         "type": "buff",
         "target": "self",
-        "stat": [
-         "pdef",
-         "mdef"
+        "stat": "pdef",
+        "pct": 0,
+        "turns": 2,
+        "oneOf": [
+         {
+          "stat": "pdef",
+          "pct": 0.5
+         },
+         {
+          "stat": "mdef",
+          "pct": 0.5
+         }
         ],
-        "pct": 0.4,
-        "turns": 2
-       },
-       {
-        "type": "shield",
-        "target": "allAllies",
-        "hpPct": 0.12
+        "desc": "100% 概率大幅提升自身物防或魔防 50%，持续 2 回合"
        }
       ]
      },
      "passiveOp": {
       "name": "龙鳞",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "damageReduce",
-         "pct": 0.15,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "攻击时，无视对手防御",
@@ -6876,8 +6765,8 @@
    "normalName": "飞龙之翼",
    "superName": "幼龙啸天",
    "passiveName": "龙鳞",
-   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，无视 60% 防御；使自身提升物防 15%，持续 2 回合。",
-   "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；使自身提升物防 35%，持续 2 回合；为自身提供最大生命 15% 的护盾。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，无视 100% 防御。",
+   "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；100% 概率大幅提升自身物防或魔防 50%，持续 2 回合。",
    "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
@@ -6885,14 +6774,7 @@
       "type": "damage",
       "target": "laneFront",
       "mult": 1,
-      "ignoreDef": 0.6
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "pdef",
-      "pct": 0.15,
-      "turns": 2
+      "ignoreDef": 1
      }
     ]
    },
@@ -6907,35 +6789,32 @@
       "type": "buff",
       "target": "self",
       "stat": "pdef",
-      "pct": 0.35,
-      "turns": 2
-     },
-     {
-      "type": "shield",
-      "target": "self",
-      "hpPct": 0.15
+      "pct": 0,
+      "turns": 2,
+      "oneOf": [
+       {
+        "stat": "pdef",
+        "pct": 0.5
+       },
+       {
+        "stat": "mdef",
+        "pct": 0.5
+       }
+      ],
+      "desc": "100% 概率大幅提升自身物防或魔防 50%，持续 2 回合"
      }
     ]
    },
    "passiveOp": {
     "name": "龙鳞",
-    "triggers": {
-     "start": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "damageReduce",
-       "pct": 0.12,
-       "turns": 0
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "akalis",
    "group": "经典",
+   "specialty": "平衡",
    "name": "卡利斯",
    "evolvedName": "阿卡利斯",
    "noEvolution": false,
@@ -6989,6 +6868,7 @@
      "normalName": "星光闪",
      "superName": "星河荡漾",
      "passiveName": "星辉之体",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 35%，持续 2 回合（40% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，回复造成伤害的 30%，拥有星辉状态时伤害 ×1.2。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -7047,6 +6927,7 @@
      "normalName": "星光流彩",
      "superName": "星海波澜",
      "passiveName": "星辉之体",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻 40%，持续 2 回合（40% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，回复造成伤害的 35%，拥有星辉状态时伤害 ×1.25。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -7190,6 +7071,7 @@
   {
    "id": "kaise",
    "group": "经典",
+   "specialty": "平衡",
    "name": "凯斯",
    "evolvedName": "凯瑟",
    "noEvolution": false,
@@ -7243,6 +7125,7 @@
      "normalName": "小钳",
      "superName": "钳杀",
      "passiveName": "星辉护甲",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升减伤 20%，持续 2 回合（40% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 200% 超攻伤害；使自身提升格挡率 30%，持续 2 回合；为自身提供最大生命 10% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -7308,6 +7191,7 @@
      "normalName": "巨大钳",
      "superName": "烈焰金刚钳",
      "passiveName": "星辉护甲",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升减伤 25%，持续 2 回合（40% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升格挡率 35%，持续 2 回合；为自身提供最大生命 15% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -7465,6 +7349,7 @@
   {
    "id": "haidisi",
    "group": "经典",
+   "specialty": "利爪",
    "name": "海蒂丝",
    "evolvedName": "海蒂丝",
    "noEvolution": true,
@@ -7518,6 +7403,7 @@
      "normalName": "波浪袭",
      "superName": "怒海狂澜",
      "passiveName": "海之眷顾",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，己阵水系精灵 ≥ 2 只时伤害 ×1.25。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，暴击率 +25%，己阵水系精灵 ≥ 2 只时伤害 ×1.25。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -7645,6 +7531,7 @@
   {
    "id": "faerma",
    "group": "经典",
+   "specialty": "魔法",
    "name": "法玛",
    "evolvedName": "法尔玛",
    "noEvolution": false,
@@ -7698,6 +7585,7 @@
      "normalName": "爆破",
      "superName": "禁忌法杖",
      "passiveName": "禁忌学识",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 20%，持续 2 回合（65% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；使目标超杀封印 1 回合（无法释放超杀）（70% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -7754,6 +7642,7 @@
      "normalName": "魔爆",
      "superName": "禁忌神仗",
      "passiveName": "禁忌学识",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使自身提升魔攻 22%，持续 2 回合（70% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；使目标超杀封印 1 回合（无法释放超杀）（85% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -7893,6 +7782,7 @@
   {
    "id": "xingge",
    "group": "经典",
+   "specialty": "利爪",
    "name": "星闪",
    "evolvedName": "星格",
    "noEvolution": false,
@@ -7946,8 +7836,9 @@
      "normalName": "破空",
      "superName": "霹雳闪",
      "passiveName": "雷纹",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
-     "superDesc": "对横向一排的敌人造成 150% 超攻伤害，并使目标眩晕 1 回合（30% 概率）。",
+     "superDesc": "对横向一排的敌人造成 150% 超攻伤害。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -7963,31 +7854,13 @@
        {
         "type": "damage",
         "target": "enemyRow",
-        "mult": 1.5,
-        "onHit": [
-         {
-          "type": "stun",
-          "target": "hitTarget",
-          "turns": 1,
-          "chance": 0.3
-         }
-        ]
+        "mult": 1.5
        }
       ]
      },
      "passiveOp": {
       "name": "雷纹",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.1,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "无",
@@ -7998,8 +7871,9 @@
      "normalName": "碎空",
      "superName": "霹雳天冲",
      "passiveName": "雷纹",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害。",
-     "superDesc": "对横向一排的敌人造成 180% 超攻伤害，并使目标眩晕 1 回合（40% 概率）。",
+     "superDesc": "对横向一排的敌人造成 180% 超攻伤害。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -8015,31 +7889,13 @@
        {
         "type": "damage",
         "target": "enemyRow",
-        "mult": 1.8,
-        "onHit": [
-         {
-          "type": "stun",
-          "target": "hitTarget",
-          "turns": 1,
-          "chance": 0.4
-         }
-        ]
+        "mult": 1.8
        }
       ]
      },
      "passiveOp": {
       "name": "雷纹",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.12,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "无",
@@ -8089,7 +7945,7 @@
    "superName": "霹雳闪",
    "passiveName": "雷纹",
    "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害。",
-   "superDesc": "对横向一排的敌人造成 150% 超攻伤害，并使目标眩晕 1 回合（30% 概率）。",
+   "superDesc": "对横向一排的敌人造成 150% 超攻伤害。",
    "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
@@ -8105,37 +7961,20 @@
      {
       "type": "damage",
       "target": "enemyRow",
-      "mult": 1.5,
-      "onHit": [
-       {
-        "type": "stun",
-        "target": "hitTarget",
-        "turns": 1,
-        "chance": 0.3
-       }
-      ]
+      "mult": 1.5
      }
     ]
    },
    "passiveOp": {
     "name": "雷纹",
-    "triggers": {
-     "start": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "critChance",
-       "pct": 0.1,
-       "turns": 0
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "luosa",
    "group": "经典",
+   "specialty": "平衡",
    "name": "达萨",
    "evolvedName": "洛萨",
    "noEvolution": false,
@@ -8189,6 +8028,7 @@
      "normalName": "石震",
      "superName": "震地功",
      "passiveName": "沙之守护",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使目标降低速度 15%，持续 2 回合。",
      "superDesc": "对横向一排的敌人造成 150% 超攻伤害，并使目标眩晕 1 回合（35% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -8248,6 +8088,7 @@
      "normalName": "地裂",
      "superName": "地动星沉",
      "passiveName": "沙之守护",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使目标降低速度 20%，持续 2 回合。",
      "superDesc": "对横向一排的敌人造成 180% 超攻伤害，并使目标眩晕 1 回合（45% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -8400,6 +8241,7 @@
   {
    "id": "taige",
    "group": "经典",
+   "specialty": "利爪",
    "name": "泰吉",
    "evolvedName": "泰格",
    "noEvolution": false,
@@ -8453,6 +8295,7 @@
      "normalName": "虎啸",
      "superName": "铁尾鞭击",
      "passiveName": "迅捷",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使目标降低物攻 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升速度、暴击率 20%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -8514,6 +8357,7 @@
      "normalName": "猛虎狂啸",
      "superName": "幻影神鞭",
      "passiveName": "迅捷",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使目标降低物攻 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；使自身提升速度、暴击率 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -8670,6 +8514,7 @@
   {
    "id": "xiaoyou",
    "group": "经典",
+   "specialty": "魔法",
    "name": "小幽",
    "evolvedName": "小幽灵",
    "noEvolution": false,
@@ -8723,6 +8568,7 @@
      "normalName": "小光球",
      "superName": "禁锢术",
      "passiveName": "幽灵身法",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低命中率 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 180% 超攻伤害，并使目标眩晕 1 回合（60% 概率），使目标气势 -25。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -8787,6 +8633,7 @@
      "normalName": "鬼脸光球",
      "superName": "禁锢咒语",
      "passiveName": "幽灵身法",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使目标降低命中率 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 210% 超攻伤害，并使目标眩晕 1 回合（75% 概率），使目标气势 -30。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -8949,6 +8796,7 @@
   {
    "id": "dianweifu",
    "group": "经典",
+   "specialty": "射击",
    "name": "小蓝蝠",
    "evolvedName": "电尾蝠",
    "noEvolution": false,
@@ -9002,6 +8850,7 @@
      "normalName": "短尾击",
      "superName": "电波",
      "passiveName": "蓄电",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升速度 15%，持续 2 回合。",
      "superDesc": "对随机 2 名敌人造成 140% 超攻伤害，并使目标眩晕 1 回合（20% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -9062,6 +8911,7 @@
      "normalName": "电尾闪",
      "superName": "超电流",
      "passiveName": "蓄电",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升速度 20%，持续 2 回合。",
      "superDesc": "对随机 2 名敌人造成 170% 超攻伤害，并使目标眩晕 1 回合（30% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -9216,6 +9066,7 @@
   {
    "id": "luobotu",
    "group": "经典",
+   "specialty": "射击",
    "name": "淘气兔",
    "evolvedName": "萝卜兔",
    "noEvolution": false,
@@ -9269,6 +9120,7 @@
      "normalName": "门牙",
      "superName": "震地功",
      "passiveName": "跳伞",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，无视 30% 防御。",
      "superDesc": "对横向一排的敌人造成 150% 超攻伤害，并使目标眩晕 1 回合（30% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -9322,6 +9174,7 @@
      "normalName": "利牙",
      "superName": "地动星沉",
      "passiveName": "跳伞",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，无视 40% 防御。",
      "superDesc": "对横向一排的敌人造成 180% 超攻伤害，并使目标眩晕 1 回合（40% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -9462,6 +9315,7 @@
   {
    "id": "bingqibu",
    "group": "经典",
+   "specialty": "治疗",
    "name": "冰灵儿",
    "evolvedName": "冰奇布",
    "noEvolution": false,
@@ -9515,6 +9369,7 @@
      "normalName": "拍拍爪",
      "superName": "净冰落",
      "passiveName": "寒冰不寒",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×55% + 目标最大生命 3%。",
      "superDesc": "治疗全体友方：超攻 ×90% + 目标最大生命 6%；为全体友方提供最大生命 8% 的护盾。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×30% + 目标最大生命 3%；受到的治疗效果提高 20%。",
@@ -9572,6 +9427,7 @@
      "normalName": "猫爪拍拍",
      "superName": "净冰流云",
      "passiveName": "寒冰不寒",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×70% + 目标最大生命 4%。",
      "superDesc": "治疗全体友方：超攻 ×110% + 目标最大生命 8%；为全体友方提供最大生命 12% 的护盾；净化全体友方的持续伤害、控制与减益。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×40% + 目标最大生命 4%；受到的治疗效果提高 25%。",
@@ -9717,6 +9573,7 @@
   {
    "id": "anying",
    "group": "经典",
+   "specialty": "魔法",
    "name": "暗影",
    "evolvedName": "暗影大帝",
    "noEvolution": false,
@@ -9770,27 +9627,30 @@
      "normalName": "恶魔拳",
      "superName": "恶魔缠身",
      "passiveName": "暗夜魔王",
-     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低物防、魔防、超防 15%，持续 2 回合（80% 概率）。",
-     "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使目标降低物防、魔防、超防 20%，持续 2 回合。",
-     "passiveDesc": "每回合开始时使自身提升伤害 6%，持续整场（最多叠加 5 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害，并使目标降低物防、魔防、超防 15%，持续 2 回合（30% 概率）。",
+     "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1
-       },
-       {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": [
-         "pdef",
-         "mdef",
-         "sdef"
-        ],
-        "pct": -0.15,
-        "turns": 2,
-        "chance": 0.8
+        "mult": 1,
+        "onHit": [
+         {
+          "type": "debuff",
+          "target": "hitTarget",
+          "stat": [
+           "pdef",
+           "mdef",
+           "sdef"
+          ],
+          "pct": -0.15,
+          "turns": 2,
+          "chance": 0.3
+         }
+        ]
        }
       ]
      },
@@ -9800,34 +9660,12 @@
         "type": "damage",
         "target": "laneFront",
         "mult": 2.3
-       },
-       {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": [
-         "pdef",
-         "mdef",
-         "sdef"
-        ],
-        "pct": -0.2,
-        "turns": 2
        }
       ]
      },
      "passiveOp": {
       "name": "暗夜魔王",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "damage",
-         "pct": 0.06,
-         "turns": 0,
-         "maxStacks": 5
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "30%几率降低对方物防、魔防以及超防",
@@ -9838,27 +9676,30 @@
      "normalName": "恶灵刃",
      "superName": "魔王裁决",
      "passiveName": "暗夜魔王",
-     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使目标降低物防、魔防、超防 20%，持续 2 回合（85% 概率）。",
-     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；使目标降低物防、魔防、超防 25%，持续 3 回合；使目标暗蚀：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
-     "passiveDesc": "每回合开始时使自身提升伤害 8%，持续整场（最多叠加 5 层）。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害，并使目标降低物防、魔防、超防 20%，持续 2 回合（80% 概率）。",
+     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 1.05
-       },
-       {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": [
-         "pdef",
-         "mdef",
-         "sdef"
-        ],
-        "pct": -0.2,
-        "turns": 2,
-        "chance": 0.85
+        "mult": 1.05,
+        "onHit": [
+         {
+          "type": "debuff",
+          "target": "hitTarget",
+          "stat": [
+           "pdef",
+           "mdef",
+           "sdef"
+          ],
+          "pct": -0.2,
+          "turns": 2,
+          "chance": 0.8
+         }
+        ]
        }
       ]
      },
@@ -9868,41 +9709,12 @@
         "type": "damage",
         "target": "laneFront",
         "mult": 2.6
-       },
-       {
-        "type": "debuff",
-        "target": "hitTarget",
-        "stat": [
-         "pdef",
-         "mdef",
-         "sdef"
-        ],
-        "pct": -0.25,
-        "turns": 3
-       },
-       {
-        "type": "dot",
-        "target": "hitTarget",
-        "kind": "dark",
-        "pctAtk": 0.25,
-        "turns": 2
        }
       ]
      },
      "passiveOp": {
       "name": "暗夜魔王",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "damage",
-         "pct": 0.08,
-         "turns": 0,
-         "maxStacks": 5
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "80%几率降低对方物防、魔防以及超防",
@@ -9951,27 +9763,29 @@
    "normalName": "恶魔拳",
    "superName": "恶魔缠身",
    "passiveName": "暗夜魔王",
-   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低物防、魔防、超防 15%，持续 2 回合（80% 概率）。",
-   "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使目标降低物防、魔防、超防 20%，持续 2 回合。",
-   "passiveDesc": "每回合开始时使自身提升伤害 6%，持续整场（最多叠加 5 层）。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害，并使目标降低物防、魔防、超防 15%，持续 2 回合（30% 概率）。",
+   "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 1
-     },
-     {
-      "type": "debuff",
-      "target": "hitTarget",
-      "stat": [
-       "pdef",
-       "mdef",
-       "sdef"
-      ],
-      "pct": -0.15,
-      "turns": 2,
-      "chance": 0.8
+      "mult": 1,
+      "onHit": [
+       {
+        "type": "debuff",
+        "target": "hitTarget",
+        "stat": [
+         "pdef",
+         "mdef",
+         "sdef"
+        ],
+        "pct": -0.15,
+        "turns": 2,
+        "chance": 0.3
+       }
+      ]
      }
     ]
    },
@@ -9981,40 +9795,19 @@
       "type": "damage",
       "target": "laneFront",
       "mult": 2.3
-     },
-     {
-      "type": "debuff",
-      "target": "hitTarget",
-      "stat": [
-       "pdef",
-       "mdef",
-       "sdef"
-      ],
-      "pct": -0.2,
-      "turns": 2
      }
     ]
    },
    "passiveOp": {
     "name": "暗夜魔王",
-    "triggers": {
-     "turnStart": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "damage",
-       "pct": 0.06,
-       "turns": 0,
-       "maxStacks": 5
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "xiongmao",
    "group": "经典",
+   "specialty": "平衡",
    "name": "熊猫小宝",
    "evolvedName": "功夫熊猫",
    "noEvolution": false,
@@ -10068,6 +9861,7 @@
      "normalName": "长拳",
      "superName": "武道术",
      "passiveName": "武学宗师",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，回复造成伤害的 20%。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，回复造成伤害的 50%；使自身提升物攻 15%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -10121,6 +9915,7 @@
      "normalName": "旋风神拳",
      "superName": "乾坤武道",
      "passiveName": "武学宗师",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，回复造成伤害的 25%。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，回复造成伤害的 60%；使自身提升物攻 20%，持续 2 回合；使自身提升减伤 15%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -10268,6 +10063,7 @@
   {
    "id": "qianniao",
    "group": "经典",
+   "specialty": "利爪",
    "name": "飞鸟",
    "evolvedName": "千鸟丸",
    "noEvolution": false,
@@ -10321,8 +10117,9 @@
      "normalName": "瞬杀",
      "superName": "风斩",
      "passiveName": "忍者直觉",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，有 10% 概率一击必杀（Boss 免疫）。",
-     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +20%。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -10339,24 +10136,13 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.4,
-        "critBonus": 0.2
+        "mult": 2.4
        }
       ]
      },
      "passiveOp": {
       "name": "忍者直觉",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "dodgeChance",
-         "pct": 0.12,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "一定几率一击必杀",
@@ -10367,8 +10153,9 @@
      "normalName": "飞羽瞬杀",
      "superName": "疾风影刃",
      "passiveName": "忍者直觉",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，有 15% 概率一击必杀（Boss 免疫）。",
-     "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害，暴击率 +30%。",
+     "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害。",
      "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
@@ -10385,24 +10172,13 @@
        {
         "type": "damage",
         "target": "laneFront",
-        "mult": 2.7,
-        "critBonus": 0.3
+        "mult": 2.7
        }
       ]
      },
      "passiveOp": {
       "name": "忍者直觉",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "dodgeChance",
-         "pct": 0.15,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "一定几率一击必杀",
@@ -10452,7 +10228,7 @@
    "superName": "风斩",
    "passiveName": "忍者直觉",
    "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，有 10% 概率一击必杀（Boss 免疫）。",
-   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +20%。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害。",
    "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
@@ -10469,30 +10245,20 @@
      {
       "type": "damage",
       "target": "laneFront",
-      "mult": 2.4,
-      "critBonus": 0.2
+      "mult": 2.4
      }
     ]
    },
    "passiveOp": {
     "name": "忍者直觉",
-    "triggers": {
-     "start": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "dodgeChance",
-       "pct": 0.12,
-       "turns": 0
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "buzhi",
    "group": "经典",
+   "specialty": "射击",
    "name": "火舞",
    "evolvedName": "不知火",
    "noEvolution": false,
@@ -10546,6 +10312,7 @@
      "normalName": "炎刃",
      "superName": "火舞双残",
      "passiveName": "火舞",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并使目标烧伤：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对横向一排的敌人造成 150% 超攻伤害，并使目标烧伤：每回合受到 40% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -10608,6 +10375,7 @@
      "normalName": "炎雀刀",
      "superName": "火舞连殇",
      "passiveName": "火舞",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，并使目标烧伤：每回合受到 30% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对横向一排的敌人造成 180% 超攻伤害，并使目标烧伤：每回合受到 50% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -10759,6 +10527,7 @@
   {
    "id": "huanxin",
    "group": "经典",
+   "specialty": "魔法",
    "name": "心幻",
    "evolvedName": "幻心晴",
    "noEvolution": false,
@@ -10812,6 +10581,7 @@
      "normalName": "织梦",
      "superName": "凌影境",
      "passiveName": "镜花水月",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低命中率 10%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 180% 超攻伤害；使目标迷惑 1 回合（下一次行动攻击队友）（55% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -10869,6 +10639,7 @@
      "normalName": "幻梦",
      "superName": "凌影虚空",
      "passiveName": "镜花水月",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使目标降低命中率 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 210% 超攻伤害；使目标迷惑 1 回合（下一次行动攻击队友）（75% 概率）；使目标气势 -15。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -11015,6 +10786,7 @@
   {
    "id": "wuyuetian",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "武艺",
    "evolvedName": "武月天",
    "noEvolution": false,
@@ -11068,6 +10840,7 @@
      "normalName": "正形拳",
      "superName": "霸体正气",
      "passiveName": "正气",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 180% 超攻伤害；为自身提供最大生命 20% 的护盾；使自身提升反伤 200%，持续 1 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -11131,6 +10904,7 @@
      "normalName": "正形神拳",
      "superName": "霸者横栏",
      "passiveName": "正气",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 210% 超攻伤害；为自身提供最大生命 25% 的护盾；使自身提升反伤 250%，持续 1 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -11284,6 +11058,7 @@
   {
    "id": "xingmiao",
    "group": "经典",
+   "specialty": "魔法",
    "name": "喵喵",
    "evolvedName": "星喵",
    "noEvolution": false,
@@ -11337,22 +11112,16 @@
      "normalName": "喵喵弹",
      "superName": "零食击",
      "passiveName": "零食口袋",
-     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 10%，持续 2 回合。",
-     "superDesc": "对随机 3 名敌人造成 90% 超攻伤害；使自身提升魔攻 25%，持续 2 回合（50% 概率）；使自身提升暴击率 20%，持续 2 回合（50% 概率）。",
-     "passiveDesc": "每回合开始时治疗自身：目标最大生命 4%。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害。",
+     "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；随机提升自身魔攻 25% 或暴击率 20%，持续 2 回合（70% 概率）。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
         "mult": 1
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "matk",
-        "pct": 0.1,
-        "turns": 2
        }
       ]
      },
@@ -11360,40 +11129,33 @@
       "actions": [
        {
         "type": "damage",
-        "target": "randomEnemy",
-        "mult": 0.9,
-        "count": 3
+        "target": "laneFront",
+        "mult": 2.4
        },
        {
         "type": "buff",
         "target": "self",
         "stat": "matk",
-        "pct": 0.25,
+        "pct": 0,
         "turns": 2,
-        "chance": 0.5
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "critChance",
-        "pct": 0.2,
-        "turns": 2,
-        "chance": 0.5
+        "chance": 0.7,
+        "oneOf": [
+         {
+          "stat": "matk",
+          "pct": 0.25
+         },
+         {
+          "stat": "critChance",
+          "flat": 0.2
+         }
+        ],
+        "desc": "随机提升自身魔攻 25% 或暴击率 20%，持续 2 回合"
        }
       ]
      },
      "passiveOp": {
       "name": "零食口袋",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "heal",
-         "target": "self",
-         "satkMult": 0,
-         "hpPct": 0.04
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "无",
@@ -11404,22 +11166,16 @@
      "normalName": "星喵爆弹",
      "superName": "疯狂零食雨",
      "passiveName": "零食口袋",
-     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使自身提升魔攻 12%，持续 2 回合。",
-     "superDesc": "对随机 4 名敌人造成 90% 超攻伤害；使自身提升魔攻 30%，持续 2 回合（60% 概率）；使自身提升暴击率 25%，持续 2 回合（60% 概率）。",
-     "passiveDesc": "每回合开始时治疗自身：目标最大生命 6%。",
+     "tags": [],
+     "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害。",
+     "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；随机提升自身魔攻 30% 或暴击率 25%，持续 2 回合。",
+     "passiveDesc": "没有额外的常驻效果。",
      "normalOp": {
       "actions": [
        {
         "type": "damage",
         "target": "laneFront",
         "mult": 1.05
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "matk",
-        "pct": 0.12,
-        "turns": 2
        }
       ]
      },
@@ -11427,40 +11183,32 @@
       "actions": [
        {
         "type": "damage",
-        "target": "randomEnemy",
-        "mult": 0.9,
-        "count": 4
+        "target": "laneFront",
+        "mult": 2.6
        },
        {
         "type": "buff",
         "target": "self",
         "stat": "matk",
-        "pct": 0.3,
+        "pct": 0,
         "turns": 2,
-        "chance": 0.6
-       },
-       {
-        "type": "buff",
-        "target": "self",
-        "stat": "critChance",
-        "pct": 0.25,
-        "turns": 2,
-        "chance": 0.6
+        "oneOf": [
+         {
+          "stat": "matk",
+          "pct": 0.3
+         },
+         {
+          "stat": "critChance",
+          "flat": 0.25
+         }
+        ],
+        "desc": "随机提升自身魔攻 30% 或暴击率 25%，持续 2 回合"
        }
       ]
      },
      "passiveOp": {
       "name": "零食口袋",
-      "triggers": {
-       "turnStart": [
-        {
-         "type": "heal",
-         "target": "self",
-         "satkMult": 0,
-         "hpPct": 0.06
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "无",
@@ -11509,22 +11257,15 @@
    "normalName": "喵喵弹",
    "superName": "零食击",
    "passiveName": "零食口袋",
-   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 10%，持续 2 回合。",
-   "superDesc": "对随机 3 名敌人造成 90% 超攻伤害；使自身提升魔攻 25%，持续 2 回合（50% 概率）；使自身提升暴击率 20%，持续 2 回合（50% 概率）。",
-   "passiveDesc": "每回合开始时治疗自身：目标最大生命 4%。",
+   "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害。",
+   "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；随机提升自身魔攻 25% 或暴击率 20%，持续 2 回合（70% 概率）。",
+   "passiveDesc": "没有额外的常驻效果。",
    "normalOp": {
     "actions": [
      {
       "type": "damage",
       "target": "laneFront",
       "mult": 1
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "matk",
-      "pct": 0.1,
-      "turns": 2
      }
     ]
    },
@@ -11532,46 +11273,40 @@
     "actions": [
      {
       "type": "damage",
-      "target": "randomEnemy",
-      "mult": 0.9,
-      "count": 3
+      "target": "laneFront",
+      "mult": 2.4
      },
      {
       "type": "buff",
       "target": "self",
       "stat": "matk",
-      "pct": 0.25,
+      "pct": 0,
       "turns": 2,
-      "chance": 0.5
-     },
-     {
-      "type": "buff",
-      "target": "self",
-      "stat": "critChance",
-      "pct": 0.2,
-      "turns": 2,
-      "chance": 0.5
+      "chance": 0.7,
+      "oneOf": [
+       {
+        "stat": "matk",
+        "pct": 0.25
+       },
+       {
+        "stat": "critChance",
+        "flat": 0.2
+       }
+      ],
+      "desc": "随机提升自身魔攻 25% 或暴击率 20%，持续 2 回合"
      }
     ]
    },
    "passiveOp": {
     "name": "零食口袋",
-    "triggers": {
-     "turnStart": [
-      {
-       "type": "heal",
-       "target": "self",
-       "satkMult": 0,
-       "hpPct": 0.04
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "hadisi",
    "group": "经典",
+   "specialty": "射击",
    "name": "哈比",
    "evolvedName": "哈迪斯",
    "noEvolution": false,
@@ -11625,6 +11360,7 @@
      "normalName": "美食落",
      "superName": "石子弹",
      "passiveName": "冒险家",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 20%，持续 2 回合（60% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，暴击率 +60%；使目标眩晕 1 回合（40% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -11684,6 +11420,7 @@
      "normalName": "美食天降",
      "superName": "石弹飞星",
      "passiveName": "冒险家",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻 25%，持续 2 回合（70% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，暴击率 +60%；使目标眩晕 1 回合（40% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -11829,6 +11566,7 @@
   {
    "id": "guiwang",
    "group": "经典",
+   "specialty": "利爪",
    "name": "小鬼头",
    "evolvedName": "万圣鬼王",
    "noEvolution": false,
@@ -11882,6 +11620,7 @@
      "normalName": "吓人钟摆",
      "superName": "恐怖氛围",
      "passiveName": "暗夜威压",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；若己阵暗系精灵 ≥ 1 只，使自身气势 +50。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，敌方有暗系精灵时伤害 ×1.4。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -11897,7 +11636,7 @@
         "target": "self",
         "amount": 50,
         "cond": {
-         "allyElement": "dark",
+         "allyOrigin": "暗",
          "min": 1
         }
        }
@@ -11910,7 +11649,7 @@
         "target": "laneFront",
         "mult": 2.3,
         "bonusIf": {
-         "enemyElement": "dark",
+         "enemyOrigin": "暗",
          "mult": 1.4
         }
        }
@@ -11918,17 +11657,7 @@
      },
      "passiveOp": {
       "name": "暗夜威压",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.08,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "当己阵有暗系精灵时，恢复50气势",
@@ -11939,6 +11668,7 @@
      "normalName": "暗魂钟摆",
      "superName": "地狱赐灵",
      "passiveName": "暗夜威压",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；若己阵暗系精灵 ≥ 1 只，使自身气势 +50。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，敌方有暗系精灵时伤害 ×1.4。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -11954,7 +11684,7 @@
         "target": "self",
         "amount": 50,
         "cond": {
-         "allyElement": "dark",
+         "allyOrigin": "暗",
          "min": 1
         }
        }
@@ -11967,7 +11697,7 @@
         "target": "laneFront",
         "mult": 2.6,
         "bonusIf": {
-         "enemyElement": "dark",
+         "enemyOrigin": "暗",
          "mult": 1.4
         }
        }
@@ -11975,17 +11705,7 @@
      },
      "passiveOp": {
       "name": "暗夜威压",
-      "triggers": {
-       "start": [
-        {
-         "type": "buff",
-         "target": "self",
-         "stat": "critChance",
-         "pct": 0.1,
-         "turns": 0
-        }
-       ]
-      },
+      "triggers": {},
       "flags": {}
      },
      "originNormalEffect": "当己阵有暗系精灵时，恢复50气势",
@@ -12049,7 +11769,7 @@
       "target": "self",
       "amount": 50,
       "cond": {
-       "allyElement": "dark",
+       "allyOrigin": "暗",
        "min": 1
       }
      }
@@ -12062,7 +11782,7 @@
       "target": "laneFront",
       "mult": 2.3,
       "bonusIf": {
-       "enemyElement": "dark",
+       "enemyOrigin": "暗",
        "mult": 1.4
       }
      }
@@ -12070,23 +11790,14 @@
    },
    "passiveOp": {
     "name": "暗夜威压",
-    "triggers": {
-     "start": [
-      {
-       "type": "buff",
-       "target": "self",
-       "stat": "critChance",
-       "pct": 0.08,
-       "turns": 0
-      }
-     ]
-    },
+    "triggers": {},
     "flags": {}
    }
   },
   {
    "id": "nangua",
    "group": "经典",
+   "specialty": "射击",
    "name": "南瓜小鬼",
    "evolvedName": "南瓜魔",
    "noEvolution": false,
@@ -12140,6 +11851,7 @@
      "normalName": "南瓜弹",
      "superName": "小鬼之心",
      "passiveName": "孤魂",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；若己方仅剩自身，使自身气势 +50。",
      "superDesc": "对随机 2 名敌人造成 140% 超攻伤害；使随机 2 名敌人烧伤：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -12204,6 +11916,7 @@
      "normalName": "骷髅南瓜雨",
      "superName": "天魔之怒",
      "passiveName": "孤魂",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；若己方仅剩自身，使自身气势 +50。",
      "superDesc": "对随机 3 名敌人造成 130% 超攻伤害；使随机 3 名敌人烧伤：每回合受到 30% 超攻的持续伤害，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -12366,6 +12079,7 @@
   {
    "id": "jifeng",
    "group": "经典",
+   "specialty": "射击",
    "name": "疾风弓手",
    "evolvedName": "疾风神射手",
    "noEvolution": false,
@@ -12419,6 +12133,7 @@
      "normalName": "突射",
      "superName": "神灭弓",
      "passiveName": "专注",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升命中率、暴击率 10%，持续整场（最多叠加 5 层）。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，暴击率 +25%。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -12475,6 +12190,7 @@
      "normalName": "疾风之箭",
      "superName": "疾风神灭弓",
      "passiveName": "专注",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升命中率、暴击率 12%，持续整场（最多叠加 5 层）。",
      "superDesc": "对同路最靠前的敌人造成 280% 超攻伤害，暴击率 +35%。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -12614,6 +12330,7 @@
   {
    "id": "dahuangfeng",
    "group": "经典",
+   "specialty": "利爪",
    "name": "豆叮蜂",
    "evolvedName": "大黄蜂",
    "noEvolution": false,
@@ -12667,6 +12384,7 @@
      "normalName": "叮咬",
      "superName": "飞针",
      "passiveName": "蜂毒",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并使目标中毒：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，暴击率 +20%，并使目标中毒：每回合受到 35% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -12730,6 +12448,7 @@
      "normalName": "蜇伤",
      "superName": "流影飞针",
      "passiveName": "蜂毒",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，并使目标中毒：每回合受到 30% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，暴击率 +25%，并使目标中毒：每回合受到 45% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -12890,6 +12609,7 @@
   {
    "id": "yaoshi",
    "group": "经典",
+   "specialty": "利爪",
    "name": "钥匙小蝌蚪",
    "evolvedName": "钥匙蛙",
    "noEvolution": false,
@@ -12943,6 +12663,7 @@
      "normalName": "丢",
      "superName": "丢你一钥匙",
      "passiveName": "幸运钥匙",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，无视 20% 防御。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；使自身提升暴击率 30%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -12995,6 +12716,7 @@
      "normalName": "我丢",
      "superName": "吃我一钥匙",
      "passiveName": "幸运钥匙",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，无视 25% 防御。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害；使自身提升暴击率 30%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -13126,6 +12848,7 @@
   {
    "id": "delula",
    "group": "经典",
+   "specialty": "利爪",
    "name": "德鲁拉",
    "evolvedName": "烈焰德鲁拉",
    "noEvolution": false,
@@ -13179,6 +12902,7 @@
      "normalName": "火拳",
      "superName": "烈焰",
      "passiveName": "烈焰之心",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使目标降低物攻、物防 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标烧伤：每回合受到 35% 超攻的持续伤害，持续 3 回合；对目标造成 25% 超攻伤害，对烧伤目标伤害 ×1.5。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -13251,6 +12975,7 @@
      "normalName": "火云拳",
      "superName": "真火烈焰",
      "passiveName": "烈焰之心",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使目标降低物攻、物防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，并使目标烧伤：每回合受到 45% 超攻的持续伤害，持续 3 回合；对目标造成 35% 超攻伤害，对烧伤目标伤害 ×1.5。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -13422,6 +13147,7 @@
   {
    "id": "lanyu",
    "group": "经典",
+   "specialty": "飞行",
    "name": "小蓝鹰",
    "evolvedName": "蓝羽神鹰",
    "noEvolution": false,
@@ -13475,6 +13201,7 @@
      "normalName": "振翅",
      "superName": "振翅如风",
      "passiveName": "鹰眼",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 20%，持续 2 回合（60% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；使自身提升暴击率 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -13534,6 +13261,7 @@
      "normalName": "风之羽",
      "superName": "羽之肃杀",
      "passiveName": "鹰眼",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻 25%，持续 2 回合（65% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害；使自身提升暴击率 30%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -13679,6 +13407,7 @@
   {
    "id": "bingfeng",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "冰甲",
    "evolvedName": "冰封盾",
    "noEvolution": false,
@@ -13732,6 +13461,7 @@
      "normalName": "寒袭",
      "superName": "冰力十足",
      "passiveName": "冰甲",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；若敌方有冰系精灵，使自身提升物防、魔防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 150% 超攻伤害；为全体友方提供最大生命 12% 的护盾；使同路全体敌人眩晕 1 回合（30% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -13800,6 +13530,7 @@
      "normalName": "聚冻寒袭",
      "superName": "冰封万重山",
      "passiveName": "冰甲",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；若敌方有冰系精灵，使自身提升物防、魔防 25%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 180% 超攻伤害；为全体友方提供最大生命 15% 的护盾；使同路全体敌人眩晕 1 回合（40% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -13963,6 +13694,7 @@
   {
    "id": "shizhong",
    "group": "经典",
+   "specialty": "平衡",
    "name": "发条企鹅",
    "evolvedName": "时钟企鹅",
    "noEvolution": false,
@@ -14016,6 +13748,7 @@
      "normalName": "力击",
      "superName": "发条飞旋",
      "passiveName": "发条",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升速度 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；使目标眩晕 1 回合（50% 概率）；使自身提升速度 20%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -14080,6 +13813,7 @@
      "normalName": "飞轮",
      "superName": "齿轮双转",
      "passiveName": "发条",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使自身提升速度 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；使目标眩晕 1 回合（60% 概率）；使自身提升速度 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -14235,6 +13969,7 @@
   {
    "id": "kasilong",
    "group": "经典",
+   "specialty": "利爪",
    "name": "卡卡龙",
    "evolvedName": "卡斯龙",
    "noEvolution": false,
@@ -14288,6 +14023,7 @@
      "normalName": "小龙打",
      "superName": "吹风袭",
      "passiveName": "龙威",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物攻 10%，持续整场（最多叠加 5 层）；使目标降低物攻 10%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；使自身提升闪避率 30%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -14354,6 +14090,7 @@
      "normalName": "灵龙摆尾",
      "superName": "幻之无形",
      "passiveName": "龙威",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物攻 12%，持续整场（最多叠加 5 层）；使目标降低物攻 12%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害；使自身提升闪避率 35%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -14513,6 +14250,7 @@
   {
    "id": "kapu",
    "group": "经典",
+   "specialty": "魔法",
    "name": "卡拉",
    "evolvedName": "卡普",
    "noEvolution": false,
@@ -14566,6 +14304,7 @@
      "normalName": "寒霜气",
      "superName": "寒冰·结",
      "passiveName": "星辉圣使",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身提升魔攻 25%，持续 2 回合（40% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，拥有星辉状态时伤害 ×1.25；使目标眩晕 1 回合（60% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -14629,6 +14368,7 @@
      "normalName": "蔽日寒霜",
      "superName": "千冰·封",
      "passiveName": "星辉圣使",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使自身提升魔攻 30%，持续 2 回合（40% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，拥有星辉状态时伤害 ×1.3；使目标眩晕 1 回合（65% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -14782,6 +14522,7 @@
   {
    "id": "busixing",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "小不",
    "evolvedName": "星·不死星",
    "noEvolution": false,
@@ -14835,6 +14576,7 @@
      "normalName": "火焰",
      "superName": "火焰旋风",
      "passiveName": "不死小强",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 200% 超攻伤害，并使目标烧伤：每回合受到 30% 超攻的持续伤害，持续 2 回合；若己阵星神成员 ≥ 2 只，治疗自身：目标最大生命 10%。",
      "passiveDesc": "单次受到的伤害不超过自身最大生命的 90%。",
@@ -14897,6 +14639,7 @@
      "normalName": "火海",
      "superName": "火海风暴",
      "passiveName": "不死小强",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，并使目标烧伤：每回合受到 40% 超攻的持续伤害，持续 3 回合；治疗自身：目标最大生命 15%。",
      "passiveDesc": "单次受到的伤害不超过自身最大生命的 85%。",
@@ -15051,6 +14794,7 @@
   {
    "id": "lanlong",
    "group": "经典",
+   "specialty": "魔法",
    "name": "小蓝龙",
    "evolvedName": "星·蓝龙",
    "noEvolution": false,
@@ -15104,6 +14848,7 @@
      "normalName": "聚龙压",
      "superName": "龙之波涛",
      "passiveName": "星龙",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低魔防、格挡率 15%，持续 2 回合（65% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；使自身提升伤害 20%，持续 2 回合（60% 概率）。",
      "passiveDesc": "每回合开始时使自身提升魔攻 10%，持续整场（最多叠加 3 层）。",
@@ -15168,6 +14913,7 @@
      "normalName": "星龙破邪",
      "superName": "蓝龙沧澜阵",
      "passiveName": "星龙",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使目标降低魔防、格挡率 20%，持续 2 回合（70% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害；使自身提升伤害 30%，持续 2 回合（70% 概率）。",
      "passiveDesc": "每回合开始时使自身提升魔攻 12%，持续整场（最多叠加 4 层）。",
@@ -15330,6 +15076,7 @@
   {
    "id": "shiwang",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "小飞狮",
    "evolvedName": "光明狮王",
    "noEvolution": false,
@@ -15383,6 +15130,7 @@
      "normalName": "翼突",
      "superName": "翔空击",
      "passiveName": "天空守护",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升闪避率 10%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升闪避率 30%，持续 2 回合；使自身获得物理免疫（免疫物攻伤害），持续 1 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -15448,6 +15196,7 @@
      "normalName": "飞翼杀",
      "superName": "翔空飞翼",
      "passiveName": "天空守护",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升闪避率 12%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；使自身提升闪避率 35%，持续 2 回合；使自身获得物理免疫（免疫物攻伤害），持续 1 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -15612,6 +15361,7 @@
   {
    "id": "chinian",
    "group": "经典",
+   "specialty": "魔法",
    "name": "小火兽",
    "evolvedName": "赤年兽",
    "noEvolution": false,
@@ -15665,6 +15415,7 @@
      "normalName": "火滚击",
      "superName": "焰火落",
      "passiveName": "年兽",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使自身气势 +25（50% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升魔攻、伤害 25%，持续 2 回合（70% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -15724,6 +15475,7 @@
      "normalName": "暴炎滚滚",
      "superName": "怒炎天袭",
      "passiveName": "年兽",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使自身气势 +25（60% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害；使自身提升魔攻、伤害 30%，持续 2 回合（75% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -15876,6 +15628,7 @@
   {
    "id": "caishen",
    "group": "经典",
+   "specialty": "治疗",
    "name": "财神小宝",
    "evolvedName": "财神小爷",
    "noEvolution": false,
@@ -15929,6 +15682,7 @@
      "normalName": "点点钱",
      "superName": "大红包",
      "passiveName": "财气",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×50% + 目标最大生命 3%。",
      "superDesc": "治疗生命比例最低的 1 名友方：超攻 ×200% + 目标最大生命 10%；治疗生命比例最低的 1 名友方：目标最大生命 60%（30% 概率）。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×35% + 目标最大生命 3%；受到的治疗效果提高 15%。",
@@ -15988,6 +15742,7 @@
      "normalName": "很多钱",
      "superName": "给你大红包",
      "passiveName": "财气",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×65% + 目标最大生命 4%。",
      "superDesc": "治疗生命比例最低的 1 名友方：超攻 ×240% + 目标最大生命 12%；治疗生命比例最低的 1 名友方：目标最大生命 80%（35% 概率）；为生命比例最低的 1 名友方提供最大生命 12% 的护盾。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×45% + 目标最大生命 4%；受到的治疗效果提高 20%。",
@@ -16138,6 +15893,7 @@
   {
    "id": "xiaoba",
    "group": "经典",
+   "specialty": "平衡",
    "name": "八卟",
    "evolvedName": "小八",
    "noEvolution": false,
@@ -16191,6 +15947,7 @@
      "normalName": "纠缠",
      "superName": "手摇鼓",
      "passiveName": "鼓声",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；使目标降低物攻 12%，持续 2 回合。",
      "superDesc": "使全体友方提升物攻 15%，持续 2 回合；治疗全体友方：超攻 ×40% + 目标最大生命 3%。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -16250,6 +16007,7 @@
      "normalName": "带你玩",
      "superName": "奋军鼓",
      "passiveName": "鼓声",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；使目标降低物攻 15%，持续 2 回合。",
      "superDesc": "使全体友方提升物攻、伤害 18%，持续 2 回合；治疗全体友方：超攻 ×55% + 目标最大生命 4%。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -16405,6 +16163,7 @@
   {
    "id": "dangdang",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "当宝",
    "evolvedName": "当当",
    "noEvolution": false,
@@ -16458,6 +16217,7 @@
      "normalName": "头击",
      "superName": "铁钟罩",
      "passiveName": "铁布衫",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防 15%，持续 2 回合。",
      "superDesc": "为全体友方提供最大生命 10% 的护盾；为自身提供最大生命 20% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -16514,6 +16274,7 @@
      "normalName": "铁头功",
      "superName": "金钟罩",
      "passiveName": "铁布衫",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物防 20%，持续 2 回合。",
      "superDesc": "为全体友方提供最大生命 14% 的护盾；为自身提供最大生命 25% 的护盾；使自身提升减伤 15%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -16667,6 +16428,7 @@
   {
    "id": "xiaoshi",
    "group": "经典",
+   "specialty": "射击",
    "name": "实宝宝",
    "evolvedName": "飞天小实",
    "noEvolution": false,
@@ -16720,6 +16482,7 @@
      "normalName": "围观",
      "superName": "奶嘴星弹",
      "passiveName": "实诚",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升闪避率 10%，持续 2 回合。",
      "superDesc": "对随机 2 名敌人造成 130% 超攻伤害，并使目标眩晕 1 回合（20% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -16780,6 +16543,7 @@
      "normalName": "我顶",
      "superName": "天外飞星",
      "passiveName": "实诚",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升闪避率 12%，持续 2 回合。",
      "superDesc": "对随机 3 名敌人造成 115% 超攻伤害，并使目标眩晕 1 回合（25% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -16934,6 +16698,7 @@
   {
    "id": "baoshiniao",
    "group": "经典",
+   "specialty": "平衡",
    "name": "仔仔鸟",
    "evolvedName": "宝石鸟",
    "noEvolution": false,
@@ -16987,6 +16752,7 @@
      "normalName": "甩背包",
      "superName": "铜钱一枚",
      "passiveName": "宝石护体",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，无视 30% 防御。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，暴击率 +15%，目标生命低于 50% 时伤害 ×1.25。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -17035,6 +16801,7 @@
      "normalName": "背包要你命",
      "superName": "宝石一击",
      "passiveName": "宝石护体",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，无视 40% 防御。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害，暴击率 +20%，目标生命低于 50% 时伤害 ×1.35。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -17165,6 +16932,7 @@
   {
    "id": "huolima",
    "group": "经典",
+   "specialty": "魔法",
    "name": "小马驹",
    "evolvedName": "火力马",
    "noEvolution": false,
@@ -17218,6 +16986,7 @@
      "normalName": "火力",
      "superName": "火力爆发",
      "passiveName": "火力",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害，并使目标烧伤：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害，并使目标烧伤：每回合受到 35% 超攻的持续伤害，持续 3 回合；使自身提升物攻 20%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -17287,6 +17056,7 @@
      "normalName": "我顶",
      "superName": "飞焰",
      "passiveName": "火力",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害，并使目标烧伤：每回合受到 30% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 260% 超攻伤害，并使目标烧伤：每回合受到 45% 超攻的持续伤害，持续 3 回合；使自身提升物攻 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -17459,6 +17229,7 @@
   {
    "id": "jibingniao",
    "group": "经典",
+   "specialty": "平衡",
    "name": "小冰鸟",
    "evolvedName": "极冰鸟",
    "noEvolution": false,
@@ -17512,6 +17283,7 @@
      "normalName": "扑打",
      "superName": "霜冻",
      "passiveName": "寒霜",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并使目标眩晕 1 回合（25% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标眩晕 1 回合（50% 概率），使目标降低速度 20%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -17579,6 +17351,7 @@
      "normalName": "啄击",
      "superName": "天冻地结",
      "passiveName": "寒霜",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，并使目标眩晕 1 回合（30% 概率）。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，并使目标眩晕 1 回合（60% 概率），使目标降低速度 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -17747,6 +17520,7 @@
   {
    "id": "tandan",
    "group": "经典",
+   "specialty": "平衡",
    "name": "弹仔",
    "evolvedName": "弹弹",
    "noEvolution": false,
@@ -17800,6 +17574,7 @@
      "normalName": "拳头",
      "superName": "小八卦掌",
      "passiveName": "格挡",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 180% 超攻伤害；使自身提升反伤 120%，持续 1 回合；为自身提供最大生命 15% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -17863,6 +17638,7 @@
      "normalName": "太极拳",
      "superName": "先天八卦",
      "passiveName": "格挡",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 210% 超攻伤害；使自身提升反伤 150%，持续 1 回合；为自身提供最大生命 20% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -18023,6 +17799,7 @@
   {
    "id": "cizhuixie",
    "group": "经典",
+   "specialty": "利爪",
    "name": "小沙蝎",
    "evolvedName": "刺锥蝎",
    "noEvolution": false,
@@ -18076,6 +17853,7 @@
      "normalName": "吓阻",
      "superName": "尾刺",
      "passiveName": "毒刺",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害，并使目标中毒：每回合受到 25% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害，并使目标中毒：每回合受到 40% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -18138,6 +17916,7 @@
      "normalName": "混乱钳击",
      "superName": "裂地强刺",
      "passiveName": "毒刺",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害，并使目标中毒：每回合受到 30% 超攻的持续伤害，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害，并使目标中毒：每回合受到 50% 超攻的持续伤害，持续 3 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -18296,6 +18075,7 @@
   {
    "id": "guluniu",
    "group": "经典",
+   "specialty": "利爪",
    "name": "咕咕牛",
    "evolvedName": "咕噜牦牛",
    "noEvolution": false,
@@ -18349,6 +18129,7 @@
      "normalName": "翻滚",
      "superName": "呵气成霜",
      "passiveName": "蛮力",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使目标降低物防 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；使目标眩晕 1 回合（40% 概率）；使目标降低速度 20%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -18413,6 +18194,7 @@
      "normalName": "坠骨锤",
      "superName": "寒光急冻",
      "passiveName": "蛮力",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使目标降低物防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；使目标眩晕 1 回合（50% 概率）；使目标降低速度 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -18575,6 +18357,7 @@
   {
    "id": "mianduoli",
    "group": "经典",
+   "specialty": "治疗",
    "name": "莉莉",
    "evolvedName": "绵多莉",
    "noEvolution": false,
@@ -18628,6 +18411,7 @@
      "normalName": "羊毛球",
      "superName": "小夜曲",
      "passiveName": "白衣天使",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×55% + 目标最大生命 3%。",
      "superDesc": "治疗全体友方：超攻 ×90% + 目标最大生命 6%；使全体友方提升物防 12%，持续 2 回合。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×35% + 目标最大生命 3%；受到的治疗效果提高 20%。",
@@ -18687,6 +18471,7 @@
      "normalName": "弹力毛球",
      "superName": "绵羊音",
      "passiveName": "白衣天使",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×70% + 目标最大生命 4%。",
      "superDesc": "治疗全体友方：超攻 ×110% + 目标最大生命 8%；使全体友方提升物防 15%，持续 2 回合；为生命比例最低的 1 名友方提供最大生命 10% 的护盾。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×45% + 目标最大生命 4%；受到的治疗效果提高 25%。",
@@ -18844,6 +18629,7 @@
   {
    "id": "fenyangyang",
    "group": "经典",
+   "specialty": "平衡",
    "name": "粉嘟嘟",
    "evolvedName": "粉洋洋",
    "noEvolution": false,
@@ -18897,6 +18683,7 @@
      "normalName": "撞击",
      "superName": "粉红球",
      "passiveName": "晴天",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升速度 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 220% 超攻伤害；使自身提升闪避率 20%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -18955,6 +18742,7 @@
      "normalName": "全力撞击",
      "superName": "粉红飞球",
      "passiveName": "晴天",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升速度 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 250% 超攻伤害；使自身提升闪避率 25%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -19105,6 +18893,7 @@
   {
    "id": "kayagongzhu",
    "group": "经典",
+   "specialty": "治疗",
    "name": "丽雅",
    "evolvedName": "卡雅公主",
    "noEvolution": false,
@@ -19158,6 +18947,7 @@
      "normalName": "风吟",
      "superName": "虔诚祝福",
      "passiveName": "圣音",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×55% + 目标最大生命 3%。",
      "superDesc": "治疗全体友方：超攻 ×95% + 目标最大生命 6%；净化全体友方的持续伤害、控制与减益。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×35% + 目标最大生命 3%；受到的治疗效果提高 20%。",
@@ -19214,6 +19004,7 @@
      "normalName": "月蚀",
      "superName": "天籁洗心",
      "passiveName": "圣音",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×70% + 目标最大生命 4%。",
      "superDesc": "治疗全体友方：超攻 ×115% + 目标最大生命 8%；净化全体友方的持续伤害、控制与减益；使全体友方提升减伤 10%，持续 2 回合。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×45% + 目标最大生命 4%；受到的治疗效果提高 25%。",
@@ -19367,6 +19158,7 @@
   {
    "id": "jiachong",
    "group": "经典",
+   "specialty": "肉盾",
    "name": "虫跳跳",
    "evolvedName": "甲虫力士",
    "noEvolution": false,
@@ -19420,6 +19212,7 @@
      "normalName": "跳冲",
      "superName": "十度力量",
      "passiveName": "坚甲",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升物防 15%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 200% 超攻伤害；使自身提升物防 30%，持续 2 回合；为自身提供最大生命 15% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -19483,6 +19276,7 @@
      "normalName": "玄铁哑铃",
      "superName": "千钧力王",
      "passiveName": "坚甲",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升物防 20%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 230% 超攻伤害；使自身提升物防 35%，持续 2 回合；为自身提供最大生命 20% 的护盾。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -19643,6 +19437,7 @@
   {
    "id": "liren",
    "group": "经典",
+   "specialty": "利爪",
    "name": "幼齿螳螂",
    "evolvedName": "利刃螳螂",
    "noEvolution": false,
@@ -19696,6 +19491,7 @@
      "normalName": "跳冲",
      "superName": "幼齿尖刃",
      "passiveName": "利刃",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升暴击率 10%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害，并使目标中毒：每回合受到 30% 超攻的持续伤害，持续 2 回合；对目标造成 25% 超攻伤害，对中毒目标伤害 ×1.4。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -19765,6 +19561,7 @@
      "normalName": "狂暴拳",
      "superName": "剧毒利刃",
      "passiveName": "利刃",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升暴击率 12%，持续 2 回合。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害，并使目标中毒：每回合受到 40% 超攻的持续伤害，持续 3 回合；对目标造成 35% 超攻伤害，对中毒目标伤害 ×1.4。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -19937,6 +19734,7 @@
   {
    "id": "xinglanlan",
    "group": "经典",
+   "specialty": "射击",
    "name": "小陨石",
    "evolvedName": "星蓝蓝",
    "noEvolution": false,
@@ -19990,6 +19788,7 @@
      "normalName": "石裂",
      "superName": "飞石",
      "passiveName": "流星",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升超攻 12%，持续 2 回合。",
      "superDesc": "对随机 3 名敌人造成 100% 超攻伤害，并使目标眩晕 1 回合（20% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -20050,6 +19849,7 @@
      "normalName": "星石波",
      "superName": "无限石雨",
      "passiveName": "流星",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升超攻 15%，持续 2 回合。",
      "superDesc": "对随机 4 名敌人造成 100% 超攻伤害，并使目标眩晕 1 回合（25% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -20204,6 +20004,7 @@
   {
    "id": "kabuqinuo",
    "group": "经典",
+   "specialty": "利爪",
    "name": "卡奇",
    "evolvedName": "卡布奇诺",
    "noEvolution": false,
@@ -20257,6 +20058,7 @@
      "normalName": "铁拳",
      "superName": "机械遁形",
      "passiveName": "机械核心",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 55% 物攻伤害（2 段），无视 20% 防御。",
      "superDesc": "对同路最靠前的敌人造成 240% 超攻伤害；使自身提升闪避率 30%，持续 2 回合；使自身提升暴击率 15%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -20317,6 +20119,7 @@
      "normalName": "铁拳连环",
      "superName": "脉流迷踪",
      "passiveName": "机械核心",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 50% 物攻伤害（3 段），无视 25% 防御。",
      "superDesc": "对同路最靠前的敌人造成 270% 超攻伤害；使自身提升闪避率 35%，持续 2 回合；使自身提升暴击率 20%，持续 2 回合。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -20471,6 +20274,7 @@
   {
    "id": "mumu",
    "group": "经典",
+   "specialty": "治疗",
    "name": "沐儿",
    "evolvedName": "沐沐",
    "noEvolution": false,
@@ -20524,6 +20328,7 @@
      "normalName": "小十字",
      "superName": "天使之心",
      "passiveName": "天使之心",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×55% + 目标最大生命 3%。",
      "superDesc": "治疗全体友方：超攻 ×95% + 目标最大生命 6%；为全体友方提供最大生命 8% 的护盾。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×35% + 目标最大生命 3%；受到的治疗效果提高 20%。",
@@ -20581,6 +20386,7 @@
      "normalName": "十字波动",
      "superName": "天使之光",
      "passiveName": "天使之心",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 魔攻伤害；治疗生命比例最低的 1 名友方：超攻 ×70% + 目标最大生命 4%。",
      "superDesc": "治疗全体友方：超攻 ×115% + 目标最大生命 8%；为全体友方提供最大生命 12% 的护盾；净化全体友方的持续伤害、控制与减益。",
      "passiveDesc": "每回合开始时治疗生命比例最低的 1 名友方：超攻 ×45% + 目标最大生命 4%；受到的治疗效果提高 25%。",
@@ -20733,6 +20539,7 @@
   {
    "id": "huahudie",
    "group": "经典",
+   "specialty": "射击",
    "name": "青青虫",
    "evolvedName": "花蝴蝶",
    "noEvolution": false,
@@ -20786,6 +20593,7 @@
      "normalName": "扭动",
      "superName": "草叶飞击",
      "passiveName": "蝶舞",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 100% 物攻伤害；使自身提升闪避率 10%，持续 2 回合。",
      "superDesc": "对同路全体敌人造成 135% 超攻伤害，并使目标中毒：每回合受到 20% 超攻的持续伤害，持续 2 回合（50% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
@@ -20847,6 +20655,7 @@
      "normalName": "风之舞",
      "superName": "飞叶风暴",
      "passiveName": "蝶舞",
+     "tags": [],
      "normalDesc": "对同路最靠前的敌人造成 105% 物攻伤害；使自身提升闪避率 12%，持续 2 回合。",
      "superDesc": "对同路全体敌人造成 160% 超攻伤害，并使目标中毒：每回合受到 25% 超攻的持续伤害，持续 2 回合（60% 概率）。",
      "passiveDesc": "没有额外的常驻效果。",
