@@ -11,6 +11,8 @@
 .battle-arena {
   --b25-tilt: 22deg;
   --b25-perspective: 1000px;
+  --b25-board-scale: 1.1;
+  --b25-field-gap: clamp(36px, 6vw, 104px);
 }
 
 .battle-stage {
@@ -47,14 +49,14 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: clamp(14px, 2.8vw, 44px);
+  gap: var(--b25-field-gap);
   width: 100%;
 }
 
 /* 只做左右对称的俯视透视：两边同角度、同尺度（没有左右歪斜）。
    标题、按钮、血条文字所在的外层结构保持正向。 */
 .battle-field .battle-grid-wrap {
-  transform: perspective(var(--b25-perspective)) rotateX(var(--b25-tilt));
+  transform: perspective(var(--b25-perspective)) rotateX(var(--b25-tilt)) scale(var(--b25-board-scale));
   transform-origin: 50% 62%;
   backface-visibility: hidden;
   filter: drop-shadow(0 18px 14px rgba(20, 52, 44, 0.2));
@@ -105,15 +107,17 @@
 
 /* 窄屏也保留新舞台；只把透视角度和景深收一点，避免小屏文字过小。 */
 @media (max-width: 920px) {
-  .battle-arena { --b25-tilt: 16deg; --b25-perspective: 880px; }
+  .battle-arena { --b25-tilt: 16deg; --b25-perspective: 880px; --b25-board-scale: 1.04; }
   .battle-stage { display: block; flex: 0 0 auto; width: auto; }
   .battle-stage::before { display: none; }
   .battle-stage-plane { flex-direction: column; gap: 8px; }
 }
 
 @media (max-width: 1120px) {
+  .battle-arena { --b25-board-scale: 1.04; --b25-field-gap: clamp(12px, 2vw, 28px); }
   .battle-screen .battle-grid { grid-template-columns: repeat(3, calc(86px * var(--battle-scale))); }
 }
 @media (max-width: 980px) {
+  .battle-arena { --b25-board-scale: 1.02; --b25-field-gap: 14px; }
   .battle-screen .battle-grid { grid-template-columns: repeat(3, calc(78px * var(--battle-scale))); }
 }
