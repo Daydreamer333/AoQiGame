@@ -2408,6 +2408,85 @@
     return o.join('\n');
   }
 
+  // ---------------- 统一战斗背景（7 章舞台美术重绘前先用一套） ----------------
+  // 晴空 + 云海 + 草地竞技台，不带章节地标；只使用本地 SVG，不引入图片/外部资源。
+  function arenaSceneUnified(uid) {
+    var sky = [[0, '#1f74c7'], [0.24, '#3f99e1'], [0.5, '#82d2f5'], [0.7, '#cbedff'], [0.86, '#fff0c8'], [1, '#ffd49c']];
+    var pal = {
+      top: ['#e8ffc3', '#b8ea7e', '#82cf5a'],
+      rim: ['#f3d391', '#c79656'],
+      skirt: ['#cb9c60', '#9e6f43', '#6b4728'],
+      line: '#4a3618', ring: '#f7ffd6'
+    };
+    var extra = [
+      '<radialGradient id="' + uid + '-sunGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff3b0" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ffe27a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>',
+      '<radialGradient id="' + uid + '-sun" cx="0.42" cy="0.36" r="0.7"><stop offset="0" stop-color="#fffce8"/><stop offset="0.5" stop-color="#fff1a0"/><stop offset="1" stop-color="#ffb648"/></radialGradient>',
+      '<radialGradient id="' + uid + '-warm" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe6a8" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>',
+      '<linearGradient id="' + uid + '-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9edb84"/><stop offset="1" stop-color="#5fa87e"/></linearGradient>'
+    ].join('');
+    var o = [];
+    o.push(arenaBaseDefs(uid, sky, pal, extra));
+    o.push('<rect width="1600" height="900" fill="url(#' + uid + '-sky)"/>');
+    o.push('<ellipse cx="800" cy="500" rx="740" ry="290" fill="url(#' + uid + '-center)"/>');
+    o.push('<ellipse cx="1225" cy="220" rx="420" ry="300" fill="url(#' + uid + '-warm)"/>');
+    // 太阳
+    o.push('<g class="aoki-arena-sun">' +
+      '<circle cx="1225" cy="185" r="190" fill="url(#' + uid + '-sunGlow)"/>' +
+      '<g class="aoki-arena-rays">' + rayBurst(1225, 185, 64, 88, 14, '#ffe17c', 6, -90) + '</g>' +
+      '<circle cx="1225" cy="185" r="52" fill="url(#' + uid + '-sun)" stroke="#ffd15c" stroke-width="4"/>' +
+      '<circle cx="1225" cy="185" r="40" fill="none" stroke="#fffbe4" stroke-width="3" opacity=".8"/>' +
+      '</g>');
+    // 远山与中央雾带
+    o.push('<path d="M0 610 C 160 520 330 548 470 580 C 620 526 770 560 900 578 C 1080 532 1260 548 1420 588 C 1510 562 1575 574 1600 584 L1600 710 L0 710 Z" fill="#8ccfe2" opacity=".52"/>');
+    o.push('<path d="M0 648 C 220 590 390 614 550 634 C 720 594 900 612 1050 632 C 1230 598 1420 614 1600 642 L1600 760 L0 760 Z" fill="url(#' + uid + '-hill)" opacity=".7"/>');
+    o.push('<ellipse cx="800" cy="660" rx="610" ry="95" fill="#d4f5e0" opacity=".2"/>');
+    // 侧边树（只作氛围，不带章节主题地标）
+    o.push(roundTree(72, 662, 1.75, '#69c94d', '#a9ec6b', '#9a5d2e', '#2e6c2c'));
+    o.push(roundTree(1512, 664, 1.55, '#5bbf47', '#a2e568', '#9a5d2e', '#2e6c2c'));
+    // 云
+    o.push(cloud(404, 216, 1.0, { cls: 'aoki-arena-cloud', delay: 2, dur: 46 }));
+    o.push(cloud(572, 288, 0.66, { opacity: 0.92, cls: 'aoki-arena-cloud', delay: 5, dur: 40 }));
+    o.push(cloud(1010, 292, 0.72, { opacity: 0.92, cls: 'aoki-arena-cloud', delay: 7, dur: 44 }));
+    o.push(cloud(1320, 224, 1.14, { cls: 'aoki-arena-cloud', delay: 4, dur: 50 }));
+    o.push(cloud(1482, 356, 1.28, { cls: 'aoki-arena-cloud', delay: 9, dur: 52 }));
+    o.push(cloud(92, 390, 1.06, { cls: 'aoki-arena-cloud', delay: 6, dur: 48 }));
+    o.push(cloud(768, 244, 0.62, { noOutline: true, opacity: 0.42, cls: 'aoki-arena-cloud', delay: 3, dur: 46 }));
+    o.push(bird(492, 182, 1.45, '#ffffff'));
+    o.push(bird(524, 162, 1.15, '#fff6d8', true));
+    o.push(bird(1100, 354, 1.25, '#ffffff'));
+    // 平台细节
+    var back = [
+      '<ellipse cx="300" cy="760" rx="46" ry="14" fill="#fff6c8" opacity=".35"/>',
+      tuft(214, 752, 2.0, '#3f8f2f'), tuft(372, 786, 1.7, '#3f8f2f'), tuft(1232, 756, 1.9, '#3f8f2f'),
+      tuft(1392, 784, 1.7, '#3f8f2f'), tuft(538, 824, 1.5, '#3f8f2f'), tuft(1060, 826, 1.5, '#3f8f2f')
+    ].join('');
+    var front = [
+      flower(274, 768, 12, '#fff5cf', '#ff9f3d'), flower(330, 794, 10, '#ffd7e2', '#fff3a8', '#d77c8f'),
+      flower(1250, 770, 12, '#fff5cf', '#ff9f3d'), flower(1308, 792, 10, '#ffe2a0', '#ff8a3c'),
+      flower(478, 816, 9, '#fff5cf', '#ff9f3d'), flower(1124, 818, 9, '#ffd7e2', '#fff3a8', '#d77c8f')
+    ].join('');
+    o.push(arenaPlatform(uid, pal, back, front));
+    // 前景云
+    o.push(cloud(48, 820, 1.7, { outline: '#c0dff5', fill: '#fffdf6', shade: '#d9ecfc', opacity: 0.97, cls: 'aoki-arena-cloud', delay: 2, dur: 54 }));
+    o.push(cloud(1556, 816, 1.7, { outline: '#c0dff5', fill: '#fffdf6', shade: '#d9ecfc', opacity: 0.97, cls: 'aoki-arena-cloud', delay: 6, dur: 50 }));
+    o.push(cloud(235, 892, 1.65, { outline: '#c0dff5', fill: '#ffffff', shade: '#d9ecfc', opacity: 0.9, cls: 'aoki-arena-cloud', delay: 9, dur: 56 }));
+    o.push(cloud(1368, 896, 1.75, { outline: '#c0dff5', fill: '#ffffff', shade: '#d9ecfc', opacity: 0.9, cls: 'aoki-arena-cloud', delay: 4, dur: 58 }));
+    return o.join('\n');
+  }
+
+  function battleBackdropUnified() {
+    try {
+      arenaSeq += 1;
+      var uid = 'aqu' + arenaSeq;
+      return '<div class="aoki-arena-backdrop battle-unified-backdrop" data-battle-bg="unified" aria-hidden="true">' +
+        '<svg class="aoki-arena-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false" role="presentation">' +
+        arenaSceneUnified(uid) + '</svg></div>';
+    } catch (err) {
+      try { if (root.console && root.console.warn) root.console.warn('[AQ_ART_MAP] battleBackdropUnified fallback:', err); } catch (ignore) {}
+      return '<div class="aoki-arena-backdrop battle-unified-backdrop" data-battle-bg="unified" aria-hidden="true"></div>';
+    }
+  }
+
   var ARENA_SCENES = [arenaScene1, arenaScene2, arenaScene3, arenaScene4, arenaScene5, arenaScene6, arenaScene7];
 
   function battleBackdrop(stage) {
@@ -2543,6 +2622,7 @@
     version: VERSION,
     adventureMap: adventureMap,
     battleBackdrop: function (stage) { return battleBackdrop(stage); },
+    battleBackdropUnified: function () { return battleBackdropUnified(); },
     startBackdrop: function () { return startBackdrop(); },
     mapChapterMeta: mapChapterMeta,
     chapterMeta: CHAPTERS

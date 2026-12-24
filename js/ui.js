@@ -1756,7 +1756,7 @@
       '<button type="button" class="battle-control-btn speed-btn' + (s === b.speed ? ' active' : '') + '" data-action="battle-speed" data-speed="' + s + '">' + (s === 0.5 ? '0.5× 慢放' : s + '×') + '</button>'
     ).join('');
     return '<div class="battle-screen">' +
-      ((window.AQ_ART_MAP && typeof window.AQ_ART_MAP.battleBackdrop === 'function') ? window.AQ_ART_MAP.battleBackdrop(stage) : '') +
+      ((window.AQ_ART_MAP && typeof window.AQ_ART_MAP.battleBackdropUnified === 'function') ? window.AQ_ART_MAP.battleBackdropUnified() : '') +
       '<div class="battle-topbar"><div class="battle-title"><span class="stage-no">STAGE ' + String(stage.id).padStart(2, '0') + '</span>' + (bossUnit ? '<span class="battle-boss-tag">BOSS</span>' : '') +
         '<div><h2>' + stage.name + '</h2><p>' + stage.chapterName + ' · ' + (bossUnit ? '首领战 · ' : '') + '自动回合战斗</p></div></div>' +
         '<div class="battle-controls">' + speedButtons +
@@ -1768,11 +1768,15 @@
         '<div class="battle-step-count" id="battle-step-count">行动 0 / ' + b.sim.steps.length + '</div></div>' +
       '<div class="battle-legend" aria-label="伤害数字颜色图例"><span><i class="legend-dot"></i>普通</span><span><i class="legend-dot super"></i>超杀</span><span><i class="legend-dot advantage"></i>克制 ×1.5</span><span><i class="legend-dot resist"></i>抵抗 ×0.75</span><span><i class="legend-dot crit"></i>暴击 ×1.5</span><span><i class="legend-dot blocked"></i>格挡 减半</span><span><i class="legend-dot reflect"></i>反伤</span><span><i class="legend-dot shield"></i>护盾</span></div>' +
       '<div class="battle-arena" id="battle-arena"><div class="battle-arena-glow"></div>' +
-        '<div class="battle-field player-field"><div class="field-label"><span>我方队伍</span><b>' + myF.name + '</b><small>' + myF.effectText + '</small></div>' + battleGridHtml('player') + '</div>' +
-        '<div class="battle-center-mark"><span>VS</span></div>' +
-        '<div class="battle-field enemy-field"><div class="field-label"><span>对方队伍</span><b>' + enF.name + '</b><small>' + enF.effectText + '</small></div>' +
-          (bossUnit ? '<div class="boss-ribbon"><span>BOSS</span><b>' + esc(bossUnit.name) + '</b><small>Lv.' + bossUnit.level + '</small></div>' : '') +
-          battleGridHtml('enemy') + '</div>' +
+        '<div class="battle-stage">' +
+          '<div class="battle-stage-plane">' +
+            '<div class="battle-field player-field"><div class="field-label"><span>我方队伍</span><b>' + myF.name + '</b><small>' + myF.effectText + '</small></div>' + battleGridHtml('player') + '</div>' +
+            '<div class="battle-center-mark"><span>VS</span></div>' +
+            '<div class="battle-field enemy-field"><div class="field-label"><span>对方队伍</span><b>' + enF.name + '</b><small>' + enF.effectText + '</small></div>' +
+              (bossUnit ? '<div class="boss-ribbon"><span>BOSS</span><b>' + esc(bossUnit.name) + '</b><small>Lv.' + bossUnit.level + '</small></div>' : '') +
+              battleGridHtml('enemy') + '</div>' +
+          '</div>' +
+        '</div>' +
       '</div>' +
       '<div class="battle-fx-layer" id="battle-fx-layer" aria-hidden="true"></div>' +
       '<div class="battle-cast" id="battle-cast"><span class="cast-idle">双方列阵，准备开战</span></div>' +
