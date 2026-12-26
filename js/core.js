@@ -211,7 +211,84 @@
     { id: 'essence-big', name: '星元补给', cost: 20, kind: 'essence', essenceId: 'big', count: 2 }
   ];
   const GACHA_EXCHANGE_BY_ID = {};
-  GACHA_EXCHANGE.forEach(entry => { GACHA_EXCHANGE_BY_ID[entry.id] = entry; });
+ GACHA_EXCHANGE.forEach(entry => { GACHA_EXCHANGE_BY_ID[entry.id] = entry; });
+
+  // 章节扫荡：通关整章后，每关每日可扫荡 10 次。次数按本地日历日重置。
+  const SWEEP_DAILY_LIMIT = 10;
+  const SWEEP_STEP_INTERVAL_MS = 800;
+
+  function sweepChapterStageIds(chapterId) {
+    return STAGES.filter(stage => stage.chapter === Number(chapterId)).map(stage => stage.id);
+  }
+
+  function isChapterCleared(state, chapterId) {
+    const ids = sweepChapterStageIds(chapterId);
+    const cleared = state && Array.isArray(state.cleared) ? state.cleared : [];
+    return ids.length > 0 && ids.every(id => cleared.includes(id));
+  }
+
+  function sweepUsed(state, stageId, dayKey) {
+    if (!state || !state.sweep || typeof state.sweep !== 'object') return 0;
+    const today = dayKey == null ? signInDayKey(new Date()) : String(dayKey);
+    if (state.sweep.date !== today || !state.sweep.used) return 0;
+    return clamp(Math.floor(Number(state.sweep.used[String(stageId)]) || 0), 0, SWEEP_DAILY_LIMIT);
+  }
+
+  function sweepRemaining(state, stageId, dayKey) {
+    return Math.max(0, SWEEP_DAILY_LIMIT - sweepUsed(state, stageId, dayKey));
+  }
+
+  function ensureSweepState(state, dayKey) {
+    const today = dayKey == null ? signInDayKey(new Date()) : String(dayKey);
+    if (!state || typeof state !== 'object') return { date: today, used: {} };
+    if (!state.sweep || typeof state.sweep !== 'object' || state.sweep.date !== today) {
+      state.sweep = { date: today, used: {} };
+    }
+    if (!state.sweep.used || typeof state.sweep.used !== 'object') state.sweep.used = {};
+    Object.keys(state.sweep.used).forEach(key => {
+      const n = clamp(Math.floor(Number(state.sweep.used[key]) || 0), 0, SWEEP_DAILY_LIMIT);
+      if (n > 0) state.sweep.used[key] = n; else delete state.sweep.used[key];
+    });
+    return state.sweep;
+  }
+
+  function sweepChapterStatus(state, chapterId, dayKey) {
+    const today = dayKey == null ? signInDayKey(new Date()) : String(dayKey);
+    const stageList = STAGES.filter(stage => stage.chapter === Number(chapterId));
+    const cleared = stageList.length > 0 && stageList.every(stage => (state.cleared || []).includes(stage.id));
+    const stages = stageList.map(stage => {
+      const used = sweepUsed(state, stage.id, today);
+      return {
+        stageId: stage.id, name: stage.name, isBossStage: !!stage.isBossStage,
+        used, remaining: Math.max(0, SWEEP_DAILY_LIMIT - used)
+      };
+    });
+    return {
+      chapterId: Number(chapterId), cleared, limit: SWEEP_DAILY_LIMIT, stages,
+      remaining: stages.length ? Math.min(...stages.map(stage => stage.remaining)) : 0
+    };
+  }
+
+  // 扫荡一次单关：等同一次重复通关，发放重复奖励/稀有掉落/上阵精灵经验，但不改 cleared。
+  // opts: { dayKey, rng } 仅用于测试/调用方固定日期与随机种子。
+  function sweepStage(state, stageId, opts) {
+    opts = opts || {};
+    const id = Number(stageId);
+    const stage = STAGE_BY_ID[id];
+    if (!stage) return { ok: false, message: '关卡不存在' };
+    if (!isChapterCleared(state, stage.chapter)) return { ok: false, message: '通关整章后才能扫荡' };
+    const today = opts.dayKey == null ? signInDayKey(new Date()) : String(opts.dayKey);
+    const used = sweepUsed(state, id, today);
+    if (used >= SWEEP_DAILY_LIMIT) return { ok: false, message: '本关今日扫荡次数已用完' };
+    ensureSweepState(state, today);
+    state.sweep.used[String(id)] = used + 1;
+    const grant = grantVictory(state, id, opts.rng);
+    return Object.assign({
+      ok: true, stageId: id, chapter: stage.chapter, used: used + 1,
+      remaining: Math.max(0, SWEEP_DAILY_LIMIT - used - 1), dayKey: today
+    }, grant);
+  }
+
 
   // 1:1 采用 2014-03《奥奇传说紫色星神大全》截图中的 14 种紫色星神。
   // 统一最高 3 级；Lv.3 达到原版满级效果，Lv.1 / Lv.2 按满级值线性分配（整数四舍五入）。
@@ -2486,6 +2563,7 @@
       starEssence: emptyStarEssence(),
       dailySignIn: { lastDate: '', streak: 0 },
       gacha: { badges: 0, pulls: 0 },
+      sweep: { date: '', used: {} },
       pets: {},
       lineup: { formation: 'block', placements: {} },
       cleared: [],
@@ -3688,6 +3766,7 @@
     });
     ensureDailySignInState(raw);
     ensureGachaState(raw);
+    ensureSweepState(raw);
     return raw;
   }
 
@@ -3712,6 +3791,8 @@
     GACHA_POOL, GACHA_POOL_TOTAL_WEIGHT, GACHA_GROUPS, GACHA_DUPLICATE_BADGES,
     GACHA_EXCHANGE, GACHA_EXCHANGE_BY_ID, gachaCost, gachaStatus, gachaDraw,
     gachaExchange, gachaUnownedPetIds, gachaPoolEntryForRoll,
+    SWEEP_DAILY_LIMIT, SWEEP_STEP_INTERVAL_MS, isChapterCleared, sweepUsed,
+    sweepRemaining, sweepChapterStatus, sweepStage,
     starEssenceOwned, addStarEssence, starGodExp, starGodExpNeeded, useStarEssence,
     starGodPowerBonus, STAR_GOD_POWER_PER_LEVEL, POWER_BASE_SCALE, LEARNING_POWER_SCALE,
     starGodOwnedCount, starGodLevel, starGodSpareCount,

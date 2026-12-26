@@ -83,10 +83,12 @@
     chapter: 0,
     formationPetPage: 0,
     codexOpen: false,
-    signInPrompted: false
+    signInPrompted: false,
+    sweepChapter: 0
   };
   let state = null;
   let battle = null;
+  let sweepTimer = null;
   let growthPopup = null;
   let growthQueue = [];
   let dragPayload = null;
@@ -746,12 +748,266 @@
           trayHtml() +
         '</aside>' +
       '</div>' +
+      sweepPanelHtml() +
     '</div>';
   }
 
   function renderFormation() {
-    return formationEditorHtml();
+   return formationEditorHtml();
+ }
+
+  // ---------------------------------------------------------------------------
+  // 章节扫荡：布阵页入口、扫荡弹窗与逐步揭示的扫荡过程
+  // ---------------------------------------------------------------------------
+  function sweepClearedChapters() {
+    return CHAPTER_META.filter(ch => AQ.isChapterCleared(state, ch.id));
   }
+
+  function sweepSelectedChapterId() {
+    const list = sweepClearedChapters();
+    if (!list.length) return 0;
+    const wanted = Number(ui.sweepChapter) || 0;
+    if (list.some(ch => ch.id === wanted)) return wanted;
+    ui.sweepChapter = list[list.length - 1].id;
+    return ui.sweepChapter;
+  }
+
+  function sweepChapterNumerals(chapterId) {
+    return CHAPTER_NUMERALS[chapterId - 1] || ('第' + chapterId + '章');
+  }
+
+  function sweepPanelHtml() {
+    const chapters = sweepClearedChapters();
+    if (!chapters.length) return '';
+    const chapterId = sweepSelectedChapterId();
+    const ch = CHAPTER_META.find(c => c.id === chapterId) || chapters[chapters.length - 1];
+    const status = AQ.sweepChapterStatus(state, ch.id);
+    const anyRemaining = status.stages.some(st => st.remaining > 0);
+    const remainText = status.remaining > 0
+      ? '今日剩余 <b>' + fmt(status.remaining) + '</b> 次'
+      : (anyRemaining ? '部分关卡仍有次数' : '今日次数已用完');
+    const tabs = chapters.map(c => '<button type="button" class="sw-chapter-tab' + (c.id === ch.id ? ' active' : '') +
+      '" data-action="select-sweep-chapter" data-chapter="' + c.id + '">' + sweepChapterNumerals(c.id) + ' · ' + esc(c.name) + '</button>').join('');
+    const rows = status.stages.map(st => '<div class="sw-stage-row' + (st.remaining > 0 ? '' : ' is-empty') + '">' +
+      '<span class="sw-stage-no">第 ' + st.stageId + ' 关</span>' +
+      '<b class="sw-stage-name">' + esc(st.name) + '</b>' +
+      (st.isBossStage ? '<span class="sw-stage-boss">BOSS</span>' : '') +
+      '<span class="sw-stage-remain">今日剩余 <b>' + st.remaining + '</b> / ' + status.limit + ' 次</span>' +
+    '</div>').join('');
+    return '<section class="sw-panel" aria-label="章节扫荡">' +
+      '<div class="sw-panel-head"><div class="sw-panel-title"><span class="eyebrow small">SWEEP / 章节扫荡</span><h3>章节扫荡</h3></div>' +
+        '<div class="sw-chapter-tabs" role="tablist" aria-label="选择扫荡章节">' + tabs + '</div></div>' +
+      '<div class="sw-panel-body">' +
+        '<div class="sw-stage-list">' + rows + '</div>' +
+        '<div class="sw-panel-action">' +
+          '<div class="sw-action-main">' +
+            '<button type="button" class="btn btn-primary sw-start-btn" data-action="start-chapter-sweep" data-chapter="' + ch.id + '"' + (anyRemaining ? '' : ' disabled') + '>开始扫荡</button>' +
+            '<span class="sw-main-remain">' + remainText + '</span>' +
+          '</div>' +
+          '<small class="sw-panel-hint">依次扫荡本章各关 · 每 0.8 秒显示一关 · 扫荡中可随时停止</small>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function sweepResultItems(res) {
+    const items = [];
+    const push = (key, name, count, extra) => {
+      const n = Math.floor(Number(count) || 0);
+      if (n > 0) items.push(Object.assign({ key, name, count: n }, extra || {}));
+    };
+    const reward = res.reward || {};
+    push('coins', '金币', reward.coins, { tone: 'gold', glyph: '金' });
+    push('potion:learningPotion', '学习力药水', reward.learningPotion, { tone: 'green', glyph: '学' });
+    push('potion:peerlessPotion', '万众瞩目药', reward.peerlessPotion, { tone: 'violet', glyph: '瞩' });
+    push('potion:kingPotion', '王者无敌药', reward.kingPotion, { tone: 'rose', glyph: '王' });
+    if (reward.starEssence) {
+      AQ.STAR_ESSENCES.forEach(e => push('essence:' + e.id, e.name, reward.starEssence[e.id], {
+        iconHtml: starEssenceIconHtml(e.id, 'sw-reward-icon')
+      }));
+    }
+    if (reward.expFruit) {
+      AQ.EXP_FRUITS.forEach(f => push('fruit:' + f.id, f.name, reward.expFruit[f.id], {
+        tone: f.id === 'small' ? 'green' : (f.id === 'big' ? 'gold' : 'violet'), glyph: f.glyph
+      }));
+    }
+    (res.randomDrops || []).forEach(d => {
+      if (d.type === 'starGod') {
+        push('starGod:' + d.id, '星神 · ' + d.name, 1, {
+          iconHtml: '<img class="sw-reward-icon" src="assets/star-gods/' + d.id + '.png" alt="">'
+        });
+      } else if (d.type === 'pet') {
+        push('pet:' + d.petId, '伙伴 · ' + d.name, 1, {
+          iconHtml: '<img class="sw-reward-pet" src="' + esc(AQ.petArt(d.petId, false)) + '" alt="">', note: 'Lv.' + d.level
+        });
+      } else if (d.type === 'coins' || d.type === 'coin') {
+        push('coins', '金币', d.count, { tone: 'gold', glyph: '金' });
+      } else if (d.type === 'maxExpFruit') {
+        push('fruit:max', '满级经验果', 1, { tone: 'violet', glyph: '满' });
+      } else if (d.type === 'kingPotion') {
+        push('potion:kingPotion', '王者无敌药', d.count, { tone: 'rose', glyph: '王' });
+      } else if (d.type === 'peerlessPotion') {
+        push('potion:peerlessPotion', '万众瞩目药', d.count, { tone: 'violet', glyph: '瞩' });
+      } else if (d.type === 'learningPotion') {
+        push('potion:learningPotion', '学习力药水', d.count, { tone: 'green', glyph: '学' });
+      }
+    });
+    return items;
+  }
+
+  function sweepAggregateItems(entries) {
+    const total = new Map();
+    (entries || []).forEach(entry => {
+      sweepResultItems(entry).forEach(it => {
+        const prev = total.get(it.key);
+        if (prev) prev.count += it.count;
+        else total.set(it.key, Object.assign({}, it));
+      });
+    });
+    return Array.from(total.values());
+  }
+
+  function sweepItemHtml(it) {
+    const icon = it.iconHtml || '<span class="sw-item-glyph is-' + (it.tone || 'gold') + '">' + esc(it.glyph || '?') + '</span>';
+    return '<span class="sw-item">' + icon +
+      '<span class="sw-item-name">' + esc(it.name) + (it.note ? ' <em>' + esc(it.note) + '</em>' : '') + '</span>' +
+      '<b>×' + fmt(it.count) + '</b></span>';
+  }
+
+  function sweepEntryHtml(entry, index, fresh) {
+    const stage = AQ.STAGE_BY_ID[entry.stageId];
+    const items = sweepResultItems(entry).map(sweepItemHtml).join('');
+    const levelUps = (entry.levelUps || []);
+    return '<article class="sw-sweep-row' + (fresh ? ' is-fresh' : '') + '" data-stage="' + entry.stageId + '">' +
+      '<div class="sw-sweep-row-head"><span class="sw-step-no">' + String(index + 1).padStart(2, '0') + '</span>' +
+        '<b>第 ' + entry.stageId + ' 关 · ' + esc(stage ? stage.name : '') + '</b><span class="sw-row-tag">已扫荡</span></div>' +
+      '<div class="sw-sweep-items">' + (items || '<span class="sw-no-drop">没有物品掉落</span>') + '</div>' +
+      '<div class="sw-sweep-row-foot">上阵精灵经验 +' + fmt(entry.battleExp || 0) +
+        (levelUps.length ? ' · ' + levelUps.map(lu => esc(lu.name) + ' → Lv.' + lu.level).join('、') : '') + '</div>' +
+    '</article>';
+  }
+
+  function sweepModalContent(m) {
+    const ch = CHAPTER_META.find(c => c.id === m.chapterId);
+    const total = m.queue.length;
+    const done = m.entries.length;
+    const chapterName = ch ? ch.name : '';
+    let html = '<div class="sw-sweep-content">' +
+      '<div class="sw-sweep-top">' +
+        '<div><div class="eyebrow small">SWEEP / ' + (m.phase === 'done' ? '扫荡完成' : (m.phase === 'stopped' ? '已停止扫荡' : '扫荡中')) + '</div>' +
+          '<h3>' + sweepChapterNumerals(m.chapterId) + ' · ' + esc(chapterName) + '</h3></div>' +
+        '<div class="sw-sweep-counter"><b>' + done + '</b> / ' + total + ' 关</div>' +
+      '</div>' +
+      '<div class="sw-sweep-log">';
+    if (!m.entries.length) {
+      html += '<div class="sw-sweep-waiting"><span class="sw-spinner" aria-hidden="true"></span>准备扫荡…</div>';
+    }
+    m.entries.forEach((entry, index) => { html += sweepEntryHtml(entry, index, index === m.entries.length - 1); });
+    if (m.phase === 'running') {
+      const nextStage = AQ.STAGE_BY_ID[m.queue[m.cursor]];
+      if (nextStage) {
+        html += '<div class="sw-sweep-pending"><span class="sw-spinner" aria-hidden="true"></span>正在扫荡 第 ' + nextStage.id + ' 关「' + esc(nextStage.name) + '」…</div>';
+      }
+      html += '</div>' +
+        '<div class="sw-sweep-controls"><span class="sw-sweep-hint">停止后已扫出的奖励会保留，未扫的关卡不扣次数。</span>' +
+        '<button type="button" class="btn btn-ghost sw-stop-btn" data-action="stop-chapter-sweep">停止扫荡</button></div>' +
+      '</div>';
+      return html;
+    }
+
+    const totals = sweepAggregateItems(m.entries);
+    const totalXp = m.entries.reduce((sum, entry) => sum + (Number(entry.battleExp) || 0), 0);
+    const levelUpLines = [];
+    m.entries.forEach(entry => (entry.levelUps || []).forEach(lu => {
+      levelUpLines.push(esc(lu.name) + ' Lv.' + (lu.level - (lu.ups || 0)) + ' → Lv.' + lu.level);
+    }));
+    html += '</div>' +
+      '<section class="sw-sweep-total">' +
+        '<div class="sw-total-head"><span class="sw-total-mark">✦</span><div><h4>' +
+          (m.phase === 'done' ? '扫荡完成 · 总产物' : '已停止扫荡 · 已获得产物') +
+        '</h4><small>' + (m.phase === 'done' ? '本章 ' + total + ' 关已全部扫荡完毕' : '已扫荡 ' + done + ' / ' + total + ' 关，未扫的关卡没有扣除次数') + '</small></div></div>' +
+        (totals.length ? '<div class="sw-total-items">' + totals.map(sweepItemHtml).join('') + '</div>' : '<p class="sw-no-drop">没有获得产物。</p>') +
+        '<div class="sw-total-foot">上阵精灵经验 +' + fmt(totalXp) + (levelUpLines.length ? ' · 升级：' + levelUpLines.join('、') : '') + '</div>' +
+      '</section>';
+    const status = AQ.sweepChapterStatus(state, m.chapterId);
+    const anyRemaining = status.stages.some(st => st.remaining > 0);
+    html += '<div class="sw-sweep-actions">' +
+      '<span class="sw-sweep-wallet">今日每关剩余次数见扫荡列表</span>' +
+      '<button type="button" class="btn btn-ghost" data-action="close-modal">返回</button>' +
+      '<button type="button" class="btn btn-primary" data-action="start-chapter-sweep" data-chapter="' + m.chapterId + '"' + (anyRemaining ? '' : ' disabled') + '>' + (anyRemaining ? '再扫荡一次' : '今日次数已用完') + '</button>' +
+    '</div>' +
+    '</div>';
+    return html;
+  }
+
+  function cancelSweepTimer() {
+    if (sweepTimer !== null) { window.clearTimeout(sweepTimer); sweepTimer = null; }
+  }
+
+  function scrollSweepToBottom() {
+    const sc = document.querySelector('#modal-root .modal-scroll');
+    if (sc) sc.scrollTop = sc.scrollHeight;
+  }
+
+  function scheduleSweepStep(delay) {
+    cancelSweepTimer();
+    sweepTimer = window.setTimeout(function () { sweepTimer = null; sweepStep(); }, delay);
+  }
+
+  function sweepStep() {
+    const m = ui.modal;
+    if (!m || m.type !== 'sweep' || m.phase !== 'running') return;
+    if (m.cursor >= m.queue.length) { m.phase = 'done'; renderModal(); scrollSweepToBottom(); return; }
+    const res = AQ.sweepStage(state, m.queue[m.cursor]);
+    if (!res.ok) {
+      m.phase = 'stopped';
+      m.error = res.message || '';
+      renderModal();
+      scrollSweepToBottom();
+      toast(res.message || '扫荡失败。', 'warn');
+      return;
+    }
+    m.entries.push(res);
+    m.cursor += 1;
+    saveState();
+    renderGame();
+    if (m.cursor >= m.queue.length) m.phase = 'done';
+    renderModal();
+    scrollSweepToBottom();
+    if (m.phase === 'running') scheduleSweepStep(AQ.SWEEP_STEP_INTERVAL_MS);
+    else sfx('upgrade');
+  }
+
+  function handleStartSweep(chapterId) {
+    if (!state) return;
+    const ch = CHAPTER_META.find(c => c.id === Number(chapterId));
+    if (!ch) return;
+    if (!AQ.isChapterCleared(state, ch.id)) { toast('通关这一整章后才能扫荡。', 'warn'); return; }
+    const status = AQ.sweepChapterStatus(state, ch.id);
+    const queue = status.stages.filter(st => st.remaining > 0).map(st => st.stageId);
+    if (!queue.length) { toast('本章每关今日扫荡次数都已用完。', 'warn'); return; }
+    const previous = ui.modal;
+    if (!previous || previous.type !== 'sweep') {
+      ui.returnModal = previous && previous.type === 'prep' ? Object.assign({}, previous) : null;
+    }
+    cancelSweepTimer();
+    ui.sweepChapter = ch.id;
+    ui.modal = { type: 'sweep', chapterId: ch.id, queue, cursor: 0, entries: [], phase: 'running' };
+    renderModal();
+    sfx('click');
+    scheduleSweepStep(320);
+  }
+
+  function handleStopSweep() {
+    const m = ui.modal;
+    if (!m || m.type !== 'sweep' || m.phase !== 'running') return;
+    cancelSweepTimer();
+    m.phase = 'stopped';
+    renderModal();
+    scrollSweepToBottom();
+    sfx('click');
+  }
+
 
   function renderShop() {
     let html = pageHead('SPIRIT STATION / 精灵驿站', '精灵驿站', '培养材料、伙伴契约与宠物图鉴。',
@@ -920,6 +1176,7 @@
   }
 
   function closeModal() {
+    if (ui.modal && ui.modal.type === 'sweep') cancelSweepTimer();
     const back = ui.returnModal;
     ui.returnModal = null;
     ui.modal = null;
@@ -1787,6 +2044,12 @@
       const gachaDef = AQ.GACHA_EXCHANGE_BY_ID[ui.modal.exchangeId];
       title = (gachaDef ? gachaDef.name : '兑换') + ' · 兑换';
       body = gachaExchangeModalContent(ui.modal);
+    } else if (ui.modal.type === 'sweep') {
+      size = 'modal-lg';
+      extraClass = 'sw-sweep-modal';
+      kicker = 'SWEEP / 章节扫荡';
+      title = '章节扫荡 · ' + (ui.modal.phase === 'done' ? '完成' : (ui.modal.phase === 'stopped' ? '已停止' : '进行中'));
+      body = sweepModalContent(ui.modal);
     } else if (ui.modal.type === 'menu') {
       size = 'modal-md';
       kicker = 'SAVE / MENU';
@@ -2077,8 +2340,17 @@
 
   function prepActionsHtml(stageId) {
     const members = AQ.lineupMembers(state);
+    const prepStage = AQ.STAGE_BY_ID[stageId];
+    let sweepAction = '';
+    if (prepStage && AQ.isChapterCleared(state, prepStage.chapter)) {
+      const sw = AQ.sweepChapterStatus(state, prepStage.chapter);
+      const any = sw.stages.some(st => st.remaining > 0);
+      const remain = sw.remaining > 0 ? '今日剩余 ' + fmt(sw.remaining) + ' 次' : (any ? '部分关卡仍有次数' : '今日次数已用完');
+      sweepAction = '<button type="button" class="btn btn-ghost sw-prep-sweep-btn" data-action="start-chapter-sweep" data-chapter="' + prepStage.chapter + '"' + (any ? '' : ' disabled') + '>扫荡本章 · ' + remain + '</button>';
+    }
     return '<div class="modal-actions prep-actions">' +
       (members.length ? '' : '<span class="modal-action-note">至少上阵一只精灵。</span>') +
+      sweepAction +
       '<button type="button" class="btn btn-ghost" data-action="close-modal">返回</button>' +
       '<button type="button" class="btn btn-primary btn-lg" data-action="start-battle" data-stage="' + stageId + '"' + (members.length ? '' : ' disabled') + '>开始战斗 <span class="btn-arrow">→</span></button></div>';
   }
@@ -3669,6 +3941,7 @@
     if (!TABS.some(t => t.key === tab)) tab = 'adventure';
     if (battle && battle.playing) return;
     if (pendingGachaRun) return;
+    if (sweepTimer || (ui.modal && ui.modal.type === 'sweep' && ui.modal.phase === 'running')) return;
     const returningToAdventure = tab === 'adventure' && ui.tab !== 'adventure';
     ui.tab = tab;
     if (returningToAdventure) ui.chapter = defaultChapterId();
@@ -4431,6 +4704,19 @@
       case 'confirm-gacha-exchange':
         handleConfirmGachaExchange();
         break;
+      case 'select-sweep-chapter':
+        if (sweepClearedChapters().some(ch => ch.id === Number(ds.chapter))) {
+          ui.sweepChapter = Number(ds.chapter);
+          renderGame();
+          sfx('click');
+        }
+        break;
+      case 'start-chapter-sweep':
+        handleStartSweep(Number(ds.chapter));
+        break;
+      case 'stop-chapter-sweep':
+        handleStopSweep();
+        break;
       case 'use-star-essence':
         handleUseStarEssence(ds.pet, Number(ds.slot), ds.essence);
         break;
@@ -4615,6 +4901,7 @@
     if (ev.key !== 'Escape') return;
     if (growthPopup) { closeGrowthPopup(); return; }
     if (pendingGachaRun) { finishGachaAnimation(); return; }
+    if (ui.modal && ui.modal.type === 'sweep' && ui.modal.phase === 'running') { handleStopSweep(); return; }
     if (ui.modal) closeModal();
   });
 

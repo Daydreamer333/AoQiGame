@@ -1220,6 +1220,36 @@ async function main() {
   if (returnedChapter !== 2) throw new Error('回到冒险页没有自动跳到最新章节: ' + returnedChapter);
   console.log('boss stage UI ok');
 
+  // 章节扫荡：布阵页入口、逐关约 0.8 秒揭示、停止与总计。
+  await evaluate(`(()=>{ const s=JSON.parse(localStorage.getItem(AQ.SAVE_KEY)); s.cleared=[1,2,3,4]; s.sweep={date:'',used:{}}; s.coins=1000; localStorage.setItem(AQ.SAVE_KEY, JSON.stringify(s)); location.reload(); })()`);
+  await sleep(700);
+  await waitFor('#screen-start [data-action="continue"]');
+  await click('#screen-start [data-action="continue"]');
+  await sleep(200);
+  await click('.tab-btn[data-tab="formation"]');
+  await waitFor('.sw-panel');
+  const sweepPanel = await evaluate(`(()=>{ const p=document.querySelector('.sw-panel'); return { rows:p.querySelectorAll('.sw-stage-row').length, text:p.innerText, start:!!p.querySelector('.sw-start-btn'), w:document.documentElement.scrollWidth, vw:innerWidth }; })()`);
+  if (sweepPanel.rows !== 4 || !sweepPanel.start || !sweepPanel.text.includes('今日剩余 10 / 10 次') || !sweepPanel.text.includes('今日剩余 10 次') || sweepPanel.w > sweepPanel.vw + 1) throw new Error('章节扫荡面板不完整: ' + JSON.stringify(sweepPanel).slice(0, 500));
+  await screenshot('36-sweep-panel.png');
+  await click('.sw-start-btn');
+  await waitFor('.sw-sweep-row', 3000);
+  const sweepT1 = Date.now();
+  const sweepAfter1 = await evaluate('document.querySelectorAll(".sw-sweep-row").length');
+  await waitFor('.sw-sweep-log .sw-sweep-row:nth-child(2)', 3000);
+  const sweepGap = Date.now() - sweepT1;
+  if (sweepAfter1 !== 1 || sweepGap < 620 || sweepGap > 1200) throw new Error('扫荡不是逐关约 0.8 秒显示: ' + sweepAfter1 + ' / ' + sweepGap);
+  await screenshot('37-sweep-running.png');
+  await click('.sw-stop-btn');
+  await waitFor('.sw-sweep-total');
+  const sweepStopped = await evaluate(`(()=>{ const root=document.querySelector('.sw-sweep-modal'); const st=JSON.parse(localStorage.getItem(AQ.SAVE_KEY)); return { h:document.querySelector('.modal h2').textContent, total:root.querySelector('.sw-sweep-total').innerText, used:st.sweep.used, rows:root.querySelectorAll('.sw-sweep-row').length, stopLeft:!!root.querySelector('.sw-stop-btn') }; })()`);
+  if (!sweepStopped.h.includes('已停止') || !sweepStopped.total.includes('已获得产物') || sweepStopped.stopLeft || sweepStopped.rows < 2) throw new Error('停止扫荡后的总计不对: ' + JSON.stringify(sweepStopped).slice(0, 500));
+  const sweepUsedCounts = Object.values(sweepStopped.used);
+  if (sweepUsedCounts.length !== sweepStopped.rows || sweepUsedCounts.some(v => v !== 1)) throw new Error('停止扫荡后次数没有按已扫关卡扣除: ' + JSON.stringify(sweepStopped.used));
+  await screenshot('38-sweep-stopped.png');
+  await click('#modal-root [data-action="close-modal"]');
+  await waitGone('.sw-sweep-modal');
+  console.log('sweep UI ok');
+
   if (errors.length) {
     console.error('BROWSER ERRORS:');
     errors.slice(0, 20).forEach(e => console.error(' - ' + e));
