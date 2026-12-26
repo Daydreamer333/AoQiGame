@@ -98,7 +98,8 @@
     { key: 'adventure', label: '冒险', glyph: '行', tip: '选择关卡并在战前调整阵型。战斗中按阵型队列自动行动；同路清完后按“下打中、中打上、上打中”转路。' },
     { key: 'formation', label: '编队', glyph: '阵', tip: '七种阵型各有五个可用格和不同的行动顺序。速度总和只决定谁先手，之后双方按各自队列交替行动。' },
     { key: 'shop', label: '精灵驿站', glyph: '驿', tip: '用金币购买学习力药水和伙伴契约；右上角宠物图鉴可查看全部精灵。' },
-    { key: 'stargods', label: '星神馆', glyph: '神', tip: '用金币猎取紫色星神、大星元或无敌星元。每只精灵初始开放 1 个星神槽，Lv.15 和 Lv.25 再各解锁一个；星元可以提升星神等级。' }
+    { key: 'stargods', label: '星神馆', glyph: '神', tip: '用金币猎取紫色星神、大星元或无敌星元。每只精灵初始开放 1 个星神槽，Lv.15 和 Lv.25 再各解锁一个；星元可以提升星神等级。' },
+    { key: 'gacha', label: '扭蛋屋', glyph: '蛋', tip: '用金币扭蛋，可能获得宠物、紫色星神、星元、养成道具与金币。无保底，每抽独立结算概率；每次扭蛋得 1 枚星愿徽章，可在兑换所兑换奖励。' }
   ];
 
   // ---------------------------------------------------------------------------
@@ -169,7 +170,7 @@
     if (!state) return 'title';
     const start = $('#screen-start');
     if (start && !start.classList.contains('hidden')) return 'title';
-    const byTab = { adventure: 'adventure', formation: 'formation', shop: 'shop', stargods: 'stargods' };
+    const byTab = { adventure: 'adventure', formation: 'formation', shop: 'shop', stargods: 'stargods', gacha: 'stargods' };
     return byTab[ui.tab] || 'adventure';
   }
 
@@ -443,6 +444,7 @@
     if (ui.tab === 'formation') html = renderFormation();
     else if (ui.tab === 'shop') html = ui.codexOpen ? renderSpirits() : renderShop();
     else if (ui.tab === 'stargods') html = renderStarGods();
+    else if (ui.tab === 'gacha') html = renderGacha();
     else { ui.tab = 'adventure'; html = renderAdventure(); }
     view.innerHTML = html;
     paintSprites(view);
@@ -1114,9 +1116,434 @@
     return html;
   }
 
+ // ---------------------------------------------------------------------------
+ // 每日签到：卡通签到板、顶栏入口与领取
+ // ---------------------------------------------------------------------------
+
+  function gachaPoolRowHtml(entry) {
+    let sub = '';
+    if (entry.kind === 'pet') {
+      const total = AQ.PET_ORDER.filter(id => AQ.rarityOf(id) === entry.rarity).length;
+      sub = total + ' 只均分 · 每只 ' + (entry.weight / 100 / total).toFixed(4) + '%';
+    } else if (entry.kind === 'starGod') {
+      sub = AQ.STAR_GODS.length + ' 种均分 · 每种 ' + (entry.weight / 100 / AQ.STAR_GODS.length).toFixed(4) + '% · Lv.1';
+    } else if (entry.kind === 'essence') {
+      const essence = AQ.STAR_ESSENCE_BY_ID[entry.essenceId];
+      if (essence) sub = '星神经验 +' + fmt(essence.exp * entry.count);
+    } else if (entry.kind === 'expFruit') {
+      const fruit = AQ.EXP_FRUIT_BY_ID[entry.fruitId];
+      if (fruit) sub = '每颗 +' + fmt(fruit.exp) + ' 经验';
+    } else if (entry.kind === 'potion') {
+      const meta = GACHA_POTION_META[entry.potionId];
+      if (meta) sub = meta.hint;
+    }
+    return '<tr><td><b>' + esc(gachaPoolDisplayName(entry)) + '</b>' + (sub ? ' <span class="gg-sub">' + esc(sub) + '</span>' : '') + '</td><td>' + gachaRateText(entry.weight) + '</td></tr>';
+  }
+
+  function gachaPoolRowsHtml(groups) {
+    return AQ.GACHA_POOL.filter(e => groups.indexOf(e.group) >= 0).map(gachaPoolRowHtml).join('');
+  }
+
+  function gachaPoolGroupSummary(groups) {
+    return groups.map(id => gachaGroupLabel(id) + ' ' + gachaRateText(gachaGroupWeight(id))).join(' · ');
+  }
+
+  function gachaPoolModalContent() {
+    const gs = AQ.gachaStatus(state);
+    const grand = AQ.GACHA_EXCHANGE_BY_ID.grand;
+    const remain = Math.max(0, grand.cost - gs.badges);
+    const leftGroups = ['pet', 'starGod', 'essence'];
+    const rightGroups = ['item', 'coins'];
+    const rateLine = AQ.GACHA_GROUPS.map(g => g.name + ' ' + gachaRateText(gachaGroupWeight(g.id))).join(' + ');
+    return '<div class="gg-pool-content">' +
+      '<div class="gg-modal-topline">' +
+        '<div class="gg-rule-box"><b>每抽独立结算，无保底、无概率递增；十连等同 10 次单抽，概率完全相同。</b><br>每次扭蛋固定获得 1 枚星愿徽章（十连 +10）。徽章可在「星愿兑换所」兑换奖励，<b>兑换不是保底</b>。抽到已拥有的宠物时，自动转化为星愿徽章。</div>' +
+        '<div class="gg-ledger"><small>我的星愿徽章</small><b>' + fmt(gs.badges) + '</b><span>还差 ' + fmt(remain) + ' 枚兑换「星愿大奖」</span></div>' +
+      '</div>' +
+      '<div class="gg-pool-columns">' +
+        '<div class="gg-table-card"><h4>宠物 · 星神 · 星元 <small>' + gachaPoolGroupSummary(leftGroups) + '</small></h4>' +
+          '<table class="gg-prob"><thead><tr><th>奖励</th><th>概率</th></tr></thead><tbody>' + gachaPoolRowsHtml(leftGroups) + '</tbody></table></div>' +
+        '<div class="gg-table-card"><h4>养成道具 · 金币 <small>' + gachaPoolGroupSummary(rightGroups) + '</small></h4>' +
+          '<table class="gg-prob"><thead><tr><th>奖励</th><th>概率</th></tr></thead><tbody>' + gachaPoolRowsHtml(rightGroups) + '</tbody></table></div>' +
+      '</div>' +
+      '<div class="gg-rate-total"><span>概率按类别汇总：' + rateLine + '</span><b>合计 100.00%</b></div>' +
+      '<p class="gg-note-line">宠物出现时，在该稀有度内等概率抽取；紫色星神在 ' + AQ.STAR_GODS.length + ' 种内等概率抽取。以上概率为四舍五入后的展示值，实际判定以同一份权重表为准（合计 100%）。<b>不存在保底、隐藏概率或“十连必出”</b>。</p>' +
+      '<div class="gg-exchange-help"><h4>星愿兑换池</h4><div class="gg-xpool">' +
+        AQ.GACHA_EXCHANGE.map(def => '<div class="gg-xpool-item' + (def.id === 'grand' ? ' is-grand' : '') + '"><span class="gg-xpool-cost">' + fmt(def.cost) + ' 星愿徽章</span><span class="gg-xpool-name">' + esc(def.name) + '</span><span class="gg-xpool-desc">' + esc(gachaExchangeDescription(def)) + '</span></div>').join('') +
+      '</div></div>' +
+      '<div class="gg-pool-footnote"><span>※ 兑换会扣除对应数量的徽章；累计扭蛋次数不会清零。兑换所常驻开放、不重置。</span><span>重复宠物转化：<b>' + gachaDuplicateRuleText() + '</b>（另加每次扭蛋的 1 枚）</span></div>' +
+    '</div>';
+  }
+
+  function gachaResultIcon(result) {
+    if (result.kind === 'pet') {
+      const current = state.pets[result.petId];
+      const evolved = current ? !!current.evolved : !!result.evolved;
+      return '<img src="' + esc(AQ.petArt(result.petId, evolved)) + '" alt="">';
+    }
+    if (result.kind === 'starGod') return '<img src="assets/star-gods/' + result.id + '.png" alt="">';
+    if (result.kind === 'essence') return '<img src="assets/star-gods/essence-' + result.essenceId + '.png" alt="">';
+    if (result.kind === 'expFruit') {
+      const fruit = AQ.EXP_FRUIT_BY_ID[result.fruitId];
+      return '<span class="gg-pool-chip is-item">' + esc(fruit ? fruit.glyph : '果') + '</span>';
+    }
+    if (result.kind === 'potion') {
+      const meta = GACHA_POTION_META[result.potionId] || { glyph: '药' };
+      return '<span class="gg-pool-chip is-item">' + esc(meta.glyph) + '</span>';
+    }
+    if (result.kind === 'coins') return '<span class="gg-pool-chip">金</span>';
+    return '';
+  }
+
+  function gachaResultCardHtml(r, i) {
+    let cls = 'gg-result-card';
+    let rarity = '';
+    let corner = '';
+    let name = '';
+    let sub = '';
+    if (r.kind === 'pet') {
+      const info = AQ.RARITY_INFO[r.rarity] || { label: '宠物' };
+      cls += ' is-' + r.rarity;
+      rarity = info.label + '宠物';
+      name = r.name;
+      if (r.isNew) {
+        corner = '<span class="gg-new">NEW</span>';
+        sub = 'Lv.' + fmt(r.level || 1) + ' · 已加入队伍';
+      } else {
+        cls += ' is-dup';
+        corner = '<span class="gg-res-tag">重复</span>';
+        sub = '已拥有 → 星愿徽章 +' + fmt(r.badgeGain || 0);
+      }
+    } else if (r.kind === 'starGod') {
+      const god = AQ.STAR_GOD_BY_ID[r.id];
+      cls += ' is-god';
+      rarity = '紫色星神';
+      name = r.name;
+      corner = r.isNew ? '<span class="gg-new">NEW</span>' : '<span class="gg-res-tag">已有</span>';
+      sub = 'Lv.' + fmt(r.level || 1) + (god ? ' · ' + starGodEffectText(god, r.level || 1) : '');
+    } else if (r.kind === 'essence') {
+      rarity = '星元';
+      name = r.name + (r.count > 1 ? ' ×' + fmt(r.count) : '');
+      sub = '星神经验 +' + fmt(r.exp || 0);
+    } else if (r.kind === 'expFruit') {
+      rarity = '养成道具';
+      name = r.name + ' ×' + fmt(r.count || 1);
+      sub = '经验 +' + fmt(r.exp || 0);
+    } else if (r.kind === 'potion') {
+      rarity = '养成道具';
+      name = r.name + (r.count > 1 ? ' ×' + fmt(r.count) : '');
+      const meta = GACHA_POTION_META[r.potionId];
+      sub = meta ? meta.hint : '';
+    } else if (r.kind === 'coins') {
+      rarity = '金币';
+      name = r.name + ' ×' + fmt(r.amount || r.count || 0);
+      sub = '已收入金币';
+    }
+    return '<article class="' + cls + '" style="--gg-i:' + i + '">' +
+      '<span class="gg-rarity">' + esc(rarity) + '</span>' + corner +
+      '<span class="gg-res-ico' + (r.kind === 'pet' ? ' is-pet' : '') + '">' + gachaResultIcon(r) + '</span>' +
+      '<b>' + esc(name) + '</b><small>' + esc(sub) + '</small>' +
+    '</article>';
+  }
+
+  function gachaResultContent(run) {
+    const results = Array.isArray(run.results) ? run.results : [];
+    const count = Number(run.count) || results.length || 1;
+    const grand = AQ.GACHA_EXCHANGE_BY_ID.grand;
+    const badgesAfter = Number(run.badgesAfter) || 0;
+    const badgesBefore = Number(run.badgesBefore) || 0;
+    const delta = Math.max(0, badgesAfter - badgesBefore);
+    const remain = Math.max(0, grand.cost - badgesAfter);
+    const progress = Math.max(0, Math.min(100, badgesAfter / grand.cost * 100));
+    const againCost = AQ.gachaCost(count);
+    const againDisabled = state.coins >= againCost ? '' : ' disabled';
+    return '<div class="gg-result-content">' +
+      '<div class="gg-result-meta">' +
+        '<div class="gg-result-title">本次消耗 ' + fmt(run.cost || 0) + ' 金币 · 获得 ' + fmt(results.length) + ' 件奖励<small>' + (count > 1 ? '十连等于 10 次单抽，每抽独立结算概率，无保底。' : '每抽独立结算概率，无保底。') + '</small></div>' +
+        '<div class="gg-result-badge"><span class="gg-badge-icon gg-badge-small">✦</span><span>星愿徽章</span><span><b>' + fmt(badgesBefore) + ' → ' + fmt(badgesAfter) + '</b></span><span class="gg-result-delta">本次 +' + fmt(delta) + '</span></div>' +
+      '</div>' +
+      '<div class="gg-result-grid' + (count === 1 ? ' is-single' : '') + '">' + results.map(gachaResultCardHtml).join('') + '</div>' +
+      '<div class="gg-result-foot">' +
+        '<div class="gg-result-progress">' +
+          '<div class="gg-track-labels"><span>星愿徽章进度 <b>' + fmt(badgesAfter) + ' / ' + fmt(grand.cost) + '</b></span><span>' + (remain > 0 ? '还差 <b>' + fmt(remain) + ' 枚</b>兑换星愿大奖' : '星愿徽章已够兑换大奖') + '</span></div>' +
+          '<div class="gg-track"><div class="gg-track-fill" style="width:' + progress.toFixed(1) + '%"></div></div>' +
+          '<div class="gg-result-formula">本次徽章：基础 +' + fmt(AQ.GACHA_BADGES_PER_PULL * count) + '（每扭 1 次 +1）' + ((run.duplicateBadges || 0) > 0 ? ' + 重复宠物 +' + fmt(run.duplicateBadges) : '') + ' = +' + fmt(delta) + '</div>' +
+        '</div>' +
+        '<div class="gg-result-actions">' +
+          '<button type="button" class="btn btn-ghost" data-action="close-modal">收下奖励</button>' +
+          '<button type="button" class="btn btn-primary" data-action="gacha-draw" data-count="' + count + '"' + againDisabled + '>再扭 ' + fmt(count) + ' 次 · ' + fmt(againCost) + ' 金币</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function gachaExchangeModalContent(m) {
+    const def = AQ.GACHA_EXCHANGE_BY_ID[m.exchangeId];
+    if (!def) return '<p>兑换奖励不存在。</p>';
+    const gs = AQ.gachaStatus(state);
+    const remain = Math.max(0, def.cost - gs.badges);
+    const needsPet = def.kind === 'grand' || def.kind === 'pet';
+    const needsGod = def.kind === 'grand' || def.kind === 'starGod';
+    const petList = needsPet ? AQ.gachaUnownedPetIds(state, def.petRarity) : [];
+    const chosenPet = needsPet && petList.indexOf(m.petId) >= 0 ? m.petId : '';
+    const chosenGod = needsGod && AQ.STAR_GOD_BY_ID[m.godId] ? m.godId : '';
+    const godLevel = def.godLevel || 1;
+    const enough = gs.badges >= def.cost;
+    const canConfirm = enough && (!needsPet || !!chosenPet) && (!needsGod || !!chosenGod);
+    let html = '<div class="gg-exchange-modal-content">' +
+      '<div class="gg-exchange-summary">' +
+        '<span class="gg-badge-icon gg-badge-small">✦</span>' +
+        '<div class="gg-exchange-summary-copy"><b>' + esc(def.name) + '</b><span>' + esc(gachaExchangeDescription(def)) + '</span></div>' +
+        '<div class="gg-exchange-cost">' + fmt(def.cost) + ' <small>星愿徽章</small><em>' + (enough ? '徽章足够' : '还差 ' + fmt(remain) + ' 枚') + '</em></div>' +
+      '</div>';
+
+    if (needsPet) {
+      const rarityLabel = (AQ.RARITY_INFO[def.petRarity] || {}).label || '';
+      html += '<section class="gg-exchange-pick">' +
+        '<div class="gg-exchange-pick-head"><h3>选择' + rarityLabel + '精灵</h3><span>' + (petList.length ? '尚未拥有的 ' + petList.length + ' 只可选 · 点击选择' : '已拥有全部' + rarityLabel + '精灵') + '</span></div>';
+      if (petList.length) {
+        html += '<div class="gg-choice-grid is-pet">' + petList.map(id => {
+          const pet = AQ.PETS[id];
+          const selected = chosenPet === id;
+          return '<button type="button" class="gg-choice' + (selected ? ' is-selected' : '') + '" data-action="gacha-pick-pet" data-pet="' + id + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+            '<img src="' + esc(AQ.petArt(id, false)) + '" alt="">' +
+            '<b>' + esc(pet.name) + '</b>' +
+            '<small>' + esc(rarityLabel) + '</small>' +
+          '</button>';
+        }).join('') + '</div>';
+      } else {
+        html += '<p class="gg-exchange-empty">已拥有全部' + esc(rarityLabel) + '精灵，暂时无法兑换这个奖励。</p>';
+      }
+      html += '</section>';
+    }
+
+    if (needsGod) {
+      html += '<section class="gg-exchange-pick">' +
+        '<div class="gg-exchange-pick-head"><h3>选择紫色星神</h3><span>自选 Lv.' + godLevel + ' 星神 ×1 · 14 种任选</span></div>' +
+        '<div class="gg-choice-grid is-god">' + AQ.STAR_GODS.map(god => {
+          const selected = chosenGod === god.id;
+          return '<button type="button" class="gg-choice' + (selected ? ' is-selected' : '') + '" data-action="gacha-pick-god" data-god="' + god.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+            '<img src="assets/star-gods/' + god.id + '.png" alt="">' +
+            '<b>' + esc(god.name) + '</b>' +
+            '<small>Lv.' + godLevel + ' · ' + esc(starGodEffectText(god, godLevel)) + '</small>' +
+          '</button>';
+        }).join('') + '</div>' +
+      '</section>';
+    }
+
+    let label = '确认兑换';
+    if (!enough) label = '星愿徽章不足，还差 ' + fmt(remain) + ' 枚';
+    else if (needsPet && !petList.length) label = '暂无可选精灵';
+    else if (needsPet && !chosenPet) label = '请选择精灵';
+    else if (needsGod && !chosenGod) label = '请选择星神';
+
+    html += '<div class="gg-exchange-confirm">' +
+      '<div class="gg-exchange-wallet">我的星愿徽章 <b>' + fmt(gs.badges) + '</b></div>' +
+      '<button type="button" class="btn btn-ghost" data-action="close-modal">取消</button>' +
+      '<button type="button" class="btn btn-primary" data-action="confirm-gacha-exchange"' + (canConfirm ? '' : ' disabled') + '>' + esc(label) + '</button>' +
+    '</div>' +
+    '<div class="gg-exchange-tip">兑换会立即扣除 ' + fmt(def.cost) + ' 枚星愿徽章；兑换不是保底，累计扭蛋次数不会清零。' +
+      (needsPet ? ' 已选精灵：' + (chosenPet ? esc(AQ.PETS[chosenPet].name) : '未选择') : '') +
+      (needsGod ? ' · 已选星神：' + (chosenGod ? esc(AQ.STAR_GOD_BY_ID[chosenGod].name) + ' Lv.' + godLevel : '未选择') : '') +
+    '</div>' +
+    '</div>';
+    return html;
+  }
+
+
   // ---------------------------------------------------------------------------
-  // 每日签到：卡通签到板、顶栏入口与领取
+  // 星愿扭蛋屋：主页面、奖池弹窗、抽卡结果、兑换与扭蛋动画
   // ---------------------------------------------------------------------------
+  const GACHA_POTION_META = {
+    learningPotion: { glyph: '学', hint: '学习力上限 +30' },
+    peerlessPotion: { glyph: '瞩', hint: '八项天赋低于 72 的抬到 72' },
+    kingPotion: { glyph: '王', hint: '八项天赋全部抬到 100' }
+  };
+  let pendingGachaRun = null;
+  let gachaAnimTimer = null;
+
+  function gachaRateText(weight, digits) {
+    return (weight / 100).toFixed(digits == null ? 2 : digits) + '%';
+  }
+
+  function gachaRateShort(weight) {
+    return String(Number((weight / 100).toFixed(2))) + '%';
+  }
+
+  function gachaPoolDisplayName(entry) {
+    const n = Math.max(1, Number(entry.count) || 1);
+    return entry.name + (n > 1 ? ' ×' + fmt(n) : '');
+  }
+
+  function gachaGroupWeight(groupId) {
+    return AQ.GACHA_POOL.reduce((sum, entry) => sum + (entry.group === groupId ? entry.weight : 0), 0);
+  }
+
+  function gachaGroupLabel(groupId) {
+    const g = AQ.GACHA_GROUPS.find(item => item.id === groupId);
+    return g ? g.name : groupId;
+  }
+
+  function gachaJoinedWithBreak(parts, breakAt) {
+    if (!breakAt || breakAt >= parts.length) return parts.join(' · ');
+    return parts.slice(0, breakAt).join(' · ') + '<br>' + parts.slice(breakAt).join(' · ');
+  }
+
+  function gachaDuplicateRuleText() {
+    return AQ.RARITY_ORDER.map(k => AQ.RARITY_INFO[k].label + ' +' + AQ.GACHA_DUPLICATE_BADGES[k]).join(' · ') + ' 星愿徽章';
+  }
+
+  function gachaExchangeDescription(def) {
+    if (def.kind === 'grand') return '自选史诗精灵 ×1 + 自选 Lv.3 紫色星神 ×1';
+    if (def.kind === 'pet') return '自选稀有精灵 ×1';
+    if (def.kind === 'starGod') return '自选紫色星神 Lv.1 ×1';
+    if (def.kind === 'essence') {
+      const essence = AQ.STAR_ESSENCE_BY_ID[def.essenceId];
+      return (essence ? essence.name : '星元') + ' ×' + def.count;
+    }
+    return def.name;
+  }
+
+  function gachaPoolSummaryHtml() {
+    const petEntries = AQ.GACHA_POOL.filter(e => e.group === 'pet');
+    const essenceEntries = AQ.GACHA_POOL.filter(e => e.group === 'essence');
+    const coinEntries = AQ.GACHA_POOL.filter(e => e.group === 'coins');
+    const itemEntries = AQ.GACHA_POOL.filter(e => e.group === 'item');
+    const epicIds = AQ.PET_ORDER.filter(id => AQ.rarityOf(id) === 'epic').slice(0, 3);
+    const itemExpWeight = itemEntries.filter(e => e.kind === 'expFruit').reduce((s, e) => s + e.weight, 0);
+    const itemLearningWeight = itemEntries.filter(e => e.potionId === 'learningPotion').reduce((s, e) => s + e.weight, 0);
+    const itemTalentWeight = itemEntries.filter(e => e.potionId && e.potionId !== 'learningPotion').reduce((s, e) => s + e.weight, 0);
+    const cards = [
+      {
+        id: 'pet', label: '宠物', weight: gachaGroupWeight('pet'),
+        icons: epicIds.map(id => '<img src="' + esc(AQ.petArt(id, true)) + '" alt="">').join(''),
+        desc: petEntries.map(e => (AQ.RARITY_INFO[e.rarity] ? AQ.RARITY_INFO[e.rarity].label : e.rarity) + ' ' + gachaRateText(e.weight)).join(' · ') + '<br>共 ' + fmt(AQ.PET_ORDER.length) + ' 只'
+      },
+      {
+        id: 'god', label: '紫色星神', weight: gachaGroupWeight('starGod'),
+        icons: AQ.STAR_GODS.slice(0, 3).map(g => '<img src="assets/star-gods/' + g.id + '.png" alt="">').join(''),
+        desc: AQ.STAR_GODS.length + ' 种紫色星神均分<br>每份为 Lv.1 独立实例'
+      },
+      {
+        id: 'essence', label: '星元', weight: gachaGroupWeight('essence'),
+        icons: essenceEntries.map(e => '<img src="assets/star-gods/essence-' + e.essenceId + '.png" alt="">').join(''),
+        desc: gachaJoinedWithBreak(essenceEntries.map(e => gachaPoolDisplayName(e) + ' ' + gachaRateShort(e.weight)), 2)
+      },
+      {
+        id: 'coins', label: '金币', weight: gachaGroupWeight('coins'),
+        icons: '<span class="gg-pool-chip">金</span><span class="gg-pool-chip">金</span><span class="gg-pool-chip">金</span>',
+        desc: gachaJoinedWithBreak(coinEntries.map(e => '×' + fmt(e.count) + ' ' + gachaRateShort(e.weight)), 2)
+      },
+      {
+        id: 'item', label: '养成道具', weight: gachaGroupWeight('item'),
+        icons: '<span class="gg-pool-chip is-item">果</span><span class="gg-pool-chip is-item">药</span><span class="gg-pool-chip is-item">天</span>',
+        desc: '经验果 ' + gachaRateShort(itemExpWeight) + ' · 学习力药水 ' + gachaRateShort(itemLearningWeight) + '<br>天赋药水 ' + gachaRateShort(itemTalentWeight)
+      }
+    ];
+    return cards.map(card => '<article class="gg-pool-card is-' + card.id + '">' +
+      '<div class="gg-pool-top"><span class="gg-pool-name">' + card.label + '</span><span class="gg-pool-rate">' + gachaRateText(card.weight) + '</span></div>' +
+      '<div class="gg-pool-ico">' + card.icons + '</div>' +
+      '<div class="gg-pool-desc">' + card.desc + '</div>' +
+    '</article>').join('');
+  }
+
+  function renderGacha() {
+    const gs = AQ.gachaStatus(state);
+    const grand = AQ.GACHA_EXCHANGE_BY_ID.grand;
+    const badges = gs.badges;
+    const remain = Math.max(0, grand.cost - badges);
+    const progress = Math.max(0, Math.min(100, badges / grand.cost * 100));
+    const singleCost = AQ.GACHA_SINGLE_COST;
+    const tenCost = AQ.GACHA_TEN_COST;
+    const tenSave = singleCost * 10 - tenCost;
+    const epicIds = AQ.PET_ORDER.filter(id => AQ.rarityOf(id) === 'epic');
+    const rareIds = AQ.PET_ORDER.filter(id => AQ.rarityOf(id) === 'rare');
+    const petHeroId = AQ.PETS.nuoya ? 'nuoya' : (epicIds[0] || AQ.PET_ORDER[0]);
+    const godHero = AQ.STAR_GOD_BY_ID.warsaint ? 'warsaint' : AQ.STAR_GODS[0].id;
+    const smallExchange = AQ.GACHA_EXCHANGE.filter(def => def.id !== 'grand');
+    let html = pageHead('WISH GACHA / 星愿扭蛋', '星愿扭蛋屋', '少量金币扭一次 · 宠物、星神、星元与金币都能扭到',
+      '<div class="gg-head-tools"><button type="button" class="btn btn-primary" data-action="open-gacha-pool">奖池与概率</button></div>');
+
+    html += '<section class="gg-hero" aria-label="星愿扭蛋">' +
+      '<div class="gg-hero-copy">' +
+        '<span class="eyebrow small">WISH GACHA · 金币扭蛋</span>' +
+        '<h3>星愿扭蛋</h3>' +
+        '<p>' + fmt(singleCost) + ' 金币扭 1 次，<b>' + fmt(tenCost) + ' 金币扭 10 次</b>（9 折）。<br>每抽独立概率，<b>不设保底</b>；每次扭蛋获得 1 枚星愿徽章。</p>' +
+        '<div class="gg-draw-actions">' +
+          '<button type="button" class="btn btn-primary gg-draw-btn" data-action="gacha-draw" data-count="1"' + (state.coins >= singleCost ? '' : ' disabled') + '><span>扭蛋 1 次</span><small>' + fmt(singleCost) + ' 金币</small></button>' +
+          '<button type="button" class="btn gg-draw-btn gg-ten-btn" data-action="gacha-draw" data-count="10"' + (state.coins >= tenCost ? '' : ' disabled') + '><span>扭蛋 10 次</span><small>' + fmt(tenCost) + ' 金币 · 省 ' + fmt(tenSave) + '</small></button>' +
+        '</div>' +
+        '<span class="gg-hero-note">无保底 · 无概率递增 · 十连 = 10 次单抽</span>' +
+      '</div>' +
+      '<div class="gg-hero-art" aria-hidden="true">' +
+        '<span class="gg-float-one">✦</span><span class="gg-float-two">✦</span>' +
+        '<div class="gg-machine"><div class="gg-machine-dome"></div><div class="gg-machine-base"></div><div class="gg-machine-shadow"></div></div>' +
+      '</div>' +
+      '<div class="gg-wallet">' +
+        '<div class="gg-wallet-label">我的金币</div><div class="gg-wallet-value">' + fmt(state.coins) + '</div>' +
+        '<div class="gg-wallet-divider"></div>' +
+        '<div class="gg-wallet-label">星愿徽章</div><div class="gg-wallet-value gg-wallet-badge">' + fmt(badges) + '</div>' +
+      '</div>' +
+    '</section>';
+
+    html += '<section class="gg-milestone" aria-label="星愿徽章进度">' +
+      '<div class="gg-ms-id"><span class="gg-badge-icon">✦</span><div><b>星愿徽章</b><small>每扭 1 次 +1 枚</small></div></div>' +
+      '<div class="gg-ms-mid">' +
+        '<div class="gg-track"><div class="gg-track-fill" style="width:' + progress.toFixed(1) + '%"></div><i class="gg-track-mark is-60"></i><i class="gg-track-mark is-120"></i></div>' +
+        '<div class="gg-track-labels"><span>' + (remain > 0 ? '距离星愿大奖还差 <b>' + fmt(remain) + ' 枚</b>' : '星愿徽章已攒够，可兑换星愿大奖') + '</span><span>已累计扭蛋 <b>' + fmt(gs.pulls) + '</b> 次 · 进度 ' + fmt(badges) + ' / ' + fmt(grand.cost) + '</span></div>' +
+      '</div>' +
+      '<div class="gg-ms-end"><strong>' + fmt(grand.cost) + '</strong><span>兑换大奖所需</span></div>' +
+    '</section>';
+
+    html += '<section class="gg-section">' +
+      '<div class="gg-sec-head"><div><span class="eyebrow">POOL / 奖池速览</span><h3>可能扭到的奖励</h3></div>' +
+      '<div class="gg-sec-tools"><span class="gg-sec-note">每抽独立概率 · 无保底</span><button type="button" class="btn btn-ghost btn-small" data-action="open-gacha-pool">查看完整奖池与概率</button></div></div>' +
+      '<div class="gg-pool-grid">' + gachaPoolSummaryHtml() + '</div>' +
+    '</section>';
+
+    const grandAfford = badges >= grand.cost;
+    const grandPetArt = AQ.petArt(petHeroId, true) || AQ.petArt(petHeroId, false);
+    html += '<section class="gg-section">' +
+      '<div class="gg-sec-head"><div><span class="eyebrow">EXCHANGE / 星愿兑换所</span><h3>用星愿徽章换想要的奖励</h3></div>' +
+      '<span class="gg-sec-note">徽章兑换会扣除对应数量 · 常驻开放，不重置</span></div>' +
+      '<div class="gg-exchange-grid">' +
+        '<article class="gg-ex-card is-grand">' +
+          '<div class="gg-ex-copy">' +
+            '<div class="gg-ex-grand-name">' + esc(grand.name) + ' <span class="gg-tag">GRAND PRIZE</span></div>' +
+            '<p class="gg-ex-grand-desc"><b>自选史诗精灵 ×1</b><br><b>+ 自选 Lv.3 紫色星神 ×1</b><br>史诗 ' + fmt(epicIds.length) + ' 选 1 · 星神 ' + fmt(AQ.STAR_GODS.length) + ' 选 1</p>' +
+            '<div class="gg-ex-grand-foot">' +
+              '<span class="gg-ex-grand-price">' + fmt(grand.cost) + ' <small>星愿徽章</small></span>' +
+              '<button type="button" class="gg-ex-grand-btn" data-action="open-gacha-exchange" data-exchange="grand">' + (grandAfford ? '兑换' : '还差 ' + fmt(remain) + ' 枚') + '</button>' +
+              '<small class="gg-ex-limit">每 ' + fmt(grand.cost) + ' 枚可兑换一次</small>' +
+            '</div>' +
+          '</div>' +
+          '<div class="gg-ex-art">' +
+            '<img src="' + esc(grandPetArt) + '" alt="">' +
+            '<img class="gg-god-art" src="assets/star-gods/' + godHero + '.png" alt="">' +
+            '<span class="gg-art-plus">+</span>' +
+          '</div>' +
+        '</article>' +
+        smallExchange.map(def => {
+          const afford = badges >= def.cost;
+          let desc = '';
+          if (def.id === 'rare-pet') desc = '自选稀有精灵 ×1<br>' + rareIds.length + ' 只稀有精灵任选（未拥有）';
+          else if (def.id === 'star-god') desc = '自选紫色星神 Lv.1 ×1<br>' + AQ.STAR_GODS.length + ' 种星神任选';
+          else if (def.kind === 'essence') {
+            const essence = AQ.STAR_ESSENCE_BY_ID[def.essenceId];
+            desc = (essence ? essence.name : '星元') + ' ×' + def.count + '<br>使用后各 +' + fmt(essence.exp) + ' 星神经验';
+          }
+          return '<article class="gg-ex-card">' +
+            '<div class="gg-ex-top"><span class="gg-ex-name">' + esc(def.name) + '</span><span class="gg-ex-price">' + fmt(def.cost) + ' <small>徽章</small></span></div>' +
+            '<div class="gg-ex-desc">' + desc + '</div>' +
+            '<div><button type="button" class="gg-ex-btn' + (afford ? '' : ' is-locked') + '" data-action="open-gacha-exchange" data-exchange="' + esc(def.id) + '">' + (afford ? '兑换' : '还差 ' + fmt(def.cost - badges) + ' 枚') + '</button></div>' +
+          '</article>';
+        }).join('') +
+      '</div>' +
+      '<div class="gg-ex-foot-note"><span>※ 「未拥有」的自选宠物才能兑换；兑换后宠物直接加入队伍。</span><span>重复宠物自动转化：' + gachaDuplicateRuleText() + '</span></div>' +
+    '</section>';
+    return html;
+  }
+
 
   function signInRewardItems(reward) {
     const items = [];
@@ -1268,7 +1695,7 @@
       document.body.classList.remove('modal-open');
       return;
     }
-    let size = 'modal-md', kicker = '', title = '', body = '', footer = '', headInline = '';
+    let size = 'modal-md', kicker = '', title = '', body = '', footer = '', headInline = '', extraClass = '';
     if (ui.modal.type === 'starter') {
       size = 'modal-lg';
       kicker = 'NEW JOURNEY';
@@ -1341,6 +1768,25 @@
       kicker = 'STAR GOD HUNT';
       title = '猎取结果 · 获得奖励';
       body = starDrawResultContent(ui.modal.results);
+    } else if (ui.modal.type === 'gacha-pool') {
+      size = 'modal-xl';
+      extraClass = 'gg-pool-modal';
+      kicker = 'POOL & RATES / 奖池与概率';
+      title = '星愿扭蛋 · 奖池与概率';
+      body = gachaPoolModalContent();
+    } else if (ui.modal.type === 'gacha-result') {
+      size = (ui.modal.count === 10) ? 'modal-xl' : 'modal-md';
+      extraClass = 'gg-result-modal';
+      kicker = 'WISH GACHA RESULT / 扭蛋结果';
+      title = '星愿扭蛋 · ' + (ui.modal.count === 10 ? '十连结果' : '扭蛋结果');
+      body = gachaResultContent(ui.modal);
+    } else if (ui.modal.type === 'gacha-exchange') {
+      size = 'modal-xl';
+      extraClass = 'gg-exchange-modal';
+      kicker = 'WISH EXCHANGE / 星愿兑换所';
+      const gachaDef = AQ.GACHA_EXCHANGE_BY_ID[ui.modal.exchangeId];
+      title = (gachaDef ? gachaDef.name : '兑换') + ' · 兑换';
+      body = gachaExchangeModalContent(ui.modal);
     } else if (ui.modal.type === 'menu') {
       size = 'modal-md';
       kicker = 'SAVE / MENU';
@@ -1363,7 +1809,7 @@
       : '<button type="button" class="modal-close" data-action="close-modal" aria-label="关闭弹窗">×</button>';
     root.innerHTML =
       '<div class="modal-overlay">' +
-        '<section class="modal ' + size + (footer ? ' prep-modal' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<section class="modal ' + size + (extraClass ? ' ' + extraClass : '') + (footer ? ' prep-modal' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
           '<div class="modal-head"><div><div class="modal-kicker">' + kicker + '</div><div class="modal-title-line"><h2>' + esc(title) + '</h2>' + headInline + '</div></div>' +
           closeBtn + '</div>' +
           '<div class="modal-scroll' + (footer ? ' prep-scroll' : '') + '">' + body + '</div>' + footer +
@@ -3222,6 +3668,7 @@
   function switchTab(tab) {
     if (!TABS.some(t => t.key === tab)) tab = 'adventure';
     if (battle && battle.playing) return;
+    if (pendingGachaRun) return;
     const returningToAdventure = tab === 'adventure' && ui.tab !== 'adventure';
     ui.tab = tab;
     if (returningToAdventure) ui.chapter = defaultChapterId();
@@ -3573,6 +4020,89 @@
     sfx('upgrade');
   }
 
+  function gachaAnimDuration(run) {
+    return run && run.count === 10 ? 2700 : 2200;
+  }
+
+  function startGachaAnimation(run) {
+    pendingGachaRun = run;
+    let root = $('#gacha-animation-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'gacha-animation-root';
+      document.body.appendChild(root);
+    }
+    const count = run.count || 1;
+    let sparkles = '';
+    for (let i = 0; i < 12; i++) sparkles += '<i style="--gg-s:' + i + '"></i>';
+    root.innerHTML = '<div class="gg-anim-overlay" role="dialog" aria-modal="true" aria-label="星愿扭蛋动画">' +
+      '<div class="gg-anim-stage">' +
+        '<div class="gg-anim-rays" aria-hidden="true"></div>' +
+        '<div class="gg-anim-sparkles" aria-hidden="true">' + sparkles + '</div>' +
+        '<div class="gg-anim-kicker">WISH GACHA</div>' +
+        '<div class="gg-anim-title">' + (count === 10 ? '十连星愿' : '星愿扭蛋') + '</div>' +
+        '<div class="gg-anim-machine" aria-hidden="true">' +
+          '<div class="gg-anim-halo"></div>' +
+          '<div class="gg-anim-dome"><span>✦</span><i class="gg-anim-ball b1"></i><i class="gg-anim-ball b2"></i><i class="gg-anim-ball b3"></i></div>' +
+          '<div class="gg-anim-base"><b>★</b></div>' +
+          '<div class="gg-anim-shadow"></div>' +
+        '</div>' +
+        '<div class="gg-anim-tip">' + (count === 10 ? '十颗星愿正在降临…' : '星愿正在回应…') + '</div>' +
+        '<div class="gg-anim-count" aria-hidden="true">× ' + count + '</div>' +
+        '<button type="button" class="gg-anim-skip" data-action="gacha-anim-skip">跳过动画</button>' +
+      '</div>' +
+    '</div>';
+    document.body.classList.add('modal-open');
+    if (gachaAnimTimer) window.clearTimeout(gachaAnimTimer);
+    gachaAnimTimer = window.setTimeout(function () {
+      gachaAnimTimer = null;
+      finishGachaAnimation();
+    }, gachaAnimDuration(run));
+    sfx('coin');
+  }
+
+  function finishGachaAnimation() {
+    if (!pendingGachaRun) return;
+    const run = pendingGachaRun;
+    pendingGachaRun = null;
+    if (gachaAnimTimer) { window.clearTimeout(gachaAnimTimer); gachaAnimTimer = null; }
+    const root = $('#gacha-animation-root');
+    if (root) root.innerHTML = '';
+    ui.modal = Object.assign({ type: 'gacha-result' }, run);
+    renderModal();
+    sfx('upgrade');
+  }
+
+  function handleGachaDraw(count) {
+    if (!state || pendingGachaRun) return;
+    count = count === 10 ? 10 : 1;
+    const cost = AQ.gachaCost(count);
+    if ((Number(state.coins) || 0) < cost) {
+      toast('金币不足，扭蛋需要 ' + fmt(cost) + ' 金币。', 'warn');
+      return;
+    }
+    if (ui.modal) { ui.modal = null; renderModal(); }
+    const res = AQ.gachaDraw(state, count);
+    if (!res.ok) { toast(res.message || '扭蛋失败。', 'warn'); return; }
+    afterGameChange();
+    startGachaAnimation(res);
+  }
+
+  function handleConfirmGachaExchange() {
+    const m = ui.modal;
+    if (!m || m.type !== 'gacha-exchange') return;
+    const res = AQ.gachaExchange(state, m.exchangeId, { petId: m.petId, godId: m.godId });
+    if (!res.ok) { toast(res.message || '兑换失败。', 'warn'); return; }
+    ui.modal = null;
+    renderModal();
+    afterGameChange();
+    sfx('upgrade');
+    const parts = [];
+    if (res.pet) parts.push(res.pet.name + ' Lv.' + res.pet.level + ' 已加入队伍');
+    if (res.starGod) parts.push(res.starGod.name + ' Lv.' + res.starGod.level + ' 已收入星神馆');
+    if (res.essence) parts.push(res.essence.name + ' ×' + res.essence.count + ' 已入账');
+    toast('兑换成功：' + (parts.length ? parts.join('、') : res.name) + '。', 'success');
+  }
   function handleUseStarEssence(petId, slot, essenceId) {
     const pet = state.pets[petId];
     const item = pet && pet.starGods && pet.starGods[slot];
@@ -3863,6 +4393,44 @@
       case 'draw-star-god':
         handleDrawStarGod(Number(ds.count));
         break;
+      case 'open-gacha-pool':
+        if (state) {
+          ui.modal = { type: 'gacha-pool' };
+          renderModal();
+          sfx('click');
+        }
+        break;
+      case 'gacha-draw':
+        handleGachaDraw(Number(ds.count));
+        break;
+      case 'gacha-anim-skip':
+        finishGachaAnimation();
+        sfx('click');
+        break;
+      case 'open-gacha-exchange':
+        if (state && AQ.GACHA_EXCHANGE_BY_ID[ds.exchange]) {
+          ui.modal = { type: 'gacha-exchange', exchangeId: ds.exchange, petId: '', godId: '' };
+          renderModal();
+          sfx('click');
+        }
+        break;
+      case 'gacha-pick-pet':
+        if (ui.modal && ui.modal.type === 'gacha-exchange') {
+          ui.modal.petId = ds.pet || '';
+          rerenderModalKeepScroll();
+          sfx('click');
+        }
+        break;
+      case 'gacha-pick-god':
+        if (ui.modal && ui.modal.type === 'gacha-exchange') {
+          ui.modal.godId = ds.god || '';
+          rerenderModalKeepScroll();
+          sfx('click');
+        }
+        break;
+      case 'confirm-gacha-exchange':
+        handleConfirmGachaExchange();
+        break;
       case 'use-star-essence':
         handleUseStarEssence(ds.pet, Number(ds.slot), ds.essence);
         break;
@@ -4046,6 +4614,7 @@
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
     if (growthPopup) { closeGrowthPopup(); return; }
+    if (pendingGachaRun) { finishGachaAnimation(); return; }
     if (ui.modal) closeModal();
   });
 

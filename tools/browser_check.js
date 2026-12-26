@@ -212,9 +212,36 @@ async function main() {
   if (game0.starterId !== 'kula' || !game0.pets.kula) throw new Error('新游戏没有创建成功');
   console.log('new game ok, coins=' + game0.coins);
   const mainTabs = await evaluate('Array.from(document.querySelectorAll(".tab-btn")).map(b=>({key:b.dataset.tab,label:b.querySelector(".tab-label").textContent}))');
-  if (mainTabs.length !== 4 || mainTabs.some(t => t.key === 'spirits') || !mainTabs.some(t => t.key === 'shop' && t.label === '精灵驿站')) {
+  if (mainTabs.length !== 5 || mainTabs.some(t => t.key === 'spirits') || !mainTabs.some(t => t.key === 'shop' && t.label === '精灵驿站') || !mainTabs.some(t => t.key === 'gacha' && t.label === '扭蛋屋')) {
     throw new Error('主标签没有合并为「精灵驿站」: ' + JSON.stringify(mainTabs));
   }
+
+  await click('.tab-btn[data-tab="gacha"]');
+  await waitFor('.gg-hero');
+  const gachaSmoke = await evaluate(`(() => ({
+    poolCards: document.querySelectorAll('.gg-pool-card').length,
+    exchangeCards: document.querySelectorAll('.gg-ex-card').length,
+    drawButtons: document.querySelectorAll('[data-action="gacha-draw"]').length,
+    hasPityWord: /保底/.test(document.querySelector('.gg-hero').innerText.replace(/不设保底|无保底/g, '')),
+    overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+  }))()`);
+  if (gachaSmoke.poolCards !== 5 || gachaSmoke.exchangeCards !== 4 || gachaSmoke.drawButtons !== 2 || gachaSmoke.hasPityWord || gachaSmoke.overflow) {
+    throw new Error('扭蛋屋主界面不完整: ' + JSON.stringify(gachaSmoke));
+  }
+  await click('#view [data-action="open-gacha-pool"]');
+  await waitFor('.gg-pool-content');
+  const gachaPoolSmoke = await evaluate(`(() => ({
+    text: document.querySelector('.gg-pool-content').innerText,
+    rows: document.querySelectorAll('.gg-prob tbody tr').length,
+    rowsInView: document.querySelector('.modal-scroll').scrollHeight <= document.querySelector('.modal-scroll').clientHeight + 1
+  }))()`);
+  if (gachaPoolSmoke.rows !== 16 || !gachaPoolSmoke.text.includes('100.00%') || !gachaPoolSmoke.text.includes('无保底') || !gachaPoolSmoke.text.includes('兑换不是保底')) {
+    throw new Error('扭蛋奖池与概率弹窗不完整: ' + JSON.stringify(gachaPoolSmoke).slice(0, 500));
+  }
+  await click('#modal-root [data-action="close-modal"]');
+  await waitGone('#modal-root .gg-pool-content');
+  await click('.tab-btn[data-tab="adventure"]');
+  await waitFor('.stage-card');
 
   // 冒险页只展示一个章节的关卡；章节书签与地图旗标都能切换章节，主题色随章节变化。
   const initialAdventure = await evaluate(`(()=>{

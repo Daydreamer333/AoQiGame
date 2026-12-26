@@ -171,6 +171,48 @@
     { kind: 'essence', essenceId: 'invincible', rate: 0.05, label: '无敌星元' }
   ];
 
+  // 星愿扭蛋屋：单抽/十连金币、星愿徽章与兑换所。无保底、无概率递增。
+  // GACHA_POOL 是扭蛋概率的唯一数据源：weight 合计 10000 = 100%，每抽独立结算。
+  const GACHA_SINGLE_COST = 50;
+  const GACHA_TEN_COST = 450;
+  const GACHA_BADGES_PER_PULL = 1;
+  const GACHA_GRAND_COST = 120;
+  const GACHA_POOL = [
+    { id: 'pet_epic', group: 'pet', kind: 'pet', rarity: 'epic', weight: 10, count: 1, name: '史诗宠物' },
+    { id: 'pet_rare', group: 'pet', kind: 'pet', rarity: 'rare', weight: 40, count: 1, name: '稀有宠物' },
+    { id: 'pet_common', group: 'pet', kind: 'pet', rarity: 'common', weight: 100, count: 1, name: '常见宠物' },
+    { id: 'star_god', group: 'starGod', kind: 'starGod', weight: 450, count: 1, name: '紫色星神' },
+    { id: 'essence_small', group: 'essence', kind: 'essence', essenceId: 'small', weight: 1400, count: 2, name: '小星元' },
+    { id: 'essence_big', group: 'essence', kind: 'essence', essenceId: 'big', weight: 500, count: 1, name: '大星元' },
+    { id: 'essence_invincible', group: 'essence', kind: 'essence', essenceId: 'invincible', weight: 100, count: 1, name: '无敌星元' },
+    { id: 'fruit_small', group: 'item', kind: 'expFruit', fruitId: 'small', weight: 1600, count: 3, name: '小经验果' },
+    { id: 'fruit_big', group: 'item', kind: 'expFruit', fruitId: 'big', weight: 800, count: 1, name: '大经验果' },
+    { id: 'potion_learning', group: 'item', kind: 'potion', potionId: 'learningPotion', weight: 400, count: 1, name: '学习力药水' },
+    { id: 'potion_peerless', group: 'item', kind: 'potion', potionId: 'peerlessPotion', weight: 180, count: 1, name: '万众瞩目药' },
+    { id: 'potion_king', group: 'item', kind: 'potion', potionId: 'kingPotion', weight: 20, count: 1, name: '王者无敌药' },
+    { id: 'coin_30', group: 'coins', kind: 'coins', weight: 2200, count: 30, name: '金币' },
+    { id: 'coin_58', group: 'coins', kind: 'coins', weight: 1400, count: 58, name: '金币' },
+    { id: 'coin_88', group: 'coins', kind: 'coins', weight: 600, count: 88, name: '金币' },
+    { id: 'coin_188', group: 'coins', kind: 'coins', weight: 200, count: 188, name: '金币' }
+  ];
+  const GACHA_POOL_TOTAL_WEIGHT = GACHA_POOL.reduce((sum, entry) => sum + entry.weight, 0);
+  const GACHA_GROUPS = [
+    { id: 'pet', name: '宠物' },
+    { id: 'starGod', name: '紫色星神' },
+    { id: 'essence', name: '星元' },
+    { id: 'item', name: '养成道具' },
+    { id: 'coins', name: '金币' }
+  ];
+  const GACHA_DUPLICATE_BADGES = { common: 2, rare: 5, epic: 15 };
+  const GACHA_EXCHANGE = [
+    { id: 'grand', name: '星愿大奖', cost: GACHA_GRAND_COST, kind: 'grand', petRarity: 'epic', godLevel: 3 },
+    { id: 'rare-pet', name: '稀有伙伴自选', cost: 60, kind: 'pet', petRarity: 'rare' },
+    { id: 'star-god', name: '紫色星神自选', cost: 40, kind: 'starGod', godLevel: 1 },
+    { id: 'essence-big', name: '星元补给', cost: 20, kind: 'essence', essenceId: 'big', count: 2 }
+  ];
+  const GACHA_EXCHANGE_BY_ID = {};
+  GACHA_EXCHANGE.forEach(entry => { GACHA_EXCHANGE_BY_ID[entry.id] = entry; });
+
   // 1:1 采用 2014-03《奥奇传说紫色星神大全》截图中的 14 种紫色星神。
   // 统一最高 3 级；Lv.3 达到原版满级效果，Lv.1 / Lv.2 按满级值线性分配（整数四舍五入）。
   const STAR_GODS = [
@@ -2443,6 +2485,7 @@
       starGods: [],
       starEssence: emptyStarEssence(),
       dailySignIn: { lastDate: '', streak: 0 },
+      gacha: { badges: 0, pulls: 0 },
       pets: {},
       lineup: { formation: 'block', placements: {} },
       cleared: [],
@@ -3011,6 +3054,161 @@
     return { ok: true, cost, results };
   }
 
+  // 星愿扭蛋：一次/十连都按同一张 GACHA_POOL 权重表逐抽独立结算。
+  function ensureGachaState(state) {
+    if (!state || typeof state !== 'object') return { badges: 0, pulls: 0 };
+    if (!state.gacha || typeof state.gacha !== 'object') state.gacha = {};
+    state.gacha.badges = Math.max(0, Math.floor(Number(state.gacha.badges) || 0));
+    state.gacha.pulls = Math.max(0, Math.floor(Number(state.gacha.pulls) || 0));
+    return state.gacha;
+  }
+
+  function gachaStatus(state) {
+    const g = ensureGachaState(state);
+    return { badges: g.badges, pulls: g.pulls };
+  }
+
+  function gachaCost(count) {
+    return count === 10 ? GACHA_TEN_COST : GACHA_SINGLE_COST;
+  }
+
+  function gachaPoolEntryForRoll(roll) {
+    let cursor = 0;
+    for (const entry of GACHA_POOL) {
+      cursor += entry.weight;
+      if (roll < cursor) return entry;
+    }
+    return GACHA_POOL[GACHA_POOL.length - 1];
+  }
+
+  function gachaPetsOfRarity(rarity) {
+    return PET_ORDER.filter(id => PETS[id] && rarityOf(id) === rarity);
+  }
+
+  // 兑换自选只列尚未拥有的精灵（宠物存档三种稀有度各只有一只）。
+  function gachaUnownedPetIds(state, rarity) {
+    const owned = state && state.pets ? state.pets : {};
+    return gachaPetsOfRarity(rarity).filter(id => !owned[id]);
+  }
+
+  function gachaDraw(state, count, rng) {
+    ensureGachaState(state);
+    count = count === 10 ? 10 : 1;
+    const cost = gachaCost(count);
+    if ((Number(state.coins) || 0) < cost) return { ok: false, message: '金币不足，扭蛋需要 ' + cost + ' 金币' };
+    const random = typeof rng === 'function' ? rng : Math.random;
+    const badgesBefore = state.gacha.badges;
+    const pullsBefore = state.gacha.pulls;
+    state.coins -= cost;
+    state.gacha.pulls += count;
+    state.gacha.badges += GACHA_BADGES_PER_PULL * count;
+    const results = [];
+    let duplicateBadges = 0;
+
+    for (let i = 0; i < count; i++) {
+      const entry = gachaPoolEntryForRoll(random() * GACHA_POOL_TOTAL_WEIGHT);
+      if (entry.kind === 'pet') {
+        const candidates = gachaPetsOfRarity(entry.rarity);
+        const petId = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))];
+        if (state.pets[petId]) {
+          const gain = GACHA_DUPLICATE_BADGES[entry.rarity] || 0;
+          state.gacha.badges += gain;
+          duplicateBadges += gain;
+          results.push({
+            kind: 'pet', poolId: entry.id, rarity: entry.rarity, petId,
+            name: petDisplayName(petId, !!state.pets[petId].evolved),
+            isNew: false, duplicate: true, badgeGain: gain
+          });
+        } else {
+          const level = shopPetLevel(state);
+          const evolved = level >= EVOLVE_LEVEL && !PETS[petId].noEvolution;
+          addPet(state, petId, level, { evolved, source: 'shop' });
+          results.push({
+            kind: 'pet', poolId: entry.id, rarity: entry.rarity, petId,
+            name: petDisplayName(petId, evolved), isNew: true, duplicate: false,
+            level, evolved
+          });
+        }
+      } else if (entry.kind === 'starGod') {
+        const god = STAR_GODS[Math.min(STAR_GODS.length - 1, Math.floor(random() * STAR_GODS.length))];
+        const wasOwned = starGodOwnedCount(state, god.id) > 0;
+        const copy = createStarGodCopy(state, god.id);
+        results.push({
+          kind: 'starGod', poolId: entry.id, id: god.id, uid: copy.uid, name: god.name,
+          level: copy.level, isNew: !wasOwned
+        });
+      } else if (entry.kind === 'essence') {
+        const essence = STAR_ESSENCE_BY_ID[entry.essenceId];
+        addStarEssence(state, entry.essenceId, entry.count);
+        results.push({
+          kind: 'essence', poolId: entry.id, essenceId: entry.essenceId, name: essence.name,
+          count: entry.count, exp: essence.exp * entry.count
+        });
+      } else if (entry.kind === 'expFruit') {
+        const fruit = EXP_FRUIT_BY_ID[entry.fruitId];
+        addExpFruit(state, entry.fruitId, entry.count);
+        results.push({
+          kind: 'expFruit', poolId: entry.id, fruitId: entry.fruitId, name: fruit.name,
+          count: entry.count, exp: fruit.exp * entry.count
+        });
+      } else if (entry.kind === 'potion') {
+        state[entry.potionId] = (Number(state[entry.potionId]) || 0) + entry.count;
+        results.push({
+          kind: 'potion', poolId: entry.id, potionId: entry.potionId, name: entry.name, count: entry.count
+        });
+      } else if (entry.kind === 'coins') {
+        state.coins += entry.count;
+        results.push({ kind: 'coins', poolId: entry.id, name: entry.name, amount: entry.count, count: entry.count });
+      }
+    }
+
+    return {
+      ok: true, count, cost, results,
+      badgesBefore, badgesAfter: state.gacha.badges,
+      pullsBefore, pullsAfter: state.gacha.pulls,
+      duplicateBadges
+    };
+  }
+
+  // 星愿兑换所：用徽章兑换，不是保底。自选宠物必须尚未拥有且在指定稀有度内。
+  function gachaExchange(state, exchangeId, choice) {
+    ensureGachaState(state);
+    const def = GACHA_EXCHANGE_BY_ID[exchangeId];
+    if (!def) return { ok: false, message: '兑换奖励不存在' };
+    if (state.gacha.badges < def.cost) {
+      return { ok: false, message: '星愿徽章不足，还差 ' + (def.cost - state.gacha.badges) + ' 枚' };
+    }
+    choice = choice || {};
+    const needsPet = def.kind === 'grand' || def.kind === 'pet';
+    const needsGod = def.kind === 'grand' || def.kind === 'starGod';
+    if (needsPet) {
+      if (!choice.petId) return { ok: false, message: '请选择要兑换的精灵' };
+      if (!PETS[choice.petId] || rarityOf(choice.petId) !== def.petRarity) return { ok: false, message: '这只精灵不在可兑换范围内' };
+      if (state.pets[choice.petId]) return { ok: false, message: '已拥有这只精灵，请选择未拥有的精灵' };
+    }
+    if (needsGod && !STAR_GOD_BY_ID[choice.godId]) return { ok: false, message: '请选择要兑换的星神' };
+
+    state.gacha.badges -= def.cost;
+    const out = { ok: true, exchangeId, name: def.name, cost: def.cost, badgesAfter: state.gacha.badges };
+    if (needsPet) {
+      const level = shopPetLevel(state);
+      const evolved = level >= EVOLVE_LEVEL && !PETS[choice.petId].noEvolution;
+      addPet(state, choice.petId, level, { evolved, source: 'shop' });
+      out.pet = { petId: choice.petId, name: petDisplayName(choice.petId, evolved), level, evolved };
+    }
+    if (needsGod) {
+      const god = STAR_GOD_BY_ID[choice.godId];
+      const copy = createStarGodCopy(state, choice.godId, { level: def.godLevel || 1 });
+      out.starGod = { uid: copy.uid, id: choice.godId, name: god.name, level: copy.level };
+    }
+    if (def.kind === 'essence') {
+      addStarEssence(state, def.essenceId, def.count);
+      const essence = STAR_ESSENCE_BY_ID[def.essenceId];
+      out.essence = { essenceId: def.essenceId, name: essence.name, count: def.count, exp: essence.exp * def.count };
+    }
+    return out;
+  }
+
   // 消耗一份星元为指定星神实例增加经验；溢出经验保留到下一级，可连续升级。
   function useStarEssence(state, idOrUid, essenceId, count) {
     ensureStarGodState(state);
@@ -3489,6 +3687,7 @@
       if (!p.evolved && def && !def.noEvolution && p.level >= EVOLVE_LEVEL) p.evolved = true;
     });
     ensureDailySignInState(raw);
+    ensureGachaState(raw);
     return raw;
   }
 
@@ -3509,6 +3708,10 @@
     STAR_GOD_TEN_DRAW_COST, STAR_GODS, STAR_GOD_BY_ID, starGodValueAt, starGodBonuses, STAR_GOD_HUNT_TABLE,
     STAR_ESSENCES, STAR_ESSENCE_BY_ID, STAR_GOD_EXP_STEP, emptyStarEssence,
     SIGN_IN_REWARDS, signInDayKey, signInStatus, claimSignIn,
+    GACHA_SINGLE_COST, GACHA_TEN_COST, GACHA_BADGES_PER_PULL, GACHA_GRAND_COST,
+    GACHA_POOL, GACHA_POOL_TOTAL_WEIGHT, GACHA_GROUPS, GACHA_DUPLICATE_BADGES,
+    GACHA_EXCHANGE, GACHA_EXCHANGE_BY_ID, gachaCost, gachaStatus, gachaDraw,
+    gachaExchange, gachaUnownedPetIds, gachaPoolEntryForRoll,
     starEssenceOwned, addStarEssence, starGodExp, starGodExpNeeded, useStarEssence,
     starGodPowerBonus, STAR_GOD_POWER_PER_LEVEL, POWER_BASE_SCALE, LEARNING_POWER_SCALE,
     starGodOwnedCount, starGodLevel, starGodSpareCount,

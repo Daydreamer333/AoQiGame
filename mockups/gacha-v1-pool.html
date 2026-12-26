@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星愿扭蛋屋 · 示意稿 v1（奖池与概率）</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../styles-aoki.css">
+<link rel="stylesheet" href="../styles-classic.css">
+<link rel="stylesheet" href="../styles-station.css">
+<link rel="stylesheet" href="gacha-v1.css">
+</head>
+<body class="in-game gacha-mock gc-modal-scene">
+<div class="gc-scene-bg" aria-hidden="true"></div>
+<div class="gc-overlay">
+  <section class="gc-modal gc-pool-modal" role="dialog" aria-label="星愿扭蛋奖池与概率">
+    <header class="gc-modal-head">
+      <div><div class="gc-modal-kicker">POOL &amp; RATES / 奖池与概率</div><h2>星愿扭蛋 · 奖池与概率</h2></div>
+      <button class="gc-modal-close" aria-label="关闭">×</button>
+    </header>
+    <div class="gc-modal-body">
+      <div class="gc-modal-topline">
+        <div class="gc-rule-box"><b>每抽独立结算，无保底、无概率递增；十连等同 10 次单抽，概率完全相同。</b><br>每次扭蛋固定获得 1 枚星愿徽章（十连 +10）。徽章可在「星愿兑换所」兑换奖励，<b>兑换不是保底</b>。抽到已拥有的宠物时，自动转化为星愿徽章。</div>
+        <div class="gc-ledger">
+          <small>我的星愿徽章</small><b>38</b>
+          <span>还差 82 枚兑换「星愿大奖」</span>
+        </div>
+      </div>
+
+      <div class="gc-pool-columns">
+        <div class="gc-table-card">
+          <h4>宠物 · 星神 · 星元 <small>宠物 1.50% · 星神 4.50% · 星元 20.00%</small></h4>
+          <table class="gc-prob">
+            <thead><tr><th>奖励</th><th>概率</th></tr></thead>
+            <tbody>
+              <tr><td><b>史诗宠物</b> <span class="gc-sub">38 只均分 · 每只 0.0026%</span></td><td>0.10%</td></tr>
+              <tr><td><b>稀有宠物</b> <span class="gc-sub">27 只均分 · 每只 0.0148%</span></td><td>0.40%</td></tr>
+              <tr><td><b>常见宠物</b> <span class="gc-sub">15 只均分 · 每只 0.0667%</span></td><td>1.00%</td></tr>
+              <tr><td><b>紫色星神</b> <span class="gc-sub">14 种均分 · 每种 0.3214% · Lv.1</span></td><td>4.50%</td></tr>
+              <tr><td><b>小星元 ×2</b> <span class="gc-sub">星神经验 +200</span></td><td>14.00%</td></tr>
+              <tr><td><b>大星元 ×1</b> <span class="gc-sub">星神经验 +500</span></td><td>5.00%</td></tr>
+              <tr><td><b>无敌星元 ×1</b> <span class="gc-sub">星神经验 +1,500</span></td><td>1.00%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="gc-table-card">
+          <h4>养成道具 · 金币 <small>道具 30.00% · 金币 44.00%</small></h4>
+          <table class="gc-prob">
+            <thead><tr><th>奖励</th><th>概率</th></tr></thead>
+            <tbody>
+              <tr><td><b>小经验果 ×3</b> <span class="gc-sub">每颗 +3,000 经验</span></td><td>16.00%</td></tr>
+              <tr><td><b>大经验果 ×1</b> <span class="gc-sub">每颗 +15,000 经验</span></td><td>8.00%</td></tr>
+              <tr><td><b>学习力药水 ×1</b> <span class="gc-sub">学习力上限 +30</span></td><td>4.00%</td></tr>
+              <tr><td><b>万众瞩目药 ×1</b> <span class="gc-sub">八项天赋低于 72 的抬到 72</span></td><td>1.80%</td></tr>
+              <tr><td><b>王者无敌药 ×1</b> <span class="gc-sub">八项天赋全部抬到 100</span></td><td>0.20%</td></tr>
+              <tr><td><b>金币 ×30</b></td><td>22.00%</td></tr>
+              <tr><td><b>金币 ×58</b></td><td>14.00%</td></tr>
+              <tr><td><b>金币 ×88</b></td><td>6.00%</td></tr>
+              <tr><td><b>金币 ×188</b></td><td>2.00%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="gc-rate-total"><span>概率按类别汇总：宠物 1.50% + 紫色星神 4.50% + 星元 20.00% + 养成道具 30.00% + 金币 44.00%</span><b>合计 100.00%</b></div>
+      <p class="gc-note-line">宠物出现时，在该稀有度内等概率抽取；紫色星神在 14 种内等概率抽取。以上概率为四舍五入后的展示值，实际判定以同一份权重表为准（合计 100%）。<b>不存在保底、隐藏概率或“十连必出”</b>。</p>
+
+      <div class="gc-exchange-help" style="margin-top:9px;padding:7px 11px">
+        <h4>星愿兑换池</h4>
+        <div class="gc-xpool" style="flex:1">
+          <div class="gc-xpool-item is-grand"><span class="gc-xpool-cost">120 星愿徽章</span><span class="gc-xpool-name">星愿大奖</span><span class="gc-xpool-desc">自选史诗精灵 ×1 + 自选 Lv.3 紫色星神 ×1</span></div>
+          <div class="gc-xpool-item"><span class="gc-xpool-cost">60 星愿徽章</span><span class="gc-xpool-name">稀有伙伴自选</span><span class="gc-xpool-desc">未拥有的稀有精灵中自选 1 只</span></div>
+          <div class="gc-xpool-item"><span class="gc-xpool-cost">40 星愿徽章</span><span class="gc-xpool-name">紫色星神自选</span><span class="gc-xpool-desc">14 种紫色星神任选 · Lv.1</span></div>
+          <div class="gc-xpool-item"><span class="gc-xpool-cost">20 星愿徽章</span><span class="gc-xpool-name">星元补给</span><span class="gc-xpool-desc">大星元 ×2</span></div>
+        </div>
+      </div>
+      <div class="gc-pool-footnote">
+        <span>※ 兑换会扣除对应数量的徽章；累计扭蛋次数不会清零。兑换所常驻开放、不重置。</span>
+        <span>重复宠物转化：<b>常见 +2 · 稀有 +5 · 史诗 +15</b> 星愿徽章（另加每次扭蛋的 1 枚）</span>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
