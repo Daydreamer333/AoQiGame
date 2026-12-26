@@ -1912,6 +1912,7 @@
       const shieldLoss = Math.min(target.shield, amount);
       target.shield -= shieldLoss;
       let hpLoss = amount - shieldLoss;
+      const hpBeforeLethal = target.hp;
 
       // 10) 免死 / 复活
       let lethalSaved = false, revived = false;
@@ -1954,6 +1955,14 @@
         t: 'damage', sourceId: source.id, targetId: target.id, amount, hpLoss, shieldLoss,
         dodged: false, blocked, crit, lethalSaved, revived, kind, element: elementRelation
       });
+      // 战果统计：伤害/承伤按实际扣掉的护盾与生命计，多段伤害逐次记作一次命中。
+      const actualDamage = shieldLoss + Math.min(hpLoss, hpBeforeLethal);
+      if (source.side !== target.side && source.battleStats && target.battleStats && actualDamage > 0) {
+        source.battleStats.damageDealt += actualDamage;
+        if (actualDamage > source.battleStats.maxHit) source.battleStats.maxHit = actualDamage;
+        target.battleStats.damageTaken += actualDamage;
+        if (!target.alive) source.battleStats.kills += 1;
+      }
       if (lethalSaved) effects.push({ t: 'passive', unitId: target.id, text: '免死：保留 1 点生命' });
       if (revived) effects.push({ t: 'revive', targetId: target.id, hpAfter: target.hp, hpPct: reviveHpPct });
 
@@ -2162,6 +2171,7 @@
       const members = side === 'player' ? setup.player.members : setup.enemy.members;
       const units = members.map((m, i) => makeBattleUnit(side, (side === 'player' ? 'p' : 'e') + i, m));
       units.forEach(u => {
+        u.battleStats = { damageDealt: 0, damageTaken: 0, kills: 0, maxHit: 0 };
         if (!f.slots.includes(u.slot)) throw new Error('位置不合法');
         applyFormationBonus(u, f);
         const formPower = stats => {
@@ -2343,7 +2353,8 @@
     ['player', 'enemy'].forEach(side => {
       sides[side].units.forEach(u => finalUnits.push({
         id: u.id, side: u.side, petId: u.petId, slot: u.slot, name: u.name,
-        hp: u.hp, maxHp: u.maxHp, rage: u.rage, shield: u.shield, alive: u.alive
+        hp: u.hp, maxHp: u.maxHp, rage: u.rage, shield: u.shield, alive: u.alive,
+        battleStats: { ...u.battleStats }
       }));
     });
 
@@ -2359,6 +2370,38 @@
       endReason,
       finalUnits
     };
+  }
+
+  // 结算 MVP：综合贡献 = 有效伤害 + 有效承伤×0.35 + 击败×600 + 最高单次×0.25；
+  // 同分先比伤害，再按站位顺序。只从优胜方的我方单位中选出。
+  function battleMvp(sim) {
+    if (!sim || !Array.isArray(sim.finalUnits)) return null;
+    const initialById = {};
+    (sim.initialUnits || []).forEach(u => { initialById[u.id] = u; });
+    const nonNeg = n => Math.max(0, Number(n) || 0);
+    const rows = sim.finalUnits.filter(u => u.side === 'player').map(u => {
+      const raw = u.battleStats || {};
+      const stats = {
+        damageDealt: nonNeg(raw.damageDealt),
+        damageTaken: nonNeg(raw.damageTaken),
+        kills: nonNeg(raw.kills),
+        maxHit: nonNeg(raw.maxHit)
+      };
+      const init = initialById[u.id] || {};
+      return {
+        unitId: u.id, slot: u.slot, petId: u.petId, name: init.name || u.name || '',
+        evolved: !!init.evolved, level: init.level || 1, element: init.element || '',
+        stats,
+        score: stats.damageDealt + stats.damageTaken * 0.35 + stats.kills * 600 + stats.maxHit * 0.25
+      };
+    });
+    if (!rows.length) return null;
+    const totalDamage = rows.reduce((sum, row) => sum + row.stats.damageDealt, 0);
+    rows.sort((a, b) => b.score - a.score || b.stats.damageDealt - a.stats.damageDealt || a.slot - b.slot);
+    const mvp = rows[0];
+    mvp.totalDamage = totalDamage;
+    mvp.damageShare = totalDamage > 0 ? Math.round(mvp.stats.damageDealt / totalDamage * 100) : 0;
+    return mvp;
   }
 
   // ---------------------------------------------------------------------------
@@ -3479,7 +3522,7 @@
     formOf, petFormIndex, skillDef, skillOf, petArt, evolutionMultiplier,
     powerWithFormation, statsWithFormation, enemyPowerFor, recommendedPowerFor,
     bossDropChances, normalDropChances, rareDropChances, enemyMember, shopPetLevel,
-    simulateBattle, validateTeamSetup, stageRewards, stageExp, stageBattleSetup,
+    simulateBattle, validateTeamSetup, battleMvp, stageRewards, stageExp, stageBattleSetup,
     newPetState, createGame, lineupMembers, lineupPower, autoFillLineup, setFormation,
     placePet, removePlacement, dropPetOnSlot, addPet, isStageUnlocked, grantVictory,
     evolvePet,

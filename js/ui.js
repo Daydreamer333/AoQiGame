@@ -293,25 +293,31 @@
     return bits.join(' · ');
   }
 
-  function rewardBits(reward) {
+  function rewardBits(reward, tile) {
     const bits = [];
-    bits.push('<span class="reward-chip"><i class="reward-dot gold"></i>金币 ' + fmt(reward.coins) + '</span>');
+    const add = (tone, label, value, icon, extraClass) => {
+      const lead = icon || '<i class="reward-dot ' + tone + '"></i>';
+      const cls = 'reward-chip' + (tile ? ' result-reward-tile' : '') + (extraClass ? ' ' + extraClass : '');
+      const body = tile ? '<span>' + label + '</span><b>' + value + '</b>' : label + ' ' + value;
+      bits.push('<span class="' + cls + '">' + lead + body + '</span>');
+    };
+    add('gold', '金币', fmt(reward.coins));
     if (reward.expFruit) {
       AQ.EXP_FRUITS.forEach(f => {
         const count = Number(reward.expFruit[f.id]) || 0;
         if (!count) return;
         const tone = f.id === 'small' ? 'green' : (f.id === 'big' ? 'gold' : 'violet');
-        bits.push('<span class="reward-chip is-fruit"><i class="reward-dot ' + tone + '"></i>' + esc(f.name) + ' ×' + fmt(count) + '</span>');
+        add(tone, esc(f.name), '×' + fmt(count), null, 'is-fruit');
       });
     }
-    if (reward.learningPotion) bits.push('<span class="reward-chip"><i class="reward-dot green"></i>学习力药水 ' + fmt(reward.learningPotion) + '</span>');
-    if (reward.peerlessPotion) bits.push('<span class="reward-chip"><i class="reward-dot violet"></i>万众瞩目药 ' + fmt(reward.peerlessPotion) + '</span>');
-    if (reward.kingPotion) bits.push('<span class="reward-chip"><i class="reward-dot rose"></i>王者无敌药 ' + fmt(reward.kingPotion) + '</span>');
+    if (reward.learningPotion) add('green', '学习力药水', fmt(reward.learningPotion));
+    if (reward.peerlessPotion) add('violet', '万众瞩目药', fmt(reward.peerlessPotion));
+    if (reward.kingPotion) add('rose', '王者无敌药', fmt(reward.kingPotion));
     if (reward.starEssence) {
       AQ.STAR_ESSENCES.forEach(e => {
         const count = Number(reward.starEssence[e.id]) || 0;
         if (!count) return;
-        bits.push('<span class="reward-chip is-essence">' + starEssenceIconHtml(e.id, 'reward-icon') + esc(e.name) + ' ×' + fmt(count) + '</span>');
+        add(null, esc(e.name), '×' + fmt(count), starEssenceIconHtml(e.id, 'reward-icon'), 'is-essence');
       });
     }
     return bits.join('');
@@ -3041,6 +3047,37 @@
     if (list && battle.logOpen) list.scrollTop = list.scrollHeight;
   }
 
+  function resultMvpHtml(mvp) {
+    if (!mvp) return '';
+    const def = AQ.PETS[mvp.petId] || {};
+    const rarity = (AQ.RARITY_INFO[def.rarity] || {}).label || '';
+    const elementLabel = (AQ.ELEMENT_LABEL[mvp.element] || mvp.element || '') + '系';
+    const st = mvp.stats || {};
+    return '<section class="result-mvp" data-mvp-pet="' + esc(mvp.petId) + '" aria-label="MVP 战果">' +
+      '<div class="result-mvp-stage">' +
+        '<span class="result-mvp-halo" aria-hidden="true"></span>' +
+        '<span class="result-mvp-spark s1" aria-hidden="true"></span>' +
+        '<span class="result-mvp-spark s2" aria-hidden="true"></span>' +
+        '<span class="result-mvp-spark s3" aria-hidden="true"></span>' +
+        '<span class="result-mvp-badge"><b aria-hidden="true">★</b> MVP</span>' +
+        spriteMarkup(mvp.petId, !!mvp.evolved, 'result-mvp-canvas') +
+      '</div>' +
+      '<div class="result-mvp-id">' +
+        '<div class="result-mvp-eyebrow">全场最佳</div>' +
+        '<div class="result-mvp-name">' + esc(mvp.name) + '</div>' +
+        '<div class="result-mvp-meta"><span>Lv.' + esc(mvp.level) + '</span><i></i><span>' + esc(elementLabel) + '</span>' +
+          (rarity ? '<i></i><span>' + esc(rarity) + '</span>' : '') + '</div>' +
+        '<div class="result-mvp-note">综合贡献全队第一</div>' +
+      '</div>' +
+      '<div class="result-mvp-stats">' +
+        '<div class="result-mvp-stat is-main"><div class="result-mvp-stat-label"><span>输出伤害</span><em>全队 ' + Math.round(Number(mvp.damageShare) || 0) + '%</em></div><div class="result-mvp-stat-value">' + fmt(st.damageDealt || 0) + '</div></div>' +
+        '<div class="result-mvp-stat"><div class="result-mvp-stat-label"><span>击败</span></div><div class="result-mvp-stat-value">' + fmt(st.kills || 0) + '</div></div>' +
+        '<div class="result-mvp-stat"><div class="result-mvp-stat-label"><span>承受伤害</span></div><div class="result-mvp-stat-value">' + fmt(st.damageTaken || 0) + '</div></div>' +
+        '<div class="result-mvp-stat"><div class="result-mvp-stat-label"><span>最高单次伤害</span></div><div class="result-mvp-stat-value">' + fmt(st.maxHit || 0) + '</div></div>' +
+      '</div>' +
+    '</section>';
+  }
+
   function finishBattle() {
     const b = battle;
     if (!b || b.finished) return;
@@ -3061,29 +3098,44 @@
     let inner = '';
     if (winner === 'player') {
       const finalClear = state.cleared.length >= TOTAL_STAGES;
-      inner += '<div class="result-kicker">VICTORY</div>';
-      inner += '<h2>' + (finalClear ? '星陨王座已攻克' : '挑战成功') + '</h2>';
-      inner += '<p class="result-sub">' + (summary.first ? '首通奖励已经入账。' : '重复挑战奖励已经入账。') + '</p>';
-      inner += '<div class="result-reward-box"><div class="result-section-title">本次奖励</div><div class="reward-row">' + rewardBits(summary.reward) + '</div></div>';
+      const mvp = AQ.battleMvp(b.sim);
+      const hasLevelUps = summary.levelUps.length > 0;
+      const hasDrops = !!(summary.randomDrops && summary.randomDrops.length);
+      const hasSide = hasLevelUps || hasDrops;
+      inner += '<header class="result-head">' +
+        '<div class="result-kicker">VICTORY</div>' +
+        '<h2>' + (finalClear ? '星陨王座已攻克' : '挑战成功') + '</h2>' +
+        '<p class="result-sub">' + (summary.first ? '首通奖励已经入账。' : '重复挑战奖励已经入账。') + '</p>' +
+      '</header>';
+      if (mvp) inner += resultMvpHtml(mvp);
+      inner += '<div class="result-detail-grid' + (hasSide ? '' : ' is-solo') + '">';
+      inner += '<div class="result-detail-main">';
+      inner += '<div class="result-reward-box"><div class="result-section-title">本次奖励</div><div class="reward-row result-reward-grid">' + rewardBits(summary.reward, true) + '</div></div>';
       if (summary.unlockedPet) {
         const np = summary.unlockedPet;
         inner += '<div class="result-newpet">' + spriteMarkup(np.petId, !!np.evolved, 'result-pet-canvas') +
           '<div><span class="result-section-title">新伙伴加入</span><b>' + np.name + '</b><small>Lv.' + np.level + (np.evolved ? ' · 已进化' : '') + ' · 可到编队页调整站位</small></div></div>';
       }
-      if (summary.levelUps.length) {
-        inner += '<div class="result-levelups"><span class="result-section-title">等级提升</span>' +
-          summary.levelUps.map(x => '<span class="levelup-chip">' + x.name + ' +' + x.ups + ' 级 → Lv.' + x.level + (x.evolvedNow ? ' · 已自动进化' : '') + '</span>').join('') + '</div>';
-      }
-      if (summary.randomDrops && summary.randomDrops.length) {
-        const dropChips = summary.randomDrops.map(d => {
-          if (d.type === 'starGod') return '<span class="boss-drop-chip is-god">星神 · ' + esc(d.name) + '</span>';
-          if (d.type === 'kingPotion') return '<span class="boss-drop-chip is-king">' + esc(d.name) + ' ×' + d.count + '</span>';
-          if (d.type === 'pet') return '<span class="boss-drop-chip is-pet">稀有伙伴 · ' + esc(d.name) + ' Lv.' + d.level + '</span>';
-          return '<span class="boss-drop-chip">' + esc(d.name) + ' ×' + d.count + '</span>';
-        }).join('');
-        inner += '<div class="result-random-drops"><span class="result-section-title">稀有掉落</span><div class="boss-drop-row">' + dropChips + '</div></div>';
-      }
       if (finalClear) inner += '<div class="result-final">全部 ' + TOTAL_STAGES + ' 关已经通过，七章旅程到这里完整落幕。可以继续刷材料、收集全部 ' + TOTAL_PETS + ' 只精灵，或者回到冒险页反复挑战。</div>';
+      inner += '</div>';
+      if (hasSide) {
+        inner += '<div class="result-detail-side">';
+        if (hasLevelUps) {
+          inner += '<div class="result-levelups"><span class="result-section-title">等级提升</span><div class="result-levelup-list">' +
+            summary.levelUps.map(x => '<span class="levelup-chip">' + x.name + ' +' + x.ups + ' 级 → Lv.' + x.level + (x.evolvedNow ? ' · 已自动进化' : '') + '</span>').join('') + '</div></div>';
+        }
+        if (hasDrops) {
+          const dropChips = summary.randomDrops.map(d => {
+            if (d.type === 'starGod') return '<span class="boss-drop-chip is-god">星神 · ' + esc(d.name) + '</span>';
+            if (d.type === 'kingPotion') return '<span class="boss-drop-chip is-king">' + esc(d.name) + ' ×' + d.count + '</span>';
+            if (d.type === 'pet') return '<span class="boss-drop-chip is-pet">稀有伙伴 · ' + esc(d.name) + ' Lv.' + d.level + '</span>';
+            return '<span class="boss-drop-chip">' + esc(d.name) + ' ×' + d.count + '</span>';
+          }).join('');
+          inner += '<div class="result-random-drops"><span class="result-section-title">稀有掉落</span><div class="boss-drop-row">' + dropChips + '</div></div>';
+        }
+        inner += '</div>';
+      }
+      inner += '</div>';
     } else if (winner === 'enemy') {
       inner += '<div class="result-kicker">DEFEAT</div><h2>这次没打过</h2>' +
         '<p class="result-sub">本次不扣任何资源。回精灵页升级、进化、改造天赋、装备星神或调整站位，再回来试试。</p>' +

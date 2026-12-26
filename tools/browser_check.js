@@ -533,6 +533,24 @@ async function main() {
     await dismissGrowth();
   }
   await screenshot('07-result.png');
+  const resultMvp = await evaluate(`(()=>{
+    const mvp=document.querySelector('.result-card.player .result-mvp');
+    const card=document.querySelector('.result-card.player');
+    if(!mvp||!card)return {ok:false};
+    return {
+      ok:true, badge:(mvp.querySelector('.result-mvp-badge')||{}).innerText||'',
+      name:(mvp.querySelector('.result-mvp-name')||{}).innerText||'',
+      pet:mvp.dataset.mvpPet||'',
+      labels:Array.from(mvp.querySelectorAll('.result-mvp-stat-label span')).map(x=>x.innerText),
+      share:(mvp.querySelector('.result-mvp-stat-label em')||{}).innerText||'',
+      values:Array.from(mvp.querySelectorAll('.result-mvp-stat-value')).map(x=>x.innerText),
+      rewardTiles:document.querySelectorAll('.result-card.player .result-reward-tile').length,
+      cardSW:card.scrollWidth, cardCW:card.clientWidth, cardSH:card.scrollHeight, cardCH:card.clientHeight
+    };
+  })()`);
+  const mvpLabelsOk = ['输出伤害','击败','承受伤害','最高单次伤害'].every(x => resultMvp.labels.includes(x));
+  if (!resultMvp.ok || !resultMvp.badge.includes('MVP') || !resultMvp.name || !mvpLabelsOk || resultMvp.rewardTiles < 1 || !/^全队 \d+%$/.test(resultMvp.share) || resultMvp.values.length !== 4) throw new Error('胜利结算 MVP 战果面板不完整: ' + JSON.stringify(resultMvp));
+  if (resultMvp.cardSW > resultMvp.cardCW + 1) throw new Error('胜利结算面板出现横向溢出: ' + JSON.stringify(resultMvp));
   const stage1 = (await save()).cleared;
   if (!stage1.includes(1)) throw new Error('胜利后没有记录第 1 关');
   const stage1Save = await save();
@@ -1164,7 +1182,8 @@ async function main() {
   await waitFor('.stage-card');
   await sleep(150);
   const afterBossChapter = await evaluate('(()=>{const a=document.querySelector(".chapter-tab.active");return a?Number(a.dataset.chapter):0;})()');
-  if (afterBossChapter !== 2) throw new Error('章节 Boss 通关后没有自动跳到下一章: ' + afterBossChapter);
+  // 返回冒险时恢复进入战斗前的章节与滚动位置（不再自动跳到下一章）。
+  if (afterBossChapter !== 1) throw new Error('章节 Boss 通关后没有恢复进入战斗前的章节: ' + afterBossChapter);
   await click('.chapter-tab[data-chapter="1"]');
   await waitFor('.chapter-block[data-chapter="1"]');
   await openStationCodex();
