@@ -111,3 +111,10 @@
   .sw-sweep-hint, .sw-sweep-wallet { flex-basis: 100%; }
   .sw-sweep-modal { max-width: 100%; }
 }
+
+/* 逐关扫荡：每关一个扫荡按钮和剩余次数 */
+.sw-stage-btn { flex: 0 0 auto; min-width: 54px; padding: 3px 10px; font-size: 11.5px; line-height: 1.45; border-width: 1px; }
+.sw-panel-note { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 12px; border: 1.5px solid #d9b571; border-radius: 13px; background: linear-gradient(180deg, #fffaf0, #fff1d3); min-width: 0; }
+.sw-panel-note b { color: #5f3b12; font-size: 13px; font-weight: 900; }
+.sw-panel-note span { color: #80603b; font-size: 11px; line-height: 1.6; font-weight: 600; }
+.sw-row-stage { color: #8a6a42; font-size: 10.5px; font-weight: 700; }

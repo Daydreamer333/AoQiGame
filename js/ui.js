@@ -757,7 +757,7 @@
  }
 
   // ---------------------------------------------------------------------------
-  // 章节扫荡：布阵页入口、扫荡弹窗与逐步揭示的扫荡过程
+  // 关卡扫荡：布阵页各关入口、扫荡弹窗与逐次揭示的扫荡过程
   // ---------------------------------------------------------------------------
   function sweepClearedChapters() {
     return CHAPTER_META.filter(ch => AQ.isChapterCleared(state, ch.id));
@@ -782,30 +782,24 @@
     const chapterId = sweepSelectedChapterId();
     const ch = CHAPTER_META.find(c => c.id === chapterId) || chapters[chapters.length - 1];
     const status = AQ.sweepChapterStatus(state, ch.id);
-    const anyRemaining = status.stages.some(st => st.remaining > 0);
-    const remainText = status.remaining > 0
-      ? '今日剩余 <b>' + fmt(status.remaining) + '</b> 次'
-      : (anyRemaining ? '部分关卡仍有次数' : '今日次数已用完');
     const tabs = chapters.map(c => '<button type="button" class="sw-chapter-tab' + (c.id === ch.id ? ' active' : '') +
       '" data-action="select-sweep-chapter" data-chapter="' + c.id + '">' + sweepChapterNumerals(c.id) + ' · ' + esc(c.name) + '</button>').join('');
-    const rows = status.stages.map(st => '<div class="sw-stage-row' + (st.remaining > 0 ? '' : ' is-empty') + '">' +
-      '<span class="sw-stage-no">第 ' + st.stageId + ' 关</span>' +
-      '<b class="sw-stage-name">' + esc(st.name) + '</b>' +
-      (st.isBossStage ? '<span class="sw-stage-boss">BOSS</span>' : '') +
-      '<span class="sw-stage-remain">今日剩余 <b>' + st.remaining + '</b> / ' + status.limit + ' 次</span>' +
-    '</div>').join('');
-    return '<section class="sw-panel" aria-label="章节扫荡">' +
-      '<div class="sw-panel-head"><div class="sw-panel-title"><span class="eyebrow small">SWEEP / 章节扫荡</span><h3>章节扫荡</h3></div>' +
-        '<div class="sw-chapter-tabs" role="tablist" aria-label="选择扫荡章节">' + tabs + '</div></div>' +
+    const rows = status.stages.map(st => {
+      const canSweep = st.remaining > 0;
+      return '<div class="sw-stage-row' + (canSweep ? '' : ' is-empty') + '">' +
+        '<span class="sw-stage-no">第 ' + st.stageId + ' 关</span>' +
+        '<b class="sw-stage-name">' + esc(st.name) + '</b>' +
+        (st.isBossStage ? '<span class="sw-stage-boss">BOSS</span>' : '') +
+        '<span class="sw-stage-remain">剩余 <b>' + st.remaining + '</b> / ' + status.limit + ' 次</span>' +
+        '<button type="button" class="btn btn-small sw-stage-btn' + (canSweep ? ' btn-primary' : ' btn-ghost') + '" data-action="start-stage-sweep" data-stage="' + st.stageId + '"' + (canSweep ? '' : ' disabled') + '>' + (canSweep ? '扫荡' : '已用完') + '</button>' +
+      '</div>';
+    }).join('');
+    return '<section class="sw-panel" aria-label="关卡扫荡">' +
+      '<div class="sw-panel-head"><div class="sw-panel-title"><span class="eyebrow small">SWEEP / 关卡扫荡</span><h3>关卡扫荡</h3></div>' +
+        '<div class="sw-chapter-tabs" role="tablist" aria-label="选择已通关章节">' + tabs + '</div></div>' +
       '<div class="sw-panel-body">' +
         '<div class="sw-stage-list">' + rows + '</div>' +
-        '<div class="sw-panel-action">' +
-          '<div class="sw-action-main">' +
-            '<button type="button" class="btn btn-primary sw-start-btn" data-action="start-chapter-sweep" data-chapter="' + ch.id + '"' + (anyRemaining ? '' : ' disabled') + '>开始扫荡</button>' +
-            '<span class="sw-main-remain">' + remainText + '</span>' +
-          '</div>' +
-          '<small class="sw-panel-hint">依次扫荡本章各关 · 每 0.8 秒显示一关 · 扫荡中可随时停止</small>' +
-        '</div>' +
+        '<div class="sw-panel-note"><b>每关每日最多 10 次</b><span>点关卡旁的「扫荡」后，每隔 0.8 秒扫荡该关一次，直到次数用完，可随时停止。</span></div>' +
       '</div>' +
     '</section>';
   }
@@ -880,7 +874,8 @@
     const levelUps = (entry.levelUps || []);
     return '<article class="sw-sweep-row' + (fresh ? ' is-fresh' : '') + '" data-stage="' + entry.stageId + '">' +
       '<div class="sw-sweep-row-head"><span class="sw-step-no">' + String(index + 1).padStart(2, '0') + '</span>' +
-        '<b>第 ' + entry.stageId + ' 关 · ' + esc(stage ? stage.name : '') + '</b><span class="sw-row-tag">已扫荡</span></div>' +
+        '<b>第 ' + (index + 1) + ' 次扫荡</b><span class="sw-row-stage">' + esc(stage ? stage.name : '') + '</span>' +
+        '<span class="sw-row-tag">已扫荡</span></div>' +
       '<div class="sw-sweep-items">' + (items || '<span class="sw-no-drop">没有物品掉落</span>') + '</div>' +
       '<div class="sw-sweep-row-foot">上阵精灵经验 +' + fmt(entry.battleExp || 0) +
         (levelUps.length ? ' · ' + levelUps.map(lu => esc(lu.name) + ' → Lv.' + lu.level).join('、') : '') + '</div>' +
@@ -888,15 +883,14 @@
   }
 
   function sweepModalContent(m) {
-    const ch = CHAPTER_META.find(c => c.id === m.chapterId);
+    const stage = AQ.STAGE_BY_ID[m.stageId];
     const total = m.queue.length;
     const done = m.entries.length;
-    const chapterName = ch ? ch.name : '';
     let html = '<div class="sw-sweep-content">' +
       '<div class="sw-sweep-top">' +
         '<div><div class="eyebrow small">SWEEP / ' + (m.phase === 'done' ? '扫荡完成' : (m.phase === 'stopped' ? '已停止扫荡' : '扫荡中')) + '</div>' +
-          '<h3>' + sweepChapterNumerals(m.chapterId) + ' · ' + esc(chapterName) + '</h3></div>' +
-        '<div class="sw-sweep-counter"><b>' + done + '</b> / ' + total + ' 关</div>' +
+          '<h3>第 ' + (stage ? stage.id : m.stageId) + ' 关 · ' + esc(stage ? stage.name : '') + '</h3></div>' +
+        '<div class="sw-sweep-counter"><b>' + done + '</b> / ' + total + ' 次</div>' +
       '</div>' +
       '<div class="sw-sweep-log">';
     if (!m.entries.length) {
@@ -904,13 +898,10 @@
     }
     m.entries.forEach((entry, index) => { html += sweepEntryHtml(entry, index, index === m.entries.length - 1); });
     if (m.phase === 'running') {
-      const nextStage = AQ.STAGE_BY_ID[m.queue[m.cursor]];
-      if (nextStage) {
-        html += '<div class="sw-sweep-pending"><span class="sw-spinner" aria-hidden="true"></span>正在扫荡 第 ' + nextStage.id + ' 关「' + esc(nextStage.name) + '」…</div>';
-      }
-      html += '</div>' +
-        '<div class="sw-sweep-controls"><span class="sw-sweep-hint">停止后已扫出的奖励会保留，未扫的关卡不扣次数。</span>' +
-        '<button type="button" class="btn btn-ghost sw-stop-btn" data-action="stop-chapter-sweep">停止扫荡</button></div>' +
+      html += '<div class="sw-sweep-pending"><span class="sw-spinner" aria-hidden="true"></span>正在扫荡 第 ' + (m.cursor + 1) + ' 次…</div>' +
+        '</div>' +
+        '<div class="sw-sweep-controls"><span class="sw-sweep-hint">停止后已扫出的奖励会保留，剩余扫荡次数不会扣除。</span>' +
+        '<button type="button" class="btn btn-ghost sw-stop-btn" data-action="stop-sweep">停止扫荡</button></div>' +
       '</div>';
       return html;
     }
@@ -925,16 +916,15 @@
       '<section class="sw-sweep-total">' +
         '<div class="sw-total-head"><span class="sw-total-mark">✦</span><div><h4>' +
           (m.phase === 'done' ? '扫荡完成 · 总产物' : '已停止扫荡 · 已获得产物') +
-        '</h4><small>' + (m.phase === 'done' ? '本章 ' + total + ' 关已全部扫荡完毕' : '已扫荡 ' + done + ' / ' + total + ' 关，未扫的关卡没有扣除次数') + '</small></div></div>' +
+        '</h4><small>' + (m.phase === 'done' ? '本关已扫荡 ' + total + ' 次' : '已扫荡 ' + done + ' / ' + total + ' 次，剩余次数未扣') + '</small></div></div>' +
         (totals.length ? '<div class="sw-total-items">' + totals.map(sweepItemHtml).join('') + '</div>' : '<p class="sw-no-drop">没有获得产物。</p>') +
         '<div class="sw-total-foot">上阵精灵经验 +' + fmt(totalXp) + (levelUpLines.length ? ' · 升级：' + levelUpLines.join('、') : '') + '</div>' +
       '</section>';
-    const status = AQ.sweepChapterStatus(state, m.chapterId);
-    const anyRemaining = status.stages.some(st => st.remaining > 0);
+    const remainingNow = AQ.sweepRemaining(state, m.stageId);
     html += '<div class="sw-sweep-actions">' +
-      '<span class="sw-sweep-wallet">今日每关剩余次数见扫荡列表</span>' +
+      '<span class="sw-sweep-wallet">本关今日剩余 ' + fmt(remainingNow) + ' 次</span>' +
       '<button type="button" class="btn btn-ghost" data-action="close-modal">返回</button>' +
-      '<button type="button" class="btn btn-primary" data-action="start-chapter-sweep" data-chapter="' + m.chapterId + '"' + (anyRemaining ? '' : ' disabled') + '>' + (anyRemaining ? '再扫荡一次' : '今日次数已用完') + '</button>' +
+      '<button type="button" class="btn btn-primary" data-action="start-stage-sweep" data-stage="' + m.stageId + '"' + (remainingNow > 0 ? '' : ' disabled') + '>' + (remainingNow > 0 ? '再扫荡一次' : '今日次数已用完') + '</button>' +
     '</div>' +
     '</div>';
     return html;
@@ -978,21 +968,23 @@
     else sfx('upgrade');
   }
 
-  function handleStartSweep(chapterId) {
+  function handleStartStageSweep(stageId) {
     if (!state) return;
-    const ch = CHAPTER_META.find(c => c.id === Number(chapterId));
-    if (!ch) return;
-    if (!AQ.isChapterCleared(state, ch.id)) { toast('通关这一整章后才能扫荡。', 'warn'); return; }
-    const status = AQ.sweepChapterStatus(state, ch.id);
-    const queue = status.stages.filter(st => st.remaining > 0).map(st => st.stageId);
-    if (!queue.length) { toast('本章每关今日扫荡次数都已用完。', 'warn'); return; }
+    const stage = AQ.STAGE_BY_ID[Number(stageId)];
+    if (!stage) return;
+    if (!AQ.isChapterCleared(state, stage.chapter)) { toast('通关这一整章后才能扫荡这一关。', 'warn'); return; }
+    const remaining = AQ.sweepRemaining(state, stage.id);
+    if (remaining <= 0) { toast('这一关今日扫荡次数已用完。', 'warn'); return; }
     const previous = ui.modal;
     if (!previous || previous.type !== 'sweep') {
       ui.returnModal = previous && previous.type === 'prep' ? Object.assign({}, previous) : null;
     }
     cancelSweepTimer();
-    ui.sweepChapter = ch.id;
-    ui.modal = { type: 'sweep', chapterId: ch.id, queue, cursor: 0, entries: [], phase: 'running' };
+    ui.sweepChapter = stage.chapter;
+    ui.modal = {
+      type: 'sweep', stageId: stage.id, chapterId: stage.chapter,
+      queue: new Array(remaining).fill(stage.id), cursor: 0, entries: [], phase: 'running'
+    };
     renderModal();
     sfx('click');
     scheduleSweepStep(320);
@@ -2047,8 +2039,8 @@
     } else if (ui.modal.type === 'sweep') {
       size = 'modal-lg';
       extraClass = 'sw-sweep-modal';
-      kicker = 'SWEEP / 章节扫荡';
-      title = '章节扫荡 · ' + (ui.modal.phase === 'done' ? '完成' : (ui.modal.phase === 'stopped' ? '已停止' : '进行中'));
+      kicker = 'SWEEP / 关卡扫荡';
+      title = '关卡扫荡 · ' + (ui.modal.phase === 'done' ? '完成' : (ui.modal.phase === 'stopped' ? '已停止' : '进行中'));
       body = sweepModalContent(ui.modal);
     } else if (ui.modal.type === 'menu') {
       size = 'modal-md';
@@ -2343,10 +2335,8 @@
     const prepStage = AQ.STAGE_BY_ID[stageId];
     let sweepAction = '';
     if (prepStage && AQ.isChapterCleared(state, prepStage.chapter)) {
-      const sw = AQ.sweepChapterStatus(state, prepStage.chapter);
-      const any = sw.stages.some(st => st.remaining > 0);
-      const remain = sw.remaining > 0 ? '今日剩余 ' + fmt(sw.remaining) + ' 次' : (any ? '部分关卡仍有次数' : '今日次数已用完');
-      sweepAction = '<button type="button" class="btn btn-ghost sw-prep-sweep-btn" data-action="start-chapter-sweep" data-chapter="' + prepStage.chapter + '"' + (any ? '' : ' disabled') + '>扫荡本章 · ' + remain + '</button>';
+      const remain = AQ.sweepRemaining(state, prepStage.id);
+      sweepAction = '<button type="button" class="btn btn-ghost sw-prep-sweep-btn" data-action="start-stage-sweep" data-stage="' + prepStage.id + '"' + (remain > 0 ? '' : ' disabled') + '>扫荡 · 今日剩余 ' + fmt(remain) + ' 次</button>';
     }
     return '<div class="modal-actions prep-actions">' +
       (members.length ? '' : '<span class="modal-action-note">至少上阵一只精灵。</span>') +
@@ -4711,10 +4701,10 @@
           sfx('click');
         }
         break;
-      case 'start-chapter-sweep':
-        handleStartSweep(Number(ds.chapter));
+      case 'start-stage-sweep':
+        handleStartStageSweep(Number(ds.stage));
         break;
-      case 'stop-chapter-sweep':
+      case 'stop-sweep':
         handleStopSweep();
         break;
       case 'use-star-essence':
