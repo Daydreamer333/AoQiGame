@@ -90,6 +90,8 @@
   let growthPopup = null;
   let growthQueue = [];
   let dragPayload = null;
+  // 进入战斗前冒险页的位置，战斗结算返回时恢复。
+  let adventureReturn = null;
   const FORMATION_PET_PAGE_SIZE = 10;
 
   const TABS = [
@@ -2098,6 +2100,9 @@
       toast('战斗初始化失败：' + err.message, 'error');
       return;
     }
+    if (!adventureReturn) {
+      adventureReturn = { chapter: ui.chapter, scrollY: window.scrollY || 0 };
+    }
     const units = {};
     sim.initialUnits.forEach(u => { units[u.id] = { ...u }; });
     battle = {
@@ -3047,8 +3052,6 @@
     if (winner === 'player') {
       summary = AQ.grantVictory(state, b.stageId);
       saveState();
-      const wonStage = AQ.STAGE_BY_ID[b.stageId];
-      if (wonStage && wonStage.isBossStage) ui.chapter = defaultChapterId();
     }
     sfx(winner === 'player' ? 'win' : 'lose');
     clearBattleResult();
@@ -3107,9 +3110,12 @@
     root.classList.add('hidden');
     document.body.classList.remove('in-battle');
     ui.tab = 'adventure';
-    ui.chapter = defaultChapterId();
+    const back = adventureReturn;
+    adventureReturn = null;
+    if (back && CHAPTER_META.some(ch => ch.id === back.chapter)) ui.chapter = back.chapter;
+    else ui.chapter = defaultChapterId();
     renderGame();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, back ? back.scrollY : 0);
   }
 
   function retryBattle() {
